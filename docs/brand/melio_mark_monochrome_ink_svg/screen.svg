@@ -1,0 +1,10 @@
+<svg width="68" height="48" viewBox="0 0 68 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <mask id="melio-bowl-mono">
+    <rect width="68" height="48" fill="white"/>
+    <path d="M20 24.5H48A14 14 0 0 1 20 24.5Z" fill="black"/>
+  </mask>
+  <g mask="url(#melio-bowl-mono)">
+    <path d="M4 44V24A20 20 0 0 1 44 24V44Z" fill="#0F172A" fill-opacity="0.45"/>
+    <path d="M24 44V24A20 20 0 0 1 64 24V44Z" fill="#0F172A" fill-opacity="0.92"/>
+  </g>
+</svg>

@@ -1,0 +1,13 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0.5" y="0.5" width="63" height="63" rx="15.5" fill="#FFFFFF" stroke="#E2DFD7"/>
+  <defs>
+    <mask id="melio-bowl-app-light">
+      <rect width="68" height="48" fill="white"/>
+      <path d="M20 24.5H48A14 14 0 0 1 20 24.5Z" fill="black"/>
+    </mask>
+  </defs>
+  <g transform="translate(8, 15) scale(0.70588)" mask="url(#melio-bowl-app-light)">
+    <path d="M4 44V24A20 20 0 0 1 44 24V44Z" fill="#C026D3" fill-opacity="0.46"/>
+    <path d="M24 44V24A20 20 0 0 1 64 24V44Z" fill="#C026D3" fill-opacity="0.88"/>
+  </g>
+</svg>

@@ -1,0 +1,12 @@
+<svg width="800" height="420" viewBox="0 0 800 420" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <mask id="melio-bowl-hero-motif">
+      <rect width="800" height="420" fill="white"/>
+      <path d="M240 215H560A160 160 0 0 1 240 215Z" fill="black"/>
+    </mask>
+  </defs>
+  <g mask="url(#melio-bowl-hero-motif)">
+    <path d="M40 420V215A220 220 0 0 1 480 215V420Z" fill="#C026D3" fill-opacity="0.06"/>
+    <path d="M320 420V215A220 220 0 0 1 760 215V420Z" fill="#C026D3" fill-opacity="0.10"/>
+  </g>
+</svg>
