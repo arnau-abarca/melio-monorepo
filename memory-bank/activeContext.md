@@ -6,8 +6,9 @@ Last updated: 2026-12-21
 Defining the first MVP feature: the backend of the Studio AI Brand Builder (`specs/001-backend-ai-brand-builder/`). No code has been written yet.
 
 ## Current state
-- The feature spec is at `specs/001-backend-ai-brand-builder/spec.md`; its status is "Ready for approval".
-- The solution design is at `specs/001-backend-ai-brand-builder/solution-design.md`. It is a proposal pending approval and lists its deviations from the architecture (section 2.2) and the questions already resolved (section 13.2).
+- The feature spec is at `specs/001-backend-ai-brand-builder/spec.md`; it is approved.
+- The solution design is at `specs/001-backend-ai-brand-builder/solution-design.md`. It is approved and lists its deviations from the architecture (section 2.2) and the questions already resolved (section 13.2).
+- The implementation plan is at `specs/001-backend-ai-brand-builder/plan.md`. It is a draft pending approval, with eight phases (0 to 7).
 - The architecture proposal is at `docs/system architecture/melio-architecture-proposal.md`.
 - The architecture proposal is version 0.2 and describes a modular monolith organized by business capability.
 - The backend stack is Python/FastAPI; the product frontends are TypeScript, React, Next.js and Tailwind.
@@ -23,8 +24,8 @@ Defining the first MVP feature: the backend of the Studio AI Brand Builder (`spe
 - HQ analyzes results by hand for now. Automatic analysis may become a separate internal spec later.
 
 ## Next steps
-- Approve the spec and the solution design, then write `tasks.md` for the AI Brand Builder.
-- Before building, run the short trial of both AI providers (step 0 of the solution design). Editable SVG logos and availability in Spain are not confirmed for Nano Banana 3.
+- Approve the plan, then write `tasks.md` for the AI Brand Builder.
+- Before building, run the short trial of both AI providers (phase 0 of the plan). Editable SVG logos and availability in Spain are not confirmed for Nano Banana 3.
 - Create separate specs for the frontend and landing page (with waiting list) and for authentication; all are required before inviting creators.
 - Review the architecture proposal for consistency and resolve remaining open questions through feature-specific solution designs or ADRs.
 - For each Studio, Kitchen or HQ feature, create a feature spec and a solution design that inherits the foundational architecture.

@@ -1,6 +1,6 @@
 # 001: AI Brand Builder (Backend) — Solution Design
 
-**Status:** Proposal, pending approval
+**Status:** Approved
 **Last updated:** 2026-12-21
 **Spec:** [spec.md](spec.md)
 **Inherits:** [Melio System Architecture — Proposal](<../../docs/system architecture/melio-architecture-proposal.md>) (v0.2), called "the architecture" below
@@ -283,7 +283,7 @@ These are estimates from published prices. The real cost is recorded for every c
 
 > *In plain words:* a migration is a saved step that changes the structure of the database. It lets every computer end up with the same structure without losing data.
 
-- **Alembic** manages the migrations. Each build step adds its own.
+- **Alembic** manages the migrations. Each build phase adds its own.
 - The database file and uploaded files live in `backend/data/`, which is never uploaded to GitHub.
 - **Deletion (FR-33).** The profile, conversations, brands, events and file records are deleted together, so a failure cannot leave half of them behind. The stored files are removed immediately afterwards and retried if needed. We keep only a random ID and the deletion date as proof.
 - **Retention (FR-34).** Once a day, and each time the application starts, the worker deletes creators with no activity for 12 months.
@@ -369,7 +369,8 @@ melio-monorepo/
 │   ├── 0004-in-process-worker-for-mvp.md
 │   └── 0005-initial-ai-providers.md
 ├── specs/001-backend-ai-brand-builder/
-│   └── tasks.md                       # Build steps (next document)
+│   ├── plan.md                        # Phases and their order
+│   └── tasks.md                       # Detailed tasks for each phase
 └── backend/
     ├── README.md                      # How to install, run and try it
     ├── pyproject.toml                 # List of tools and check settings
@@ -421,17 +422,18 @@ Use cases are written as functions, for example `confirm_brand`. The architectur
 
 > *In plain words:* we build in small steps. Each one ends with something you can run and check yourself.
 
-| Step | What we build | How you will check it |
+| Phase | What we build | How you will check it |
 |---|---|---|
-| 0 | A small trial of Claude and Nano Banana with the founder's personal accounts | You see one reply and one logo |
+| 0 | A small trial of Claude and Nano Banana with the founder's personal accounts | You see replies, a logo and a dish image |
 | 1 | Project base and creator profiles | You create a creator from `/docs` |
 | 2 | Conversation that identifies and saves the concept, and a basic HQ list | You type an idea and see its cuisine in HQ |
 | 3 | Complete brand: menu, prices, desired earnings and versions | You change a dish and see both versions |
 | 4 | Files and recipes | You upload a PDF recipe and find it in the menu |
 | 5 | Logos and images | You accept a concept and receive images |
-| 6 | Confirmation, HQ filters, exports, metrics and deletion | You complete all 10 acceptance scenarios |
+| 6 | Confirmation, HQ filters, exports and metrics | You confirm a brand, then find and export it in HQ |
+| 7 | Data deletion, quality checks and readiness | You complete all 10 acceptance scenarios |
 
-The detailed tasks for each step will go in `tasks.md`.
+The phases, their order and their dependencies are explained in [plan.md](plan.md). The detailed tasks will go in `tasks.md`.
 
 **Release stages**
 1. **Local:** internal testing by the Melio team. This design covers this stage.
@@ -450,7 +452,7 @@ The detailed tasks for each step will go in `tasks.md`.
 
 | Risk | How we reduce it |
 |---|---|
-| Nano Banana 3 may not produce good editable logos, or may have restrictions in Spain. Google's documentation did not settle either point. | Test it first, in step 0. PNG logos are the fallback, and the provider can be replaced. |
+| Nano Banana 3 may not produce good editable logos, or may have restrictions in Spain. Google's documentation did not settle either point. | Test it first, in phase 0. PNG logos are the fallback, and the provider can be replaced. |
 | The agent assigns the wrong cuisine, which would mislead HQ | The creator sees and can correct it, the original words are kept, and it is part of the quality checks |
 | Suggested prices are unrealistic because kitchen costs are unknown | They are labeled as indicative and marked as estimates |
 | Costs rise with long conversations | Cost is recorded per conversation, and spending limits are set with each provider |
