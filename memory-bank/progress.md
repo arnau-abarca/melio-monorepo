@@ -8,8 +8,14 @@ Last updated: 2026-12-21
 - Aligned the proposed backend with the team's bootcamp experience: Python and FastAPI.
 - Kept the proposed frontend stack aligned with the team's experience: TypeScript, React, Next.js and Tailwind.
 - Updated the architecture proposal to state the team's frontend training and explicitly name React in the frontend technology table.
+- Wrote the spec for the backend AI Brand Builder in `specs/001-backend-ai-brand-builder/spec.md` and resolved its open product questions.
+- Wrote the proposed solution design for the same feature and resolved its open questions.
 
 ## Pending
+- Approve the AI Brand Builder spec and solution design, then write `tasks.md` and the ADRs the design lists (0003 to 0005).
+- Implement the AI Brand Builder backend; no code exists yet.
+- Write separate specs for the frontend and landing page with waiting list, and for authentication.
+- Complete the legal review, and have someone with kitchen experience review the equipment list.
 - Review and finalize the foundational architecture proposal.
 - Resolve open infrastructure and provider decisions via ADRs when needed.
 - Write product/feature-specific specs and solution designs before implementation.

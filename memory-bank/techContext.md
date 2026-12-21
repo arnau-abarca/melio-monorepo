@@ -14,6 +14,13 @@ Last updated: 2026-12-21
 - Frontend/backend contract: FastAPI-generated OpenAPI; generate the TypeScript API client from that contract.
 - Vendors and hosting choices in the proposal are options, not final selections; confirm them through ADRs or feature solution designs.
 
+## Choices for spec 001 (solution design pending approval)
+- Conversation: Claude Opus 5.5 (`claude-opus-5-5`). Images: Nano Banana 3 (`gemini-nano-banana-3`). Both sit behind ports and can be replaced.
+- Modules: `partners`, `brands`, `ai`, `files` and `analytics`.
+- Deviations from the proposal: SQLite locally and PostgreSQL once deployed, a worker that starts with the API, a local stand-in for login, `creator_id` instead of `organization_id`, and no external monitoring tools yet.
+- AI accounts: the founder's personal accounts for internal testing, then company accounts before inviting creators.
+- Details and reasons: `specs/001-backend-ai-brand-builder/solution-design.md`, sections 2.2, 3, 6 and 13.2.
+
 ## Product context
 - Studio supports creators and demand generation.
 - Kitchen supports restaurant partners and production; its dedicated application may come after the MVP.
@@ -30,4 +37,6 @@ Last updated: 2026-12-21
 ## Documentation conventions
 - Foundational proposal: `docs/system architecture/melio-architecture-proposal.md`.
 - Each feature should have a functional spec and a solution design that references the foundational proposal, identifies deviations, and defines impacted modules, API contracts, data changes, integrations, AI controls, metrics, security and rollout.
+- Feature documents live in `specs/<nnn>-<slug>/` as `spec.md`, `solution-design.md` and `tasks.md`, in that order. Section 6.1 of the proposal shows a different folder name pattern (`<product>-<nnn>-<slug>`).
+- Project documentation is written in English. Solution designs explain each section in plain language for non-technical readers.
 - Record significant architectural decisions as ADRs.
