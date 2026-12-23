@@ -1,6 +1,6 @@
 # 001: AI Brand Builder (Backend): Tasks
 
-**Status:** Draft, pending approval
+**Status:** Approved
 **Last updated:** 2026-12-23
 **Based on:** [plan.md](plan.md) (phases and order), [solution-design.md](solution-design.md) (how we build it) and [spec.md](spec.md) (what we build)
 **Inherits:** [Melio System Architecture: Proposal](<../../docs/system architecture/melio-architecture-proposal.md>) (v0.2)
@@ -37,7 +37,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 
 ## Small choices this list makes
 
-> *In plain words:* the design leaves a few details open. These tasks settle them as follows. Please confirm or correct them when you approve this list.
+> *In plain words:* the design leaves a few details open. These tasks settle them as follows. All twelve were reviewed one by one and approved on 2026-12-23; C6 to C9, C11 and C12 were approved with the refinements shown.
 
 | # | Choice | Task |
 |---|---|---|
@@ -46,13 +46,13 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 | C3 | City names and markets are handled in the shared `kernel`, because both `partners` (profile city) and `brands` (brand city) need them. | 1.8 |
 | C4 | HQ marks a creator as an internal tester when creating them. Their conversations copy the flag, so the success metric can exclude them. | 1.18, 2.9 |
 | C5 | AI cost is stored as a whole number of millionths of a dollar. Cents are too coarse for the cost of a single turn. | 2.8 |
-| C6 | The agent reports the conversation language (`es`, `ca` or `en`) as part of `save_restaurant_concept`. No extra action is added. | 2.19 |
-| C7 | If Claude fails, the creator retries with a `retry` flag on the send-message request. The unanswered message is kept. | 2.20 |
-| C8 | The agent can mark one of the creator's own uploaded images as the logo through `save_brand_draft`. The creator can do the same through `POST /brands/{id}/logo`. | 5.12 |
-| C9 | A concept can only be accepted once the written concept is complete (FR-16). Otherwise the request is refused with the list of what is missing. | 5.6 |
+| C6 | The agent reports the conversation language (`es`, `ca` or `en`) as part of `save_restaurant_concept`. No extra action is added. The language is updated on **every** concept save, so a change of language is recorded. It stays empty until the first save. | 2.19 |
+| C7 | If Claude fails, the creator's message is kept and the creator retries with a dedicated request, `POST /v1/studio/conversations/{id}/retry`, which is not in section 4.1 of the design. It has no body and only works when the last message is the creator's and unanswered; otherwise it returns a conflict. | 2.20 |
+| C8 | The creator chooses the logo through `POST /brands/{id}/logo`: a generated logo or one of their own uploaded images. The agent can do the same through `save_brand_draft`, but only when the creator explicitly asks in the chat, and only with the creator's own files or this brand's generated logos. Every change creates a brand version. | 5.12 |
+| C9 | A concept can only be accepted once the written concept is complete (FR-16), **including the brand name**, which the logos need. Otherwise the request is refused with the list of what is missing. Desired earnings and audience are only required at confirmation. | 3.5, 5.6 |
 | C10 | The brand export has two levels: one row per brand, or one row per dish, so per-dish desired earnings are visible (scenario 7). | 6.6 |
-| C11 | HQ gets a file download request, `GET /v1/hq/files/{id}`, which is not in section 4.2 of the design. HQ needs it to open a brand's files (FR-32). | 6.9 |
-| C12 | The database is accessed asynchronously, as the architecture recommends, using SQLite's async driver locally. | 1.10 |
+| C11 | HQ gets a file download request, `GET /v1/hq/files/{id}`, which is not in section 4.2 of the design. HQ needs it to open a brand's files (FR-32). Every HQ download is recorded with the HQ user. | 6.9 |
+| C12 | The database is accessed asynchronously, as the architecture recommends, using SQLite's async driver locally. Three conventions: no lazy loading (related data is always loaded explicitly), one session per request with objects usable after saving (`expire_on_commit=False`), and async tests. | 1.10 |
 
 ---
 
@@ -143,9 +143,9 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 
 ### Application, database and events
 
-- [ ] **1.10** Set up the database: an async SQLAlchemy 2.0 engine for SQLite (C12) with foreign keys switched on, one session and transaction per request, and a base record with `id`, `created_at` and `updated_at`. Table names start with their module name.
+- [ ] **1.10** Set up the database: an async SQLAlchemy 2.0 engine for SQLite (C12) with foreign keys switched on, one session and transaction per request with `expire_on_commit=False`, lazy loading switched off, and a base record with `id`, `created_at` and `updated_at`. Table names start with their module name.
   - Needs: 1.4, 1.7
-  - Check: a test writes and reads a record, and a failed request rolls back.
+  - Check: a test writes and reads a record, a failed request rolls back, and touching an unloaded relationship raises an error instead of loading it silently.
 - [ ] **1.11** Set up Alembic: `alembic.ini`, `migrations/`, settings read from 1.4, and SQLite-safe table changes.
   - Needs: 1.10
   - Check: `uv run alembic upgrade head` creates the database file in `backend/data/`, and `uv run alembic check` reports no differences.
@@ -304,12 +304,12 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [ ] **2.18** History is only ever added to, never edited, and a conversation can be resumed later (FR-5).
   - Needs: 2.15
   - Check: a test shows that each turn's request starts with exactly the previous request's messages, and that reopening the conversation shows the full history.
-- [ ] **2.19** Record the conversation language (`es`, `ca` or `en`) reported by the agent through `save_restaurant_concept` (C6).
+- [ ] **2.19** Record the conversation language (`es`, `ca` or `en`) reported by the agent through `save_restaurant_concept`, updated on every save (C6).
   - Needs: 2.11
-  - Check: a test with a prepared Catalan reply stores `ca`.
-- [ ] **2.20** If Claude fails: the creator's message is kept, the stream ends with a clear "error" event, and a `retry` flag on the send-message request re-runs the unanswered turn (C7).
+  - Check: tests show that a prepared Catalan reply stores `ca`, that a later save in English changes it to `en`, and that it is empty before the first save.
+- [ ] **2.20** If Claude fails: the creator's message is kept and the stream ends with a clear "error" event. `POST /v1/studio/conversations/{id}/retry` re-runs the unanswered turn and streams the reply like a normal message (C7).
   - Needs: 2.15
-  - Check: a test makes the fake provider fail once, then retries and gets a reply. The creator's message appears only once.
+  - Check: a test makes the fake provider fail once, then retries and gets a reply. The creator's message appears only once. A retry when there is no unanswered message returns a conflict.
 
 ### HQ, cost and quality
 
@@ -360,7 +360,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 3.2
   - Check: unit tests cover a normal menu and a menu with no prices.
 - [ ] **3.5** Add the missing-items checklist as a single function. It returns stable codes and readable labels for two stages:
-  - "written concept" (FR-16)
+  - "written concept" (FR-16, plus the brand name, C9)
   - "confirmation" (FR-27): name, main cuisine, food format, identity, positioning, value proposition, a priced menu of 4 to 8 dishes, logo, city, desired earnings answered, and audience answered
   - Needs: 3.3
   - Check: one unit test per item, each showing it is reported as missing and then disappears once it is filled in.
@@ -516,9 +516,9 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [ ] **5.11** Add the `request_image` action: available only after the concept is accepted, and used, for example, for logo alternatives when the creator uploaded their own logo (FR-24). It counts towards the limit.
   - Needs: 5.9, 2.11
   - Check: tests show it is refused before acceptance and works after.
-- [ ] **5.12** Logo choice (C8): `POST /v1/studio/brands/{id}/logo` takes a generated logo or one of the creator's uploaded images. The agent can also mark an uploaded image as the logo through `save_brand_draft`. The logo becomes part of the brand version.
+- [ ] **5.12** Logo choice (C8): `POST /v1/studio/brands/{id}/logo` takes a generated logo or one of the creator's uploaded images. The agent can do the same through `save_brand_draft`, only when the creator explicitly asks; the agent instructions say so. The logo becomes part of the brand version.
   - Needs: 5.8, 4.5, 3.8
-  - Check: tests cover both ways, and that another creator's file is refused.
+  - Check: tests cover the endpoint and the agent, with both an uploaded and a generated logo, and show that another creator's file or another brand's logo is refused.
 - [ ] **5.13** The creator's brand view shows images with their status (`pending`, `failed` or `ready`) and a download link. The agent's context includes image status, so it can mention it.
   - Needs: 5.8, 3.11
   - Check: tests show each status in the view and in the agent's context.
@@ -574,9 +574,9 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [ ] **6.8** Record HQ access: brand views and exports (`CreatorDataExported` for creator exports) are recorded with the HQ user and the filters used.
   - Needs: 6.6, 6.7
   - Check: tests show an event for each view and export.
-- [ ] **6.9** Complete the HQ brand view: brand, conversation, files, versions, image jobs, AI cost and the event timeline (FR-32). Add `GET /v1/hq/files/{id}` so HQ can open files (C11).
+- [ ] **6.9** Complete the HQ brand view: brand, conversation, files, versions, image jobs, AI cost and the event timeline (FR-32). Add `GET /v1/hq/files/{id}` so HQ can open files, and record every download with the HQ user (C11).
   - Needs: 5.13, 4.10
-  - Check: an integration test opens a full brand and downloads one of its files as HQ.
+  - Check: an integration test opens a full brand, downloads one of its files as HQ, and finds the download record.
 - [ ] **6.10** `GET /v1/hq/concepts/summary` counts concepts by cuisine and city, and by food format, including unfinished ones (FR-31). A fusion is counted once, as its own combination.
   - Needs: 2.21
   - Check: tests cover drafts being included, and a Greek-Mexican brand counted once.

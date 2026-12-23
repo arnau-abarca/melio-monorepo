@@ -9,7 +9,7 @@ Building the first MVP feature: the backend of the Studio AI Brand Builder (`spe
 - The feature spec is at `specs/001-backend-ai-brand-builder/spec.md`; it is approved.
 - The solution design is at `specs/001-backend-ai-brand-builder/solution-design.md`. It is approved and lists its deviations from the architecture (section 2.2) and the questions already resolved (section 13.2).
 - The implementation plan is at `specs/001-backend-ai-brand-builder/plan.md`. It is approved, with eight phases (0 to 7).
-- The task list is at `specs/001-backend-ai-brand-builder/tasks.md`. It is a draft pending approval, with 139 numbered tasks (0.1 to 7.14), each with its dependencies and a check. It also lists 12 small implementation choices (C1 to C12) for review, and has a log for blocked tasks.
+- The task list is at `specs/001-backend-ai-brand-builder/tasks.md`. It is approved, with 139 numbered tasks (0.1 to 7.14), each with its dependencies and a check, and a log for blocked tasks. Its 12 implementation choices (C1 to C12) were reviewed one by one and approved on 2026-12-23. Notable refinements: a dedicated retry endpoint (C7), the agent may set a logo only on the creator's explicit request (C8), the brand name is required to accept a concept (C9), HQ file downloads are recorded (C11), and async database conventions (C12).
 - Phase 0 result: ADR 0005 at `docs/system architecture/adr/0005-initial-ai-providers.md`. Claude Opus 5.5 and Nano Banana 3 are kept; logos are PNG for now. The Google cost of the trial is still pending in the ADR.
 - The architecture proposal is at `docs/system architecture/melio-architecture-proposal.md`.
 - The architecture proposal is version 0.2 and describes a modular monolith organized by business capability.
@@ -27,7 +27,6 @@ Building the first MVP feature: the backend of the Studio AI Brand Builder (`spe
 ## Next steps
 - Commit and merge phase 0, then start phase 1 on its own branch (`001-phase-1-foundations`) from `main`.
 - Add the Google trial cost to ADR 0005 once Google shows it.
-- Approve `tasks.md`, including choices C1 to C12.
 - Create separate specs for the frontend and landing page (with waiting list) and for authentication; all are required before inviting creators.
 - Review the architecture proposal for consistency and resolve remaining open questions through feature-specific solution designs or ADRs.
 - For each Studio, Kitchen or HQ feature, create a feature spec and a solution design that inherits the foundational architecture.
