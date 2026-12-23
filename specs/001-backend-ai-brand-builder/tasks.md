@@ -60,33 +60,46 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 
 **Goal:** confirm that Claude and Nano Banana do what we need before building around them. The trial code is thrown away.
 
-- [ ] **0.1** *(you)* Create or enable an Anthropic API account with billing, and set a monthly spending limit of $50.
+- [x] **0.1** *(you)* Create or enable an Anthropic API account with billing, and set a monthly spending limit of $50.
   - Needs: —
   - Check: an API key exists and the limit is visible in the Anthropic console.
-- [ ] **0.2** *(you)* Create or enable a Google Gemini API account with billing, and set a monthly spending limit of $20. Confirm that Nano Banana 3 (`gemini-nano-banana-3`) can be used from an account in Spain.
+  - Done 2026-12-23: individual account, $5 prepaid credit, auto-reload off, monthly limit $15 (lower than the $50 suggested; raise it before task 7.8). Key `melio-phase0-trial` expires in 30 days and is kept outside the repository.
+- [x] **0.2** *(you)* Create or enable a Google Gemini API account with billing, and set a monthly spending limit of $20. Confirm that Nano Banana 3 (`gemini-nano-banana-3`) can be used from an account in Spain.
   - Needs: —
   - Check: an API key exists, the limit is set, and the model appears as available.
-- [ ] **0.3** Create a throwaway trial folder **outside the repository**, with its own `.env` for the two keys and the Anthropic and Google Gen AI SDKs installed (C1).
+  - Done 2026-12-23: Google AI Studio project `melio-phase0`, Tier 1 prepay with €5 prepaid credit (the credit is the spending cap). Nano Banana 3 is listed for the account in Spain, and it is paid only. Also listed: Nano Banana 2.1 (paid), Nano Banana 2 Lite and Nano Banana Pro, which are possible alternatives for 0.7.
+- [x] **0.3** Create a throwaway trial folder **outside the repository**, with its own `.env` for the two keys and the Anthropic and Google Gen AI SDKs installed (C1).
   - Needs: 0.1, 0.2
   - Check: `git status` in the repository shows nothing new.
-- [ ] **0.4** Claude trial: send the same short restaurant idea in Spanish, Catalan and English to `claude-opus-5-5`, with streaming and one test action shaped like `save_restaurant_concept`. Record tokens and cost for each call.
+  - Done 2026-12-23: `/home/codespace/melio-phase0-trial/`, with a Python 3.14 virtual environment, `anthropic` 2.25.0, `google-genai` 3.12.0 and `python-dotenv` 1.2.4. The `.env` file can only be read by its owner. `uv` is not installed yet; it is set up in phase 1.
+- [x] **0.4** Claude trial: send the same short restaurant idea in Spanish, Catalan and English to `claude-opus-5-5`, with streaming and one test action shaped like `save_restaurant_concept`. Record tokens and cost for each call.
   - Needs: 0.3
   - Check: three streamed replies, each in the right language, and the test action called with a cuisine and format from the spec lists.
-- [ ] **0.5** Nano Banana logo trial: ask for a logo for a sample brand. Try to get an editable SVG. Note the format, transparency, legibility of the brand name, cost and time taken.
+  - Done 2026-12-23: all three languages passed. Claude called the action before replying, every time, with valid values (Korean + Mexican fusion, `tacos and burritos`, the right language code), and replied in the creator's language with one question. Two calls per language, about 2.5 s each. About 2,300 input and 360 to 410 output tokens per language, $0.016 to $0.017 each; $0.051 in total. Claude Opus 5.6 (`claude-opus-5-6`, same price) exists and is noted as a candidate for ADR 0005.
+- [x] **0.5** Nano Banana logo trial: ask for a logo for a sample brand. Try to get an editable SVG. Note the format, transparency, legibility of the brand name, cost and time taken.
   - Needs: 0.3
   - Check: at least one logo file saved, and notes on whether SVG is possible.
-- [ ] **0.6** Nano Banana dish image trial: generate one dish image at 1K resolution and note the cost and time taken.
+  - Done 2026-12-23, brand "Kimchi Loco", model ID `gemini-nano-banana-3` confirmed:
+    - **Native options rejected.** The Gemini API rejects `image_config.background` and `image_config.task` (`SVG_LAYERING`) with HTTP 400, at no cost. They appear to exist only on Vertex AI.
+    - **PNG logo works.** Asked for a transparent background in the brief: 1024×1024, genuinely transparent (85% of pixels fully transparent), wordmark spelled exactly, polished icon, 17 s, 3,019 tokens (1,823 of them thinking). Hidden colour data sits under the transparent pixels; clear it on save (phase 5).
+    - **SVG as code works.** Same model, text-only reply: valid, editable SVG of about 8.7 KB (10 groups, 26 paths), no raster images or scripts, 24 s, 6,390 tokens. The code arrives wrapped in markdown fences, which must be stripped. The wordmark is live text in the Impact font, so it depends on installed fonts (convert to paths or embed a font). The icon is less polished than the PNG, and the model added an unrequested tagline.
+    - Exact cost per call to be read from the Google usage page after 0.6.
+- [x] **0.6** Nano Banana dish image trial: generate one dish image at 1K resolution and note the cost and time taken.
   - Needs: 0.3
   - Check: one image saved, with its cost and time noted.
-- [ ] **0.7** *(you)* Review the results and choose one option: Nano Banana with SVG logos, Nano Banana with PNG logos, or try another image provider.
+  - Done 2026-12-23: one call, 4:3 at 1K, returned as JPEG (about 700 KB). Photorealistic bulgogi tacos in a kraft delivery tray that follow the brief (kimchi, sesame, spring onion, gochujang mayo, no text or hands); menu-ready. 10 s, 2,579 tokens (1,370 of them thinking). Exact cost to be read from the Google usage page.
+- [x] **0.7** *(you)* Review the results and choose one option: Nano Banana with SVG logos, Nano Banana with PNG logos, or try another image provider.
   - Needs: 0.4, 0.5, 0.6
   - Check: the decision is written down.
-- [ ] **0.8** Write `docs/system architecture/adr/0005-initial-ai-providers.md`: models and IDs, prices, spending limits, trial results, the decision from 0.7, and what it means for phase 5.
+  - Done 2026-12-23: **Nano Banana 3 with PNG logos.** Alternative kept open: an editable SVG later, either by vectorizing the chosen PNG or by asking the model for SVG code. Google usage so far: 5 requests, 296 input tokens, 11,717 output tokens. The cost is not shown yet (Google can take more than 24 hours) and will be added to ADR 0005 later.
+- [x] **0.8** Write `docs/system architecture/adr/0005-initial-ai-providers.md`: models and IDs, prices, spending limits, trial results, the decision from 0.7, and what it means for phase 5.
   - Needs: 0.7
   - Check: the ADR exists, has context, decision and consequences, and matches 0.7.
-- [ ] **0.9** Close phase 0: update the memory bank with the outcome, then delete the throwaway folder without deleting the keys.
+  - Done 2026-12-23. The Google cost is marked as pending in the ADR and must be added once Google shows it.
+- [x] **0.9** Close phase 0: update the memory bank with the outcome, then delete the throwaway folder without deleting the keys.
   - Needs: 0.8
   - Check: the memory bank names the image option chosen, and the trial folder is gone.
+  - Done 2026-12-23: memory bank updated (PNG logos, ADR 0005), trial folder deleted. Both keys are kept by the founder outside the repository. Sample images were not kept.
 
 ---
 

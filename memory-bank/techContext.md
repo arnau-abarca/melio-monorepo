@@ -18,7 +18,8 @@ Last updated: 2026-12-21
 - Conversation: Claude Opus 5.5 (`claude-opus-5-5`). Images: Nano Banana 3 (`gemini-nano-banana-3`). Both sit behind ports and can be replaced.
 - Modules: `partners`, `brands`, `ai`, `files` and `analytics`.
 - Deviations from the proposal: SQLite locally and PostgreSQL once deployed, a worker that starts with the API, a local stand-in for login, `creator_id` instead of `organization_id`, and no external monitoring tools yet.
-- AI accounts: the founder's personal accounts for internal testing, then company accounts before inviting creators.
+- AI accounts: the founder's personal accounts for internal testing, then company accounts before inviting creators. Anthropic: $5 prepaid, $15 monthly limit. Google AI Studio project `melio-phase0`: Tier 1 prepay, €5.
+- Phase 0 findings (ADR 0005): logos are PNG with a transparent background requested in the brief. The Gemini API rejects `image_config.background` and `image_config.task`. Images take 10 to 25 s, so they run in the background worker. Claude Opus 5.6 (same price) is a candidate for the phase 7 model comparison.
 - Details and reasons: `specs/001-backend-ai-brand-builder/solution-design.md`, sections 2.2, 3, 6 and 13.2.
 
 ## Product context
