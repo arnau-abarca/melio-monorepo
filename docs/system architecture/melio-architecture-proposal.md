@@ -3,7 +3,7 @@
 Status: Proposal · Version 0.2 · Last updated: 2026-12-21
 Scope: Foundational architecture shared by Melio Studio, Melio Kitchen and Melio HQ.
 Audience: Founders (non-technical), engineers, and AI coding agents working in this repository.
-Location: `docs/system-architecture/melio-architecture-proposal.md`
+Location: `docs/system architecture/melio-architecture-proposal.md`
 
 > **How to read this document.** Each section has a short *"In plain words"* note for non-technical readers. Technical details follow for engineers and coding agents.
 
@@ -361,7 +361,7 @@ Environments: `local` (Docker Compose) → `preview` (per pull request) → `sta
 
 ### 4.10 How product solution designs inherit this architecture
 
-Each spec (for example `specs/hq-001-partner-acquisition/`) must include a **Solution Design** that:
+Each spec (for example `specs/001-backend-ai-brand-builder/`) must include a **Solution Design** that:
 
 1. References this document and lists any **deviations**, each justified by an ADR.
 2. States which **modules** it touches, creates or extends.
@@ -494,17 +494,18 @@ melio-monorepo/
 │   ├── ui/                            # Electric Magenta design system components
 │   └── config/                        # eslint, tsconfig, tailwind presets
 ├── docs/
-│   ├── system-architecture/
+│   ├── system architecture/
 │   │   ├── melio-architecture-proposal.md   # This document
 │   │   └── adr/                              # 0001-modular-monolith.md, 0002-python-backend.md, ...
 │   ├── brand/
 │   ├── design/
 │   └── products/
 ├── specs/
-│   └── <product>-<nnn>-<slug>/        # e.g. hq-001-partner-acquisition/
+│   └── <nnn>-<slug>/                  # e.g. 001-backend-ai-brand-builder/
 │       ├── spec.md                    # Functional spec
 │       ├── solution-design.md         # Inherits this architecture
-│       └── tasks.md                   # Implementation plan
+│       ├── plan.md                    # Implementation phases and their order
+│       └── tasks.md                   # Detailed tasks for each phase
 └── memory-bank/                       # Context for AI agents (active context, progress, tech context)
 ```
 
@@ -551,7 +552,7 @@ melio-monorepo/
 - Every PR: lint, typecheck, boundaries check, tests, Alembic migration check, API client regeneration check, preview deploy.
 
 **Documentation & decisions**
-- Significant decisions → ADR in `docs/system-architecture/adr/` (context, decision, consequences).
+- Significant decisions → ADR in `docs/system architecture/adr/` (context, decision, consequences).
 - Every feature → `specs/<id>/spec.md` + `solution-design.md` before implementation.
 - `AGENTS.md` and `memory-bank/` are kept current so AI coding agents follow these conventions.
 

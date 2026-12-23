@@ -20,4 +20,3 @@ Last updated: 2026-12-21
 - Review and finalize the foundational architecture proposal.
 - Resolve open infrastructure and provider decisions via ADRs when needed.
 - Write product/feature-specific specs and solution designs before implementation.
-- Check whether the latest document edits are committed before continuing.

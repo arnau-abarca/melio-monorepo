@@ -12,7 +12,6 @@ Defining the first MVP feature: the backend of the Studio AI Brand Builder (`spe
 - The architecture proposal is at `docs/system architecture/melio-architecture-proposal.md`.
 - The architecture proposal is version 0.2 and describes a modular monolith organized by business capability.
 - The backend stack is Python/FastAPI; the product frontends are TypeScript, React, Next.js and Tailwind.
-- Check the working tree before further changes; the spec 001 documents may be uncommitted.
 
 ## Key decisions for spec 001
 - Audience: invited creators. Barcelona is the primary market and Madrid the secondary; any other city is accepted and recorded.
