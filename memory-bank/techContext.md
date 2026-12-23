@@ -22,6 +22,11 @@ Last updated: 2026-12-21
 - Phase 0 findings (ADR 0005): logos are PNG with a transparent background requested in the brief. The Gemini API rejects `image_config.background` and `image_config.task`. Images take 10 to 25 s, so they run in the background worker. Claude Opus 5.6 (same price) is a candidate for the phase 7 model comparison.
 - Details and reasons: `specs/001-backend-ai-brand-builder/solution-design.md`, sections 2.2, 3, 6 and 13.2.
 
+## Local development
+- `uv` is installed per user in `~/.local/bin`; add it to `PATH` if a terminal cannot find it.
+- Run from `backend/`: `uv sync`, then `uv run ruff check`, `uv run ruff format --check`, `uv run mypy` and `uv run pytest`.
+- uv uses `link-mode = "copy"` because the codespace cache and the project sit on different disks.
+
 ## Product context
 - Studio supports creators and demand generation.
 - Kitchen supports restaurant partners and production; its dedicated application may come after the MVP.

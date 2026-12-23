@@ -3,7 +3,7 @@
 Last updated: 2026-12-23
 
 ## Current focus
-Building the first MVP feature: the backend of the Studio AI Brand Builder (`specs/001-backend-ai-brand-builder/`). Phase 0 (AI provider trial) is complete on branch `001-phase-0-ai-trial`. No product code has been written yet; phase 1 (foundations and creator profiles) is next.
+Building the first MVP feature: the backend of the Studio AI Brand Builder (`specs/001-backend-ai-brand-builder/`). Phase 0 (AI provider trial) is complete and merged. Phase 1 (foundations and creator profiles) is in progress on branch `001-phase-1-foundations`: tasks 1.1 to 1.5 are done (`.gitignore`, the `backend/` uv project, code checks, settings, logging). The next task is 1.6 (the `Money` value object).
 
 ## Current state
 - The feature spec is at `specs/001-backend-ai-brand-builder/spec.md`; it is approved.
@@ -25,7 +25,7 @@ Building the first MVP feature: the backend of the Studio AI Brand Builder (`spe
 - HQ analyzes results by hand for now. Automatic analysis may become a separate internal spec later.
 
 ## Next steps
-- Commit and merge phase 0, then start phase 1 on its own branch (`001-phase-1-foundations`) from `main`.
+- Continue phase 1 from task 1.6, one task at a time, ticking each in `tasks.md`. Close phase 1 with task 1.28 (founder check, memory bank, pull request).
 - Add the Google trial cost to ADR 0005 once Google shows it.
 - Create separate specs for the frontend and landing page (with waiting list) and for authentication; all are required before inviting creators.
 - Review the architecture proposal for consistency and resolve remaining open questions through feature-specific solution designs or ADRs.
