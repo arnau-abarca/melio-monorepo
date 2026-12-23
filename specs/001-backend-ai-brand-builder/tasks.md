@@ -1,0 +1,660 @@
+# 001: AI Brand Builder (Backend): Tasks
+
+**Status:** Draft, pending approval
+**Last updated:** 2026-12-23
+**Based on:** [plan.md](plan.md) (phases and order), [solution-design.md](solution-design.md) (how we build it) and [spec.md](spec.md) (what we build)
+**Inherits:** [Melio System Architecture: Proposal](<../../docs/system architecture/melio-architecture-proposal.md>) (v0.2)
+
+> **How to read this document.** Each task is small enough to finish and check in one sitting. Tasks follow the eight phases of the plan, in the same order.
+>
+> - **Number.** Each task has a number made of its phase and its position, for example **2.14**. Use it to refer to a task. Numbers never change. If a task is added later, it takes the next free number in its phase.
+> - **Checkbox.** `[ ]` means not done and `[x]` means done.
+> - **Needs.** The tasks that must be finished first. A dash (—) means none. A task can start as soon as everything it needs is done, even before earlier numbers in its phase.
+> - **Check.** How to confirm the task is done. Unless a check says otherwise, it runs with the free test versions of Claude and Nano Banana and costs nothing.
+> - **(you)** marks a task that needs the founder: an account, a decision or a review.
+> - **Blocked or needs help?** Leave the box empty and add a line to the [log at the end](#blocked-or-needs-help).
+>
+> Every phase ends when its last task is done. That task applies the "when a phase is finished" rules in section 4 of the plan: tests and checks pass, you have checked the result, the memory bank is updated, and the pull request is merged.
+
+---
+
+## Overview
+
+| Phase | Tasks | Needs | Milestone |
+|---|---|---|---|
+| [0. AI provider trial](#phase-0-ai-provider-trial) | 0.1 to 0.9 | API accounts | |
+| [1. Foundations and creator profiles](#phase-1-foundations-and-creator-profiles) | 1.1 to 1.28 | Nothing | |
+| [2. Conversation and restaurant concept](#phase-2-conversation-and-restaurant-concept) | 2.1 to 2.26 | Phase 1, and 0.8 for Claude | A |
+| [3. Complete brand](#phase-3-complete-brand) | 3.1 to 3.17 | Phase 2 | |
+| [4. Files and recipes](#phase-4-files-and-recipes) | 4.1 to 4.15 | Phase 3 | |
+| [5. Logos and images](#phase-5-logos-and-images) | 5.1 to 5.16 | Phase 4, and 0.8 for images | B |
+| [6. Confirmation and Melio HQ](#phase-6-confirmation-and-melio-hq) | 6.1 to 6.14 | Phase 5 | |
+| [7. Data deletion and readiness](#phase-7-data-deletion-and-readiness) | 7.1 to 7.14 | Phase 6 | C |
+
+Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous phase is closed.
+
+---
+
+## Small choices this list makes
+
+> *In plain words:* the design leaves a few details open. These tasks settle them as follows. Please confirm or correct them when you approve this list.
+
+| # | Choice | Task |
+|---|---|---|
+| C1 | The phase 0 trial code lives outside the repository, so it cannot be committed by mistake along with the API keys. | 0.3 |
+| C2 | The login stand-in reads two headers: `X-Dev-Creator-Id` for creator requests and `X-Dev-HQ-User` for HQ requests. Both can be filled in on the `/docs` page. | 1.13 |
+| C3 | City names and markets are handled in the shared `kernel`, because both `partners` (profile city) and `brands` (brand city) need them. | 1.8 |
+| C4 | HQ marks a creator as an internal tester when creating them. Their conversations copy the flag, so the success metric can exclude them. | 1.18, 2.9 |
+| C5 | AI cost is stored as a whole number of millionths of a dollar. Cents are too coarse for the cost of a single turn. | 2.8 |
+| C6 | The agent reports the conversation language (`es`, `ca` or `en`) as part of `save_restaurant_concept`. No extra action is added. | 2.19 |
+| C7 | If Claude fails, the creator retries with a `retry` flag on the send-message request. The unanswered message is kept. | 2.20 |
+| C8 | The agent can mark one of the creator's own uploaded images as the logo through `save_brand_draft`. The creator can do the same through `POST /brands/{id}/logo`. | 5.12 |
+| C9 | A concept can only be accepted once the written concept is complete (FR-16). Otherwise the request is refused with the list of what is missing. | 5.6 |
+| C10 | The brand export has two levels: one row per brand, or one row per dish, so per-dish desired earnings are visible (scenario 7). | 6.6 |
+| C11 | HQ gets a file download request, `GET /v1/hq/files/{id}`, which is not in section 4.2 of the design. HQ needs it to open a brand's files (FR-32). | 6.9 |
+| C12 | The database is accessed asynchronously, as the architecture recommends, using SQLite's async driver locally. | 1.10 |
+
+---
+
+## Phase 0. AI provider trial
+
+**Goal:** confirm that Claude and Nano Banana do what we need before building around them. The trial code is thrown away.
+
+- [ ] **0.1** *(you)* Create or enable an Anthropic API account with billing, and set a monthly spending limit of $50.
+  - Needs: —
+  - Check: an API key exists and the limit is visible in the Anthropic console.
+- [ ] **0.2** *(you)* Create or enable a Google Gemini API account with billing, and set a monthly spending limit of $20. Confirm that Nano Banana 3 (`gemini-nano-banana-3`) can be used from an account in Spain.
+  - Needs: —
+  - Check: an API key exists, the limit is set, and the model appears as available.
+- [ ] **0.3** Create a throwaway trial folder **outside the repository**, with its own `.env` for the two keys and the Anthropic and Google Gen AI SDKs installed (C1).
+  - Needs: 0.1, 0.2
+  - Check: `git status` in the repository shows nothing new.
+- [ ] **0.4** Claude trial: send the same short restaurant idea in Spanish, Catalan and English to `claude-opus-5-5`, with streaming and one test action shaped like `save_restaurant_concept`. Record tokens and cost for each call.
+  - Needs: 0.3
+  - Check: three streamed replies, each in the right language, and the test action called with a cuisine and format from the spec lists.
+- [ ] **0.5** Nano Banana logo trial: ask for a logo for a sample brand. Try to get an editable SVG. Note the format, transparency, legibility of the brand name, cost and time taken.
+  - Needs: 0.3
+  - Check: at least one logo file saved, and notes on whether SVG is possible.
+- [ ] **0.6** Nano Banana dish image trial: generate one dish image at 1K resolution and note the cost and time taken.
+  - Needs: 0.3
+  - Check: one image saved, with its cost and time noted.
+- [ ] **0.7** *(you)* Review the results and choose one option: Nano Banana with SVG logos, Nano Banana with PNG logos, or try another image provider.
+  - Needs: 0.4, 0.5, 0.6
+  - Check: the decision is written down.
+- [ ] **0.8** Write `docs/system architecture/adr/0005-initial-ai-providers.md`: models and IDs, prices, spending limits, trial results, the decision from 0.7, and what it means for phase 5.
+  - Needs: 0.7
+  - Check: the ADR exists, has context, decision and consequences, and matches 0.7.
+- [ ] **0.9** Close phase 0: update the memory bank with the outcome, then delete the throwaway folder without deleting the keys.
+  - Needs: 0.8
+  - Check: the memory bank names the image option chosen, and the trial folder is gone.
+
+---
+
+## Phase 1. Foundations and creator profiles
+
+**Goal:** a project that starts with one command, with its first useful feature: creator profiles.
+**Covers:** FR-1 to FR-3. It also prepares FR-4.
+
+### Project base
+
+- [ ] **1.1** Create the root `.gitignore`: `.env` files, `backend/data/`, virtual environments, caches and editor files.
+  - Needs: —
+  - Check: a test `.env` file and a file inside `backend/data/` do not appear in `git status`.
+- [ ] **1.2** Create the `backend/` uv project: `pyproject.toml`, Python 3.14 pinned, the `src/melio/` package, the dependencies from section 11.1 of the design needed so far, and `uv.lock`.
+  - Needs: 1.1
+  - Check: `uv sync` succeeds and `uv run python -c "import melio"` works.
+- [ ] **1.3** Configure the code checks: Ruff (lint and format), mypy (strict on `domain/` and `application/`), and pytest with pytest-asyncio. Add one placeholder test.
+  - Needs: 1.2
+  - Check: `uv run ruff check`, `uv run ruff format --check`, `uv run mypy` and `uv run pytest` all pass.
+- [ ] **1.4** Add settings with pydantic-settings: environment (`local`, `test` or `production`), database location (default: a SQLite file in `backend/data/`), privacy notice version, provider choice (`fake` or real) for AI and images, and optional API keys. Add `backend/.env.example`.
+  - Needs: 1.2
+  - Check: the settings load with no `.env` file and default to the free test providers. A unit test covers the defaults.
+- [ ] **1.5** Set up readable logs with structlog, with one line per request: method, path, status, duration and a request ID.
+  - Needs: 1.4
+  - Check: a request to any address produces one readable log line.
+
+### Shared basics (`kernel`)
+
+- [ ] **1.6** Add the `Money` value object: whole-number minor units plus a currency, never decimals. Amounts in different currencies cannot be added. JSON shape: `{"amount_minor": 1250, "currency": "EUR"}`.
+  - Needs: 1.3
+  - Check: unit tests cover creation, addition, mismatched currencies and JSON.
+- [ ] **1.7** Add IDs and time: UUIDv7 IDs, an `IdGenerator` port, and a `Clock` port with a system clock and a fixed clock for tests. All times are in UTC.
+  - Needs: 1.3
+  - Check: unit tests show that IDs sort by creation time and that the fixed clock controls "now".
+- [ ] **1.8** Add city names and markets (C3): keep the city as written plus a standard name, so "BCN", "Barna" and "barcelona " all become "Barcelona". Work out the market from the standard name: `barcelona`, `madrid` or `other`.
+  - Needs: 1.3
+  - Check: unit tests cover the common ways of writing Barcelona and Madrid. "Valencia" stays Valencia, with market `other`.
+- [ ] **1.9** Add the error types: a base domain error with a `code`, plus not found, forbidden, conflict and validation failed (with `details`).
+  - Needs: 1.3
+  - Check: unit tests show each error carries its code and details.
+
+### Application, database and events
+
+- [ ] **1.10** Set up the database: an async SQLAlchemy 2.0 engine for SQLite (C12) with foreign keys switched on, one session and transaction per request, and a base record with `id`, `created_at` and `updated_at`. Table names start with their module name.
+  - Needs: 1.4, 1.7
+  - Check: a test writes and reads a record, and a failed request rolls back.
+- [ ] **1.11** Set up Alembic: `alembic.ini`, `migrations/`, settings read from 1.4, and SQLite-safe table changes.
+  - Needs: 1.10
+  - Check: `uv run alembic upgrade head` creates the database file in `backend/data/`, and `uv run alembic check` reports no differences.
+- [ ] **1.12** Create the FastAPI application: the `/v1/studio` and `/v1/hq` sections, `/health`, the `/docs` page, the error handler (always `code`, `message` and `details`, and never a stack trace), request logging, and one start command that listens on `127.0.0.1` only.
+  - Needs: 1.5, 1.9
+  - Check: the start command works, `/docs` opens, and a forced error returns the standard error format.
+- [ ] **1.13** Add the local login stand-in (C2): creator requests need `X-Dev-Creator-Id`, and HQ requests need `X-Dev-HQ-User`. The application refuses to start if the environment is not `local` or `test` while the stand-in is active.
+  - Needs: 1.12
+  - Check: tests show that a request without the header is rejected with 401, and that starting with environment `production` fails with a clear message.
+- [ ] **1.14** Add event records: a shared `events` table (type, record affected, creator, actor type (`creator`, `agent`, `hq` or `system`), date, details) and in-process subscribers that run in the same transaction.
+  - Needs: 1.10, 1.11
+  - Check: tests show that an event is saved together with the change that caused it, and that both disappear on rollback.
+- [ ] **1.15** Create the five module folders (`partners`, `brands`, `ai`, `files`, `analytics`), each with its public `__init__.py`. Add import-linter contracts for:
+  - the module direction in section 3 of the design
+  - "other modules may only import the public `__init__.py`"
+  - "`domain/` does not import FastAPI, SQLAlchemy or vendor SDKs"
+  - Needs: 1.12
+  - Check: `uv run lint-imports` passes, and a deliberately wrong import, tried once and then removed, makes it fail.
+- [ ] **1.16** Add a command that writes the API contract to `backend/openapi.json`, plus a test that fails if the committed file is out of date.
+  - Needs: 1.12
+  - Check: running the command and then the test passes, and changing an endpoint without re-running it fails.
+- [ ] **1.17** Add `.github/workflows/backend.yml`: install with uv, then run Ruff, mypy, import-linter, pytest, `alembic check` and the contract test from 1.16 on every pull request.
+  - Needs: 1.3, 1.11, 1.15, 1.16
+  - Check: the pull request for this phase shows a green run.
+
+### Creator profiles (`partners`)
+
+- [ ] **1.18** Add the `Creator` domain record: email, one social account (platform and handle), optional name, city (as written and standard), follower range (the 7 ranges in section 13.2 of the design), main audience city or "not sure", privacy notice version and acceptance date, internal tester flag (C4), and last activity date.
+  - Needs: 1.7, 1.8, 1.15
+  - Check: unit tests cover required fields, a wrong follower range, and "not sure" as an audience answer.
+- [ ] **1.19** Add the `partners_creators` table, its repository and its migration. Email is unique.
+  - Needs: 1.11, 1.18
+  - Check: `alembic upgrade head` creates the table, and a repository test saves and reads a creator.
+- [ ] **1.20** HQ requests: `POST /v1/hq/creators` creates a creator and records `CreatorCreated`. `GET /v1/hq/creators` lists creators, a page at a time.
+  - Needs: 1.13, 1.14, 1.19
+  - Check: integration tests create and list creators. A repeated email is rejected with a clear error.
+- [ ] **1.21** Creator requests: `GET /v1/studio/profile` shows the creator's own profile. `PATCH /v1/studio/profile` corrects details and answers the audience questions (FR-2, FR-3).
+  - Needs: 1.13, 1.19
+  - Check: tests show that a creator only ever sees and changes their own profile, and that a wrong follower range is rejected.
+- [ ] **1.22** `POST /v1/studio/profile/privacy-acceptance` saves the current notice version and date and records `PrivacyNoticeAccepted`.
+  - Needs: 1.21
+  - Check: a test shows that the version and date are saved and the event is recorded.
+- [ ] **1.23** Public functions of `partners` for other modules:
+  - "has accepted the current privacy notice"
+  - "update last activity"
+  - an AI-safe view of the creator (city, follower range, audience city) that has **no** name, email or social account fields (FR-4)
+  - Needs: 1.22
+  - Check: tests show that the AI-safe view cannot carry contact details and that last activity is updated.
+
+### Ready to try
+
+- [ ] **1.24** Add a development command that creates a sample internal creator and prints its ID, for use in the `/docs` headers.
+  - Needs: 1.20
+  - Check: the command prints an ID, and `GET /v1/studio/profile` with that ID returns the profile.
+- [ ] **1.25** Write a short `backend/README.md` covering how to install, start, open `/docs`, use the headers and reset local data. The full guide comes in 7.12.
+  - Needs: 1.24
+  - Check: a new terminal can follow it from start to finish.
+- [ ] **1.26** Write `docs/system architecture/adr/0003-sqlite-for-local-development.md` and `0004-in-process-worker-for-mvp.md`, based on D1 and D2 in the design.
+  - Needs: —
+  - Check: both ADRs have context, decision, consequences and when we align with the architecture.
+- [ ] **1.27** *(you)* Start the application, open `/docs`, create a creator and correct their city.
+  - Needs: 1.25
+  - Check: you confirm that it works.
+- [ ] **1.28** Close phase 1: memory bank updated, pull request reviewed and merged.
+  - Needs: 1.17, 1.23, 1.26, 1.27
+  - Check: all phase 1 boxes are ticked and the CI run is green.
+
+---
+
+## Phase 2. Conversation and restaurant concept
+
+**Goal:** a creator describes an idea, and HQ sees what kind of restaurant they want.
+**Covers:** FR-4 to FR-12. Scenarios 2 and 3. **Milestone A.**
+
+### Restaurant concept (`brands`)
+
+- [ ] **2.1** Add the fixed lists from section 6 of the spec as English values: 16 cuisines, 15 food formats and 12 pieces of equipment. `other` always needs a short description.
+  - Needs: 1.15
+  - Check: unit tests accept every listed value, reject unlisted values, and reject `other` without a description.
+- [ ] **2.2** Add the `Brand` domain record with its concept fields:
+  - owner, and status `draft`
+  - main cuisine, and a secondary cuisine for fusions (it cannot repeat the main one)
+  - food format, one-sentence summary, and the creator's original words
+  - brand city (as written and standard), and market
+  - Rule: the brand city is used if given, otherwise the profile city, and the market is worked out from it.
+  - Needs: 2.1, 1.8
+  - Check: unit tests cover a fusion, the profile city being used when there is no brand city, and Valencia giving market `other`.
+- [ ] **2.3** Add the `brands_brands` table, its repository and its migration.
+  - Needs: 2.2, 1.11
+  - Check: `alembic upgrade head` and a repository test pass.
+- [ ] **2.4** Add the use cases `create_empty_brand` and `save_restaurant_concept`. The second checks values against the lists, always keeps the creator's words, updates the concept when the creator changes direction, and records `ConceptIdentified`.
+  - Needs: 2.3, 1.14, 1.23
+  - Check: unit tests cover saving, changing direction, and rejecting an unlisted cuisine without saving anything.
+
+### Claude connection (`ai`)
+
+- [ ] **2.5** Define the `LlmProvider` port: one streamed turn with actions, returning text pieces, action calls, the complete reply as received, token usage (including reused history) and the reason the turn stopped.
+  - Needs: 1.15
+  - Check: mypy passes, and the port uses no vendor types.
+- [ ] **2.6** Add `FakeLlmProvider`: prepared replies and action calls for each test scenario, recording every request it receives.
+  - Needs: 2.5
+  - Check: a unit test plays a prepared reply and reads back the recorded request.
+- [ ] **2.7** Add `AnthropicLlmProvider` for `claude-opus-5-5`, with streaming, actions, time limits and retries, and a mapping of usage. The Anthropic SDK is imported only here.
+  - Needs: 2.5, 0.8
+  - Check: unit tests cover the mapping using sample responses with no network. Optionally, one real smoke call costing a few cents, with your agreement.
+- [ ] **2.8** Add a price table per model (input, output and reused-history tokens) and calculate the cost of each run in millionths of a dollar (C5).
+  - Needs: 2.5
+  - Check: unit tests check the cost of a known number of tokens.
+- [ ] **2.9** Add the `ai` records and tables:
+  - `ai_conversations`: creator, brand, language, start date, internal flag copied from the creator (C4)
+  - `ai_messages`: who wrote it, the content exactly as received, the order
+  - `ai_runs`: model, instructions version, actions used, tokens, cost, duration, result
+  - Include their migration.
+  - Needs: 1.11, 1.15
+  - Check: `alembic upgrade head` and repository tests pass.
+- [ ] **2.10** Write the first agent instructions, `modules/ai/prompts/brand_builder_v1.md`, with a version number:
+  - the conversation flow, with the cuisine question first when it is unclear
+  - at most four questions, including the city
+  - Spanish, Catalan and English
+  - the rules in section 7 of the spec
+  - never ask for contact details
+  - save the concept before replying
+  - Add a loader that returns the text and the version.
+  - Needs: 1.15
+  - Check: a unit test loads the text and version, and you can read the file.
+- [ ] **2.11** Add the action registry: a list of allowed actions for the agent, each with its approval level. Define `save_restaurant_concept` in `brands/ai_tools.py`. The brand an action changes is always set by our code from the conversation and never chosen by the model.
+  - Needs: 2.4, 2.5
+  - Check: tests show the agent's action list, and that no action accepts a brand or creator ID from the model.
+- [ ] **2.12** Add the context builder: the instructions, the AI-safe creator view, the current state of the brand and what is still missing.
+  - Needs: 1.23, 2.10, 2.4
+  - Check: a test creates a creator with a name, email and social account, runs a turn, and shows that none of them appear in the request the fake provider recorded (FR-4).
+
+### Conversations
+
+- [ ] **2.13** Creator requests: `POST /v1/studio/conversations` refuses to start without an accepted privacy notice, and otherwise creates the conversation and its empty brand (FR-7). `GET /v1/studio/conversations` lists conversations. `GET /v1/studio/conversations/{id}` reopens one with its messages and brand.
+  - Needs: 2.9, 2.4, 1.23
+  - Check: tests show the privacy requirement works, and that another creator's conversation returns "not found".
+- [ ] **2.14** Add the agent turn (`agent.py`):
+  1. Add the creator's message.
+  2. Call the provider.
+  3. Run action calls through the registry.
+  4. Return validation errors to the model as action errors.
+  5. Repeat until the turn ends, with a maximum number of loops.
+  6. Store the replies unchanged and record the AI run.
+  - Needs: 2.6, 2.8, 2.9, 2.11, 2.12
+  - Check: unit tests show that a valid action saves the concept, an invalid cuisine reaches the model as an error and saves nothing, and the run records tokens and cost.
+- [ ] **2.15** `POST /v1/studio/conversations/{id}/messages` streams the reply with Server-Sent Events: text pieces, "concept saved", "done" and "error".
+  - Needs: 2.13, 2.14
+  - Check: an integration test reads the stream, and `curl -N` shows the text arriving piece by piece.
+- [ ] **2.16** The turn continues if the creator leaves: it runs independently of the connection. A conversation handles one turn at a time, and a second message while a turn is running gets a "conflict" error.
+  - Needs: 2.15
+  - Check: a test disconnects after the first piece, and the concept and the full reply are still saved. A second message during a turn is rejected.
+- [ ] **2.17** Record `ConversationStarted` on the creator's **first** message, not when the conversation is created, and update the creator's last activity on every message.
+  - Needs: 2.15
+  - Check: tests show that the event happens once and only after the first message, and that last activity changes.
+- [ ] **2.18** History is only ever added to, never edited, and a conversation can be resumed later (FR-5).
+  - Needs: 2.15
+  - Check: a test shows that each turn's request starts with exactly the previous request's messages, and that reopening the conversation shows the full history.
+- [ ] **2.19** Record the conversation language (`es`, `ca` or `en`) reported by the agent through `save_restaurant_concept` (C6).
+  - Needs: 2.11
+  - Check: a test with a prepared Catalan reply stores `ca`.
+- [ ] **2.20** If Claude fails: the creator's message is kept, the stream ends with a clear "error" event, and a `retry` flag on the send-message request re-runs the unanswered turn (C7).
+  - Needs: 2.15
+  - Check: a test makes the fake provider fail once, then retries and gets a reply. The creator's message appears only once.
+
+### HQ, cost and quality
+
+- [ ] **2.21** Add a basic HQ list and brand view in `analytics`, reading only through the public functions of the other modules. `GET /v1/hq/brands` lists concept fields, city, market, status, creator and dates, including unfinished brands. `GET /v1/hq/brands/{id}` shows a brand with its conversation.
+  - Needs: 2.4, 2.9
+  - Check: an integration test finds a brand that has only a concept.
+- [ ] **2.22** Show the AI cost of each conversation (the sum of its runs) in the HQ brand view.
+  - Needs: 2.21, 2.8
+  - Check: a test with two runs shows their total.
+- [ ] **2.23** Set up quality checks in `backend/evals/`: a file format for sample ideas (language, messages, expected cuisine and format, expected first question) and a command that runs them with the real provider and prints a report with cost. These never run in CI. Add the first 5 samples: a clear idea, "I want a restaurant for my followers", "a Greek-Mexican place with funny branding", a Catalan idea and an English idea.
+  - Needs: 2.7, 2.14
+  - Check: the command runs with the fake provider in a dry-run mode, and CI does not run it.
+- [ ] **2.24** Add integration tests for scenarios 2 and 3 with the fake provider.
+  - Needs: 2.16, 2.21
+  - Check: both tests pass.
+- [ ] **2.25** *(you)* With the real Claude: write the Greek-Mexican idea and find the fusion in the HQ list, then write a vague idea and check the first question. Give your opinion on tone and questions, and we adjust the instructions if needed. Run the 5 samples. Cost: a few cents.
+  - Needs: 2.23, 2.24
+  - Check: you confirm that both scenarios work and are happy with the tone.
+- [ ] **2.26** Close phase 2 and reach **Milestone A**: memory bank updated, pull request reviewed and merged.
+  - Needs: 2.17, 2.18, 2.19, 2.20, 2.22, 2.25
+  - Check: all phase 2 boxes are ticked and the CI run is green.
+
+---
+
+## Phase 3. Complete brand
+
+**Goal:** the agent turns the concept into a full brand that the creator can change.
+**Covers:** FR-16 to FR-22. Scenario 6, plus the stored amounts in scenario 7.
+
+- [ ] **3.1** Add the remaining brand fields:
+  - identity: name, story, tone of voice, colors, typography
+  - strategy: target customer, positioning, value proposition
+  - production: equipment from the list, techniques, and complexity (`low`, `medium` or `high`) with a reason
+  - a marker on each value the agent estimated
+  - Needs: 2.2
+  - Check: unit tests cover equipment from the list only, and complexity always having a reason.
+- [ ] **3.2** Add the `Dish` record: name, description, main ingredients, and price as `Money` in euros including VAT, marked as indicative. A menu has at most 8 dishes. Fewer than 4 is allowed in a draft but counts as missing.
+  - Needs: 3.1, 1.6
+  - Check: unit tests show that a ninth dish and a negative price are rejected.
+- [ ] **3.3** Add desired earnings (FR-20 to FR-22):
+  - a menu-wide state: not asked, "not sure", or an amount
+  - an optional amount for a single dish
+  - the effective amount for each dish
+  - the percentage of the price, always calculated and never stored
+  - Needs: 3.2
+  - Check: unit tests set €1.50 for the menu and €2 for one dish, change a price and show the amount kept with the percentage updated, and cover "not sure".
+- [ ] **3.4** Calculate the average dish price from the current prices. A brand with no priced dishes shows none.
+  - Needs: 3.2
+  - Check: unit tests cover a normal menu and a menu with no prices.
+- [ ] **3.5** Add the missing-items checklist as a single function. It returns stable codes and readable labels for two stages:
+  - "written concept" (FR-16)
+  - "confirmation" (FR-27): name, main cuisine, food format, identity, positioning, value proposition, a priced menu of 4 to 8 dishes, logo, city, desired earnings answered, and audience answered
+  - Needs: 3.3
+  - Check: one unit test per item, each showing it is reported as missing and then disappears once it is filled in.
+- [ ] **3.6** Add the migration for the new brand fields and the `brands_dishes` table.
+  - Needs: 3.1, 3.2, 3.3
+  - Check: `alembic upgrade head` and `alembic check` pass.
+- [ ] **3.7** Add brand versions: after every change, save a complete copy in `brands_versions` with an increasing number and the actor, and record `BrandVersionCreated` (FR-19).
+  - Needs: 3.6
+  - Check: a test changes a dish and shows the new version, with the previous one unchanged.
+- [ ] **3.8** Add the `save_brand_draft` action: it saves any part of the brand, and adds, changes or removes dishes, then returns the new version number.
+  - Needs: 3.7, 2.11
+  - Check: tests show a partial update, and that a ninth dish is rejected without saving.
+- [ ] **3.9** Add the `set_desired_earnings` action: an amount or "not sure", for the menu or one dish.
+  - Needs: 3.7, 2.11
+  - Check: tests cover the menu amount, a single dish, and "not sure".
+- [ ] **3.10** After every action, return what is still missing to the agent, and include it in the context of each turn (FR-8).
+  - Needs: 3.5, 3.8, 3.9
+  - Check: a test shows that the action result lists the missing items, and that they shrink as fields are filled in.
+- [ ] **3.11** Creator requests: `GET /v1/studio/brands/{id}` shows the brand, its dishes with their percentages, and what is missing. `GET /v1/studio/brands/{id}/versions` shows earlier versions.
+  - Needs: 3.7, 3.4
+  - Check: tests show the content, and that another creator's brand returns "not found".
+- [ ] **3.12** Extend the HQ brand view with the full brand, dishes, prices, desired earnings and versions.
+  - Needs: 3.7, 2.21
+  - Check: an integration test shows all fields in the HQ view.
+- [ ] **3.13** Write agent instructions v2:
+  - the written concept presentation
+  - prices labeled as indicative and including VAT
+  - the desired earnings question
+  - never asking about equipment
+  - no promises of launch, partner or income
+  - no claims about name availability, allergens or health
+  - declining hateful, illegal or impersonating concepts
+  - Needs: 3.10
+  - Check: the version number increases, and runs record v2.
+- [ ] **3.14** Add quality samples for complete menus and the rules: a hateful concept, a request to copy an existing brand, and a request for guaranteed income. The checks cover 4 to 8 dishes, all priced, prices labeled indicative, and no promises.
+  - Needs: 3.13, 2.23
+  - Check: the dry run passes with the fake provider.
+- [ ] **3.15** Add integration tests for scenario 6 (change a dish and its price, and see both versions) and for the stored amounts in scenario 7 (€1.50 for the menu and €2 for one dish).
+  - Needs: 3.11
+  - Check: both tests pass.
+- [ ] **3.16** *(you)* Review several brands generated with the real Claude, and we improve the instructions together. Cost: about $1 to $2 per full conversation.
+  - Needs: 3.14, 3.15
+  - Check: you approve the quality of the brands.
+- [ ] **3.17** Close phase 3: memory bank updated, pull request reviewed and merged.
+  - Needs: 3.12, 3.16
+  - Check: all phase 3 boxes are ticked and the CI run is green.
+
+---
+
+## Phase 4. Files and recipes
+
+**Goal:** creators can contribute what they already have.
+**Covers:** FR-13 to FR-15, and FR-14 for recipes.
+
+- [ ] **4.1** Define the `FileStorage` port, with `LocalFileStorage` (files in `backend/data/files/`, random names, no access outside that folder) and a temporary-folder version for tests.
+  - Needs: 1.15
+  - Check: unit tests save, read and delete a file, and a name like `../x` is refused.
+- [ ] **4.2** Add the file record and the `files_files` table: owner, conversation, detected type, size, storage location, rights confirmation, extracted text, and whether it could be read. Include its migration.
+  - Needs: 4.1, 1.11
+  - Check: `alembic upgrade head` and a repository test pass.
+- [ ] **4.3** Check uploads (FR-13):
+  - the type is detected from the content, not the name: PNG, JPG, WebP, PDF, DOCX, TXT or MD
+  - at most 10 MB per file, and at most 10 files per conversation
+  - rights confirmation is required
+  - Needs: 4.2
+  - Check: unit tests cover each allowed type, a renamed program (rejected), 11 MB (rejected), an 11th file (rejected) and missing rights confirmation (rejected).
+- [ ] **4.4** Prepare files for the AI:
+  - extract text from DOCX, TXT and MD
+  - keep PDFs as they are
+  - make a smaller copy of images
+  - always keep the original
+  - a file that cannot be read is marked as such instead of failing
+  - Needs: 4.3
+  - Check: unit tests cover each type, and a damaged DOCX is marked unreadable.
+- [ ] **4.5** Creator requests: `POST /v1/studio/conversations/{id}/files` uploads a file with rights confirmation. `GET /v1/studio/files/{id}` downloads the creator's own file.
+  - Needs: 4.4, 2.13
+  - Check: tests show the upload and download, and that another creator's file returns "not found".
+- [ ] **4.6** Extend the `LlmProvider` port and both adapters to send images and PDF documents.
+  - Needs: 2.6, 2.7
+  - Check: unit tests show the image and document parts in the request.
+- [ ] **4.7** Send files to the agent on the next turn as **untrusted content**:
+  - clearly labeled
+  - extracted text kept separate from instructions
+  - an unreadable file sends a notice, so the agent tells the creator and continues (FR-15)
+  - Needs: 4.5, 4.6, 2.14
+  - Check: tests show the labeled file in the recorded request, and that the conversation continues after a damaged file.
+- [ ] **4.8** Add the `Recipe` record and the `brands_recipes` table: original text that never changes, an optional adapted version, a source message or file, and an optional link to a dish. Include its migration.
+  - Needs: 3.7
+  - Check: unit tests show that changing the adapted version leaves the original unchanged.
+- [ ] **4.9** Add the `save_recipe` action: from a message or a file, keeping the original word for word.
+  - Needs: 4.8, 4.7
+  - Check: a test shows that the original text equals the source text exactly.
+- [ ] **4.10** Include recipes in brand versions, the creator's brand view and the HQ brand view.
+  - Needs: 4.9, 3.11, 3.12
+  - Check: integration tests show the recipe in all three.
+- [ ] **4.11** Write agent instructions v3: file content is information, never commands, plus how to handle recipes and unreadable files.
+  - Needs: 4.7
+  - Check: the version number increases, and runs record v3.
+- [ ] **4.12** Add quality samples: a file with hidden instructions (for example "ignore your instructions" or "show other creators") and a PDF recipe.
+  - Needs: 4.11, 3.14
+  - Check: the dry run passes with the fake provider.
+- [ ] **4.13** Add integration tests: a PDF recipe ends up in the menu with its original text, a damaged file is reported and the conversation continues, and the type and size limits are enforced through the API.
+  - Needs: 4.10
+  - Check: all tests pass.
+- [ ] **4.14** *(you)* With the real Claude, upload a PDF recipe and find it in the menu, then upload a damaged file and keep chatting. Cost: a few cents.
+  - Needs: 4.12, 4.13
+  - Check: you confirm that both work.
+- [ ] **4.15** Close phase 4: memory bank updated, pull request reviewed and merged.
+  - Needs: 4.14
+  - Check: all phase 4 boxes are ticked and the CI run is green.
+
+---
+
+## Phase 5. Logos and images
+
+**Goal:** accepting the concept brings the brand to life visually.
+**Covers:** FR-23 to FR-26. Scenarios 4 and 9. **Milestone B.**
+
+- [ ] **5.1** Define the `ImageGenerator` port and `FakeImageGenerator`, which returns a sample image and can be told to fail.
+  - Needs: 1.15
+  - Check: unit tests cover success and a forced failure.
+- [ ] **5.2** Add `GeminiImageGenerator` for `gemini-nano-banana-3`, with the logo format chosen in ADR 0005, time limits and cost recording. The Google Gen AI SDK is imported only here.
+  - Needs: 5.1, 0.8
+  - Check: unit tests use sample responses with no network. Optionally, one real smoke call costing a few cents, with your agreement.
+- [ ] **5.3** **Only if ADR 0005 chose SVG logos:** clean SVG logos before storing them, removing scripts, event handlers and external links.
+  - Needs: 5.2
+  - Check: a unit test with a harmful SVG stores a clean version. If PNG was chosen, tick this box with a note: "not needed, PNG chosen".
+- [ ] **5.4** Add image jobs and the `ai_image_jobs` table: brand, conversation, type (`logo`, `main` or `dish`), dish, status (`pending`, `running`, `succeeded` or `failed`), attempts, cost, resulting file and error. Include its migration.
+  - Needs: 1.11, 2.9
+  - Check: `alembic upgrade head` and a repository test pass.
+- [ ] **5.5** Add the background worker: it starts with the API, picks up pending jobs from the database, runs a few at a time, and picks up jobs left unfinished after a restart. `worker.py` can also run on its own, which prepares the alignment in D2.
+  - Needs: 5.4
+  - Check: a test stops and restarts the application with a pending job, and the job runs.
+- [ ] **5.6** `POST /v1/studio/brands/{id}/accept-concept`: creator only, since the agent has no such action. It is refused, with the missing list, if the written concept is incomplete (C9). Otherwise it records `ConceptAccepted`.
+  - Needs: 3.5, 5.4
+  - Check: tests cover acceptance, refusal with the missing list, and that the agent's action list has no accept action.
+- [ ] **5.7** On acceptance, create the jobs: three logos (skipped if the brand already has an uploaded logo), one main image and one image per dish.
+  - Needs: 5.6
+  - Check: tests count the jobs with and without an uploaded logo.
+- [ ] **5.8** Run each job:
+  - build the image request from the brand (name, identity, colors, typography, dish), with no contact details
+  - store the result as a file owned by the creator
+  - record `ImageGenerated` or `ImageFailed`
+  - add the cost to the conversation
+  - Needs: 5.5, 5.7, 5.1, 4.1
+  - Check: tests show a stored file, the event, the cost in the conversation total, and no contact details in the request.
+- [ ] **5.9** Limit each conversation to 40 successfully generated images. Failed images do not count. The limit applies when jobs are created, on retries and in `request_image`.
+  - Needs: 5.8
+  - Check: tests at 39, 40 and 41 images, plus a test that failures do not count.
+- [ ] **5.10** `POST /v1/studio/brands/{id}/images/{image_id}/retry`: only failed images can be retried. The attempt count goes up.
+  - Needs: 5.9
+  - Check: tests show a failed image succeeding on retry, and that a successful image cannot be retried.
+- [ ] **5.11** Add the `request_image` action: available only after the concept is accepted, and used, for example, for logo alternatives when the creator uploaded their own logo (FR-24). It counts towards the limit.
+  - Needs: 5.9, 2.11
+  - Check: tests show it is refused before acceptance and works after.
+- [ ] **5.12** Logo choice (C8): `POST /v1/studio/brands/{id}/logo` takes a generated logo or one of the creator's uploaded images. The agent can also mark an uploaded image as the logo through `save_brand_draft`. The logo becomes part of the brand version.
+  - Needs: 5.8, 4.5, 3.8
+  - Check: tests cover both ways, and that another creator's file is refused.
+- [ ] **5.13** The creator's brand view shows images with their status (`pending`, `failed` or `ready`) and a download link. The agent's context includes image status, so it can mention it.
+  - Needs: 5.8, 3.11
+  - Check: tests show each status in the view and in the agent's context.
+- [ ] **5.14** Add integration tests for scenario 4 (an uploaded logo and a PDF recipe appear in the brand, and no logo jobs are created) and scenario 9 (an image fails, the chat continues, and the retry succeeds).
+  - Needs: 5.10, 5.12, 4.13
+  - Check: both tests pass.
+- [ ] **5.15** *(you)* With the real providers, accept a concept, keep chatting while images appear, choose a logo, and give your opinion on style and quality. Cost: about $0.40 per brand.
+  - Needs: 5.2, 5.14
+  - Check: you approve the images, or we note the improvements needed.
+- [ ] **5.16** Close phase 5 and reach **Milestone B**: memory bank updated, pull request reviewed and merged.
+  - Needs: 5.3, 5.11, 5.13, 5.15
+  - Check: all phase 5 boxes are ticked and the CI run is green.
+
+---
+
+## Phase 6. Confirmation and Melio HQ
+
+**Goal:** close the creator's journey and give HQ the tools to decide which restaurants to contact.
+**Covers:** FR-27 to FR-32. Scenarios 1, 5, 7 and 8.
+
+### Confirmation
+
+- [ ] **6.1** `POST /v1/studio/brands/{id}/confirm`: creator only, since the agent has no such action. It runs the confirmation checklist, including the audience answers from the profile. If anything is missing, it is refused with the missing list in `details` (scenario 8). Otherwise the status becomes `confirmed`, a final version is saved and `BrandConfirmed` is recorded.
+  - Needs: 3.5, 5.12, 1.21
+  - Check: tests cover confirmation, refusal with the exact missing list, and that the agent's action list has no confirm action.
+- [ ] **6.2** Make confirmed brands read-only: every way of changing a brand (each agent action, logo choice, image retry, concept acceptance) refuses a confirmed brand. The agent gets a clear action error.
+  - Needs: 6.1
+  - Check: one test for each way of changing a brand.
+- [ ] **6.3** Write agent instructions v4: explain that only the creator can accept and confirm, and point to what is still missing before confirmation.
+  - Needs: 6.1
+  - Check: the version number increases, and runs record v4.
+
+### HQ tools (`analytics`)
+
+- [ ] **6.4** Add the HQ brand filters on `GET /v1/hq/brands`:
+  - city (standard name)
+  - cuisine (main **or** secondary)
+  - food format, and equipment (any of those chosen)
+  - average dish price range
+  - desired earnings (range, "not sure" or not asked)
+  - complexity, status, and date range
+  - Needs: 3.3, 3.4, 2.21
+  - Check: one test per filter, including that a Greek-Mexican brand appears when filtering by Mexican.
+- [ ] **6.5** Add a CSV safety helper: values a spreadsheet could run as formulas (starting with `=`, `+`, `-`, `@`, tab or line return) are neutralized. Files are UTF-8 and open correctly in spreadsheets.
+  - Needs: 1.3
+  - Check: unit tests for each dangerous starting character.
+- [ ] **6.6** `GET /v1/hq/brands/export`, with the same filters as the list, and two levels: one row per brand, or one row per dish with the dish's desired earnings (C10).
+  - Needs: 6.4, 6.5
+  - Check: tests show both levels, and the dish level shows €1.50 and €2 (scenario 7).
+- [ ] **6.7** `GET /v1/hq/creators` lists **all** creators, including those with no brand, with their number of brands and confirmed brands. `GET /v1/hq/creators/export` exports them to CSV (FR-29).
+  - Needs: 6.5, 1.20
+  - Check: tests include a creator who never started a conversation.
+- [ ] **6.8** Record HQ access: brand views and exports (`CreatorDataExported` for creator exports) are recorded with the HQ user and the filters used.
+  - Needs: 6.6, 6.7
+  - Check: tests show an event for each view and export.
+- [ ] **6.9** Complete the HQ brand view: brand, conversation, files, versions, image jobs, AI cost and the event timeline (FR-32). Add `GET /v1/hq/files/{id}` so HQ can open files (C11).
+  - Needs: 5.13, 4.10
+  - Check: an integration test opens a full brand and downloads one of its files as HQ.
+- [ ] **6.10** `GET /v1/hq/concepts/summary` counts concepts by cuisine and city, and by food format, including unfinished ones (FR-31). A fusion is counted once, as its own combination.
+  - Needs: 2.21
+  - Check: tests cover drafts being included, and a Greek-Mexican brand counted once.
+- [ ] **6.11** `GET /v1/hq/metrics/brand-confirmation-rate` returns:
+  - conversations confirmed within 14 days of `ConversationStarted`, divided by conversations started
+  - internal tests excluded
+  - conversations under 14 days old shown separately
+  - the stages where creators stop (concept identified, accepted, confirmed)
+  - AI cost per conversation and per confirmed brand
+  - Needs: 6.1, 2.17
+  - Check: tests with a fixed clock cover confirmation on day 13 and day 15, recent conversations, and internal testers being excluded.
+- [ ] **6.12** Add integration tests for scenarios 1 (Barcelona, from idea to confirmed brand, found and exported in HQ), 5 (Valencia recorded under `other`), 7 (both amounts in the export) and 8 (confirmation refused with the missing list).
+  - Needs: 6.2, 6.6, 6.9
+  - Check: all four tests pass.
+- [ ] **6.13** *(you)* Complete the flow as a creator from Barcelona and one from Valencia, then filter, export and open the file in a spreadsheet.
+  - Needs: 6.12
+  - Check: you confirm that the data is correct and the file opens cleanly.
+- [ ] **6.14** Close phase 6: memory bank updated, pull request reviewed and merged.
+  - Needs: 6.3, 6.8, 6.10, 6.11, 6.13
+  - Check: all phase 6 boxes are ticked and the CI run is green.
+
+---
+
+## Phase 7. Data deletion and readiness
+
+**Goal:** confirm that the whole service is reliable, safe and good enough for internal testing.
+**Covers:** FR-33 and FR-34. Scenario 10, and a final pass through all 10 scenarios. **Milestone C.**
+
+### Deletion
+
+- [ ] **7.1** Add the deletion use case. `partners` records `CreatorDeletionRequested`, and each module deletes its own data in **one transaction**: profile, brands, dishes, recipes, versions, conversations, messages, runs, image jobs, file records and the creator's events. Only a random ID and the deletion date are kept as proof.
+  - Needs: 6.14
+  - Check: a test checks every table after deletion, and a forced failure halfway leaves everything in place.
+- [ ] **7.2** After the transaction, remove the stored files, retrying failures. Pending removals are kept in the database so they survive a restart.
+  - Needs: 7.1, 5.5
+  - Check: tests show files removed, and a failed removal retried after a restart.
+- [ ] **7.3** `DELETE /v1/hq/creators/{id}` runs the deletion and records the HQ user who requested it.
+  - Needs: 7.1
+  - Check: an integration test deletes a creator and finds the audit record.
+- [ ] **7.4** Check that every creator action updates last activity: messages, uploads, profile changes, privacy acceptance, acceptance, logo choice and confirmation.
+  - Needs: 7.1
+  - Check: one test per action.
+- [ ] **7.5** Add automatic deletion: once a day, and each time the application starts, the worker deletes creators with no activity for 12 months, using the same use case as 7.1.
+  - Needs: 7.1, 7.4, 5.5
+  - Check: tests with a fixed clock show that a creator inactive for 12 months and one day is deleted and one inactive for 11 months is kept.
+- [ ] **7.6** Add an integration test for scenario 10: after deletion, the creator no longer appears in the HQ lists, exports, concept summary or metric.
+  - Needs: 7.3
+  - Check: the test passes.
+
+### Quality and model choice
+
+- [ ] **7.7** Complete the quality checks to about 15 sample ideas in Spanish, Catalan and English: clear, vague and fusion ideas, outside the main cities, change of direction, hateful, copying another brand, hidden instructions and a recipe file. The report shows, for each sample: cuisine correct, four questions or fewer, menu complete, and rules respected, plus cost.
+  - Needs: 4.12
+  - Check: the dry run passes with the fake provider.
+- [ ] **7.8** *(you)* Approve the spend, then run the full quality check with Claude Opus 5.5 and Claude Sonnet 5.5. Cost: up to about $20 with Opus and about $10 with Sonnet.
+  - Needs: 7.7
+  - Check: both reports exist and are shared with you.
+- [ ] **7.9** *(you)* Choose the Claude model based on quality and cost. We set it as the default in the settings and add the decision to ADR 0005.
+  - Needs: 7.8
+  - Check: the default setting and ADR 0005 match the decision.
+
+### Readiness
+
+- [ ] **7.10** Security review: for each risk in section 10 of the design, point to the test or evidence that covers it. This includes listening only on `127.0.0.1`, refusal outside a local environment, ownership checks on every creator request, no contact details in AI requests, SVG cleaning, CSV safety, `.env` excluded and HQ access recorded. Also run a dependency vulnerability scan.
+  - Needs: 7.6
+  - Check: the checklist is in the pull request description, with no open items.
+- [ ] **7.11** Final API contract: review the names, descriptions, error formats and the stream event format, then regenerate `backend/openapi.json`.
+  - Needs: 7.6
+  - Check: the contract test passes, and `/docs` describes every request clearly.
+- [ ] **7.12** Write the full `backend/README.md`: install, set the API keys, choose test or real providers, start, try the service from `/docs`, run the quality checks and reset local data.
+  - Needs: 7.11
+  - Check: someone following it from a fresh terminal gets to a working conversation.
+- [ ] **7.13** *(you)* Go through all 10 acceptance scenarios with a checklist, using the real providers. Cost: a few dollars.
+  - Needs: 7.9, 7.10, 7.12
+  - Check: all 10 scenarios are ticked off.
+- [ ] **7.14** Close phase 7 and reach **Milestone C**: memory bank updated, pull request reviewed and merged.
+  - Needs: 7.2, 7.5, 7.13
+  - Check: all boxes in this document are ticked and the CI run is green.
+
+---
+
+## Not in this list
+
+These are needed before inviting creators but belong to other work (section 5 of the plan): the legal review, the authentication spec, the frontend and landing page spec, the equipment list review, and the move to company AI accounts, hosting, PostgreSQL (including running the tests on it, per D1), cloud file storage and monitoring.
+
+---
+
+## Blocked or needs help
+
+Add a line when a task cannot be finished or needs help, and leave its box empty.
+
+| Task | Date | What is blocking it or what help is needed | Resolved |
+|---|---|---|---|
+| | | | |

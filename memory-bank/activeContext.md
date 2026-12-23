@@ -1,6 +1,6 @@
 # Active Context
 
-Last updated: 2026-12-21
+Last updated: 2026-12-23
 
 ## Current focus
 Defining the first MVP feature: the backend of the Studio AI Brand Builder (`specs/001-backend-ai-brand-builder/`). No code has been written yet.
@@ -8,7 +8,8 @@ Defining the first MVP feature: the backend of the Studio AI Brand Builder (`spe
 ## Current state
 - The feature spec is at `specs/001-backend-ai-brand-builder/spec.md`; it is approved.
 - The solution design is at `specs/001-backend-ai-brand-builder/solution-design.md`. It is approved and lists its deviations from the architecture (section 2.2) and the questions already resolved (section 13.2).
-- The implementation plan is at `specs/001-backend-ai-brand-builder/plan.md`. It is a draft pending approval, with eight phases (0 to 7).
+- The implementation plan is at `specs/001-backend-ai-brand-builder/plan.md`. It is approved, with eight phases (0 to 7).
+- The task list is at `specs/001-backend-ai-brand-builder/tasks.md`. It is a draft pending approval, with 139 numbered tasks (0.1 to 7.14), each with its dependencies and a check. It also lists 12 small implementation choices (C1 to C12) for review, and has a log for blocked tasks.
 - The architecture proposal is at `docs/system architecture/melio-architecture-proposal.md`.
 - The architecture proposal is version 0.2 and describes a modular monolith organized by business capability.
 - The backend stack is Python/FastAPI; the product frontends are TypeScript, React, Next.js and Tailwind.
@@ -23,7 +24,7 @@ Defining the first MVP feature: the backend of the Studio AI Brand Builder (`spe
 - HQ analyzes results by hand for now. Automatic analysis may become a separate internal spec later.
 
 ## Next steps
-- Approve the plan, then write `tasks.md` for the AI Brand Builder.
+- Approve `tasks.md`, including choices C1 to C12, then start phase 0 (tasks 0.1 and 0.2 need the founder's API accounts) and phase 1 in parallel.
 - Before building, run the short trial of both AI providers (phase 0 of the plan). Editable SVG logos and availability in Spain are not confirmed for Nano Banana 3.
 - Create separate specs for the frontend and landing page (with waiting list) and for authentication; all are required before inviting creators.
 - Review the architecture proposal for consistency and resolve remaining open questions through feature-specific solution designs or ADRs.

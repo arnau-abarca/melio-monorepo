@@ -1,6 +1,6 @@
 # 001: AI Brand Builder (Backend) — Implementation Plan
 
-**Status:** Draft, pending approval
+**Status:** Approved
 **Last updated:** 2026-12-21
 **Based on:** [spec.md](spec.md) (what we build) and [solution-design.md](solution-design.md) (how we build it)
 **Next document:** `tasks.md`, which will split each phase into small tasks
