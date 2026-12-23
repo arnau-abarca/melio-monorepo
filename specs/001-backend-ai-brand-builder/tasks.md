@@ -110,21 +110,38 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 
 ### Project base
 
-- [ ] **1.1** Create the root `.gitignore`: `.env` files, `backend/data/`, virtual environments, caches and editor files.
+- [x] **1.1** Create the root `.gitignore`: `.env` files, `backend/data/`, virtual environments, caches and editor files.
   - Needs: —
   - Check: a test `.env` file and a file inside `backend/data/` do not appear in `git status`.
-- [ ] **1.2** Create the `backend/` uv project: `pyproject.toml`, Python 3.14 pinned, the `src/melio/` package, the dependencies from section 11.1 of the design needed so far, and `uv.lock`.
+  - Done 2026-12-23. Check passed, and `.env.example` stays visible as intended. Also ignores tool caches (pytest, mypy, Ruff, import-linter), build output and `node_modules/` for the future frontends.
+- [x] **1.2** Create the `backend/` uv project: `pyproject.toml`, Python 3.14 pinned, the `src/melio/` package, the dependencies from section 11.1 of the design needed so far, and `uv.lock`.
   - Needs: 1.1
   - Check: `uv sync` succeeds and `uv run python -c "import melio"` works.
-- [ ] **1.3** Configure the code checks: Ruff (lint and format), mypy (strict on `domain/` and `application/`), and pytest with pytest-asyncio. Add one placeholder test.
+  - Done 2026-12-23: uv 0.14.0 installed for the user. Runtime dependencies: FastAPI, Uvicorn, Pydantic, pydantic-settings, async SQLAlchemy, aiosqlite, Alembic and structlog. Dev group: pytest, pytest-asyncio, httpx, Ruff, mypy and import-linter. The AI SDKs, Pillow and python-docx are added in the phases that use them. The author block `uv init` added was removed, to keep personal details out of the repository.
+- [x] **1.3** Configure the code checks: Ruff (lint and format), mypy (strict on `domain/` and `application/`), and pytest with pytest-asyncio. Add one placeholder test.
   - Needs: 1.2
   - Check: `uv run ruff check`, `uv run ruff format --check`, `uv run mypy` and `uv run pytest` all pass.
-- [ ] **1.4** Add settings with pydantic-settings: environment (`local`, `test` or `production`), database location (default: a SQLite file in `backend/data/`), privacy notice version, provider choice (`fake` or real) for AI and images, and optional API keys. Add `backend/.env.example`.
+  - Done 2026-12-23: all four pass.
+    - Ruff checks style, bugs, import order, modern Python, naming, async pitfalls and security; lines up to 100 characters.
+    - mypy requires typed functions everywhere and is strict on `domain/`, `application/` and `kernel/`.
+    - pytest runs async tests automatically, from `tests/unit/` and `tests/integration/`.
+    - uv set to copy files instead of hardlinking them (the codespace uses separate disks).
+- [x] **1.4** Add settings with pydantic-settings: environment (`local`, `test` or `production`), database location (default: a SQLite file in `backend/data/`), privacy notice version, provider choice (`fake` or real) for AI and images, and optional API keys. Add `backend/.env.example`.
   - Needs: 1.2
   - Check: the settings load with no `.env` file and default to the free test providers. A unit test covers the defaults.
-- [ ] **1.5** Set up readable logs with structlog, with one line per request: method, path, status, duration and a request ID.
+  - Done 2026-12-23: `src/melio/infra/settings.py`.
+    - Variables use the `MELIO_` prefix; the keys keep their standard names, `ANTHROPIC_API_KEY` and `GEMINI_API_KEY`.
+    - Models default to those in ADR 0005.
+    - The keys are stored as secrets and never printed. Choosing a real provider without its key fails at startup with a clear message.
+    - 5 unit tests: defaults, overrides, key required, keys hidden, unknown environment rejected.
+- [x] **1.5** Set up readable logs with structlog, with one line per request: method, path, status, duration and a request ID.
   - Needs: 1.4
   - Check: a request to any address produces one readable log line.
+  - Done 2026-12-23: `src/melio/infra/logging.py`.
+    - Readable lines locally, JSON lines in `production`.
+    - A plain ASGI middleware writes one line per request, so streamed responses are logged correctly. It returns the request ID in `X-Request-ID`, and reuses the caller's ID if one is sent.
+    - 4 tests: all fields, unknown address (404), caller's ID reused, streamed response.
+    - The app adds the middleware in task 1.12. Example line: `[info] request duration_ms=0.4 method=GET path=/health request_id=f772acfb6fdc4817 status=200`.
 
 ### Shared basics (`kernel`)
 
