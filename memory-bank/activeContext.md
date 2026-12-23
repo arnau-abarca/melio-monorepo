@@ -3,13 +3,14 @@
 Last updated: 2026-12-23
 
 ## Current focus
-Defining the first MVP feature: the backend of the Studio AI Brand Builder (`specs/001-backend-ai-brand-builder/`). No code has been written yet.
+Building the first MVP feature: the backend of the Studio AI Brand Builder (`specs/001-backend-ai-brand-builder/`). Phase 0 (AI provider trial) is complete on branch `001-phase-0-ai-trial`. No product code has been written yet; phase 1 (foundations and creator profiles) is next.
 
 ## Current state
 - The feature spec is at `specs/001-backend-ai-brand-builder/spec.md`; it is approved.
 - The solution design is at `specs/001-backend-ai-brand-builder/solution-design.md`. It is approved and lists its deviations from the architecture (section 2.2) and the questions already resolved (section 13.2).
 - The implementation plan is at `specs/001-backend-ai-brand-builder/plan.md`. It is approved, with eight phases (0 to 7).
 - The task list is at `specs/001-backend-ai-brand-builder/tasks.md`. It is a draft pending approval, with 139 numbered tasks (0.1 to 7.14), each with its dependencies and a check. It also lists 12 small implementation choices (C1 to C12) for review, and has a log for blocked tasks.
+- Phase 0 result: ADR 0005 at `docs/system architecture/adr/0005-initial-ai-providers.md`. Claude Opus 5.5 and Nano Banana 3 are kept; logos are PNG for now. The Google cost of the trial is still pending in the ADR.
 - The architecture proposal is at `docs/system architecture/melio-architecture-proposal.md`.
 - The architecture proposal is version 0.2 and describes a modular monolith organized by business capability.
 - The backend stack is Python/FastAPI; the product frontends are TypeScript, React, Next.js and Tailwind.
@@ -24,8 +25,9 @@ Defining the first MVP feature: the backend of the Studio AI Brand Builder (`spe
 - HQ analyzes results by hand for now. Automatic analysis may become a separate internal spec later.
 
 ## Next steps
-- Approve `tasks.md`, including choices C1 to C12, then start phase 0 (tasks 0.1 and 0.2 need the founder's API accounts) and phase 1 in parallel.
-- Before building, run the short trial of both AI providers (phase 0 of the plan). Editable SVG logos and availability in Spain are not confirmed for Nano Banana 3.
+- Commit and merge phase 0, then start phase 1 on its own branch (`001-phase-1-foundations`) from `main`.
+- Add the Google trial cost to ADR 0005 once Google shows it.
+- Approve `tasks.md`, including choices C1 to C12.
 - Create separate specs for the frontend and landing page (with waiting list) and for authentication; all are required before inviting creators.
 - Review the architecture proposal for consistency and resolve remaining open questions through feature-specific solution designs or ADRs.
 - For each Studio, Kitchen or HQ feature, create a feature spec and a solution design that inherits the foundational architecture.
