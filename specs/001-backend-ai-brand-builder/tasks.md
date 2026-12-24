@@ -166,33 +166,41 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 
 ### Application, database and events
 
-- [ ] **1.10** Set up the database: an async SQLAlchemy 2.0 engine for SQLite (C12) with foreign keys switched on, one session and transaction per request with `expire_on_commit=False`, lazy loading switched off, and a base record with `id`, `created_at` and `updated_at`. Table names start with their module name.
+- [x] **1.10** Set up the database: an async SQLAlchemy 2.0 engine for SQLite (C12) with foreign keys switched on, one session and transaction per request with `expire_on_commit=False`, lazy loading switched off, and a base record with `id`, `created_at` and `updated_at`. Table names start with their module name.
   - Needs: 1.4, 1.7
   - Check: a test writes and reads a record, a failed request rolls back, and touching an unloaded relationship raises an error instead of loading it silently.
-- [ ] **1.11** Set up Alembic: `alembic.ini`, `migrations/`, settings read from 1.4, and SQLite-safe table changes.
+  - Done 2026-12-24: `src/melio/infra/database.py`. Changes are saved before the response is sent, so a caller is never told something was saved when it was not. Dates without a time zone are refused.
+- [x] **1.11** Set up Alembic: `alembic.ini`, `migrations/`, settings read from 1.4, and SQLite-safe table changes.
   - Needs: 1.10
   - Check: `uv run alembic upgrade head` creates the database file in `backend/data/`, and `uv run alembic check` reports no differences.
-- [ ] **1.12** Create the FastAPI application: the `/v1/studio` and `/v1/hq` sections, `/health`, the `/docs` page, the error handler (always `code`, `message` and `details`, and never a stack trace), request logging, and one start command that listens on `127.0.0.1` only.
+  - Done 2026-12-24: `alembic.ini` and `migrations/`. A failed migration is undone completely. Foreign keys are switched off while migrating, because SQLite rebuilds tables and could delete linked records, and links are checked before saving.
+- [x] **1.12** Create the FastAPI application: the `/v1/studio` and `/v1/hq` sections, `/health`, the `/docs` page, the error handler (always `code`, `message` and `details`, and never a stack trace), request logging, and one start command that listens on `127.0.0.1` only.
   - Needs: 1.5, 1.9
   - Check: the start command works, `/docs` opens, and a forced error returns the standard error format.
-- [ ] **1.13** Add the local login stand-in (C2): creator requests need `X-Dev-Creator-Id`, and HQ requests need `X-Dev-HQ-User`. The application refuses to start if the environment is not `local` or `test` while the stand-in is active.
+  - Done 2026-12-24: `src/melio/main.py` and `src/melio/infra/errors.py`. `uv run melio` updates the local database and starts the API on `127.0.0.1:8000`. Invalid requests name the field but never repeat the value, which may be personal data.
+- [x] **1.13** Add the local login stand-in (C2): creator requests need `X-Dev-Creator-Id`, and HQ requests need `X-Dev-HQ-User`. The application refuses to start if the environment is not `local` or `test` while the stand-in is active.
   - Needs: 1.12
   - Check: tests show that a request without the header is rejected with 401, and that starting with environment `production` fails with a clear message.
-- [ ] **1.14** Add event records: a shared `events` table (type, record affected, creator, actor type (`creator`, `agent`, `hq` or `system`), date, details) and in-process subscribers that run in the same transaction.
+  - Done 2026-12-24: `src/melio/infra/dev_login.py`. The headers are filled in with the Authorize button on `/docs`. The stand-in checks the header only; task 1.21 checks that the creator exists.
+- [x] **1.14** Add event records: a shared `events` table (type, record affected, creator, actor type (`creator`, `agent`, `hq` or `system`), date, details) and in-process subscribers that run in the same transaction.
   - Needs: 1.10, 1.11
   - Check: tests show that an event is saved together with the change that caused it, and that both disappear on rollback.
-- [ ] **1.15** Create the five module folders (`partners`, `brands`, `ai`, `files`, `analytics`), each with its public `__init__.py`. Add import-linter contracts for:
+  - Done 2026-12-24: `src/melio/kernel/events.py` and `src/melio/infra/events.py`, with the first migration. Also stores an optional `actor_id`, so HQ actions can name the HQ user (C11).
+- [x] **1.15** Create the five module folders (`partners`, `brands`, `ai`, `files`, `analytics`), each with its public `__init__.py`. Add import-linter contracts for:
   - the module direction in section 3 of the design
   - "other modules may only import the public `__init__.py`"
   - "`domain/` does not import FastAPI, SQLAlchemy or vendor SDKs"
   - Needs: 1.12
   - Check: `uv run lint-imports` passes, and a deliberately wrong import, tried once and then removed, makes it fail.
-- [ ] **1.16** Add a command that writes the API contract to `backend/openapi.json`, plus a test that fails if the committed file is out of date.
+  - Done 2026-12-24: 8 contracts in `pyproject.toml`, including one that stops shared code from depending on modules. Wrong imports, tried and removed, broke the three contracts listed above.
+- [x] **1.16** Add a command that writes the API contract to `backend/openapi.json`, plus a test that fails if the committed file is out of date.
   - Needs: 1.12
   - Check: running the command and then the test passes, and changing an endpoint without re-running it fails.
+  - Done 2026-12-24: `uv run melio-openapi`. A changed endpoint, tried and undone, made the test fail.
 - [ ] **1.17** Add `.github/workflows/backend.yml`: install with uv, then run Ruff, mypy, import-linter, pytest, `alembic check` and the contract test from 1.16 on every pull request.
   - Needs: 1.3, 1.11, 1.15, 1.16
   - Check: the pull request for this phase shows a green run.
+  - Written 2026-12-24, and every step passes locally in a fresh copy. Tick this once the pull request shows a green run.
 
 ### Creator profiles (`partners`)
 

@@ -45,3 +45,9 @@ class ValidationFailedError(DomainError):
 
     def __init__(self, message: str, *, details: Mapping[str, Any], code: str | None = None):
         super().__init__(message, code=code, details=details)
+
+
+class NotAuthenticatedError(DomainError):
+    """We do not know who is asking."""
+
+    default_code = "not_authenticated"

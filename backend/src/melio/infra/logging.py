@@ -57,7 +57,7 @@ class RequestLoggingMiddleware:
         async def send_with_request_id(message: Message) -> None:
             nonlocal status
             if message["type"] == "http.response.start":
-                status = message["status"]
+                status = int(message["status"])  # a plain number, even for HTTPStatus
                 message.setdefault("headers", []).append(
                     (REQUEST_ID_HEADER, request_id.encode("latin-1"))
                 )

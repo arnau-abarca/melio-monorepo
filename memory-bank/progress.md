@@ -16,11 +16,12 @@ Last updated: 2026-12-24
 - Reviewed and approved the task list and its choices C1 to C12.
 - Phase 1, tasks 1.1 to 1.5: root `.gitignore`, `backend/` uv project (Python 3.14), Ruff, mypy and pytest configured, settings (`infra/settings.py`, `.env.example`), and request logging (`infra/logging.py`). 11 tests pass.
 - Phase 1, tasks 1.6 to 1.9: shared `kernel` with `Money`, UUIDv7 IDs, clocks, city names and markets, and error types. 68 tests pass in total.
+- Phase 1, tasks 1.10 to 1.16: async SQLite database, Alembic migrations, FastAPI application with the standard error format, local login stand-in, event records, the five module folders with import-linter contracts, and `openapi.json`. 95 tests pass in total. Task 1.17 (`.github/workflows/backend.yml`) is written and waits for its first run on a pull request.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
 - ADRs 0003 and 0004 are written in task 1.26 (ADR 0005 is done).
-- Implement the AI Brand Builder backend: phase 1 from task 1.10, then phases 2 to 7.
+- Implement the AI Brand Builder backend: phase 1 from task 1.18, then phases 2 to 7.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.
