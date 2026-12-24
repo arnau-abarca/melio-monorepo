@@ -308,14 +308,15 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 2.5
   - Check: unit tests check the cost of a known number of tokens.
   - Done 2026-12-24: `src/melio/modules/ai/domain/pricing.py`. Four prices per model, because saving history for reuse also has its own price. The result matches the cost measured in phase 0. A model without a price is refused, so a cost is never missing without anyone noticing.
-- [ ] **2.9** Add the `ai` records and tables:
+- [x] **2.9** Add the `ai` records and tables:
   - `ai_conversations`: creator, brand, language, start date, internal flag copied from the creator (C4)
   - `ai_messages`: who wrote it, the content exactly as received, the order
   - `ai_runs`: model, instructions version, actions used, tokens, cost, duration, result
   - Include their migration.
   - Needs: 1.11, 1.15
   - Check: `alembic upgrade head` and repository tests pass.
-- [ ] **2.10** Write the first agent instructions, `modules/ai/prompts/brand_builder_v1.md`, with a version number:
+  - Done 2026-12-24: `ai/domain/conversation.py`, `ai/infrastructure/` and the migration `create_ai_conversations`. Messages can be added but not changed or removed, and each brand has one conversation. The start date stays empty until the first message (2.17). One run covers a whole turn, even when it takes several calls. Deleting a conversation deletes its messages and runs.
+- [x] **2.10** Write the first agent instructions, `modules/ai/prompts/brand_builder_v1.md`, with a version number:
   - the conversation flow, with the cuisine question first when it is unclear
   - at most four questions, including the city
   - Spanish, Catalan and English
@@ -325,12 +326,15 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Add a loader that returns the text and the version.
   - Needs: 1.15
   - Check: a unit test loads the text and version, and you can read the file.
-- [ ] **2.11** Add the action registry: a list of allowed actions for the agent, each with its approval level. Define `save_restaurant_concept` in `brands/ai_tools.py`. The brand an action changes is always set by our code from the conversation and never chosen by the model.
+  - Done 2026-12-24: `src/melio/modules/ai/prompts/brand_builder_v1.md` and its loader. It only covers the restaurant concept, because the full brand arrives with v2 (3.13). The version is the file name. If a creator writes in a fourth language, the agent replies in English.
+- [x] **2.11** Add the action registry: a list of allowed actions for the agent, each with its approval level. Define `save_restaurant_concept` in `brands/ai_tools.py`. The brand an action changes is always set by our code from the conversation and never chosen by the model.
   - Needs: 2.4, 2.5
   - Check: tests show the agent's action list, and that no action accepts a brand or creator ID from the model.
-- [ ] **2.12** Add the context builder: the instructions, the AI-safe creator view, the current state of the brand and what is still missing.
+  - Done 2026-12-24: `infra/agent_actions.py`, `brands/ai_tools.py` and `ai/application/actions.py`. The agent has one action. Our code sets the creator, the brand and the original words (the exact message being answered), so the model cannot choose or reword them. Mistakes are returned to the model and save nothing. An action that needs a person cannot be added to the agent. The conversation language is added in 2.19.
+- [x] **2.12** Add the context builder: the instructions, the AI-safe creator view, the current state of the brand and what is still missing.
   - Needs: 1.23, 2.10, 2.4
   - Check: a test creates a creator with a name, email and social account, runs a turn, and shows that none of them appear in the request the fake provider recorded (FR-4).
+  - Done 2026-12-24: `ai/application/agent_context.py`. The AI receives the instructions, the allowed actions, the conversation, and a note with the city, audience, concept and what is missing. A new note is only added when something has changed. The test confirms that the name, email, social account and IDs never appear in the request. If a creator types their contact details in the chat, the AI does see them (a known limit in section 10 of the design).
 
 ### Conversations
 

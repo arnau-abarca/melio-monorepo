@@ -1,0 +1,23 @@
+"""The agent's written instructions (task 2.10), one file per version.
+
+Every AI run records its version. Once creators have used a version, do not edit it: add
+a new file with the next number and change `CURRENT_VERSION`.
+"""
+
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+CURRENT_VERSION = "brand_builder_v1"
+
+
+@dataclass(frozen=True, slots=True)
+class Instructions:
+    version: str
+    text: str
+
+
+@lru_cache
+def load_instructions(version: str = CURRENT_VERSION) -> Instructions:
+    text = Path(__file__).with_name(f"{version}.md").read_text(encoding="utf-8").strip()
+    return Instructions(version=version, text=text)

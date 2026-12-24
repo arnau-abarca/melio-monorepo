@@ -74,6 +74,17 @@ class Brand:
     def is_fusion(self) -> bool:
         return self.secondary_cuisine is not None
 
+    @property
+    def missing_from_concept(self) -> tuple[str, ...]:
+        """What the restaurant concept still needs, most important first."""
+        needed = {
+            "main_cuisine": self.main_cuisine,
+            "food_format": self.food_format,
+            "city": self.city,
+            "summary": self.summary,
+        }
+        return tuple(name for name, value in needed.items() if value is None)
+
     def update_concept(self, update: ConceptUpdate) -> bool:
         """Returns whether the cuisine or the format changed. A wrong update changes nothing."""
         self._check_editable()

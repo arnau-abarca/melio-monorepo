@@ -1,6 +1,8 @@
 """Creating an empty brand and saving its restaurant concept (task 2.4, FR-9 to FR-12)."""
 
 from dataclasses import dataclass
+from enum import StrEnum
+from typing import Self
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -45,6 +47,39 @@ class ConceptInput:
             summary=self.summary,
             city=City.from_text(self.city) if self.city is not None else None,
         )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class BrandForAi:
+    """The state of the brand, as the agent sees it."""
+
+    main_cuisine: str | None
+    secondary_cuisine: str | None
+    food_format: str | None
+    summary: str | None
+    city: str | None
+    still_missing: tuple[str, ...]
+
+    @classmethod
+    def of(cls, brand: Brand) -> Self:
+        return cls(
+            main_cuisine=_readable(brand.main_cuisine),
+            secondary_cuisine=_readable(brand.secondary_cuisine),
+            food_format=_readable(brand.food_format),
+            summary=brand.summary,
+            city=brand.city.standard if brand.city else None,
+            still_missing=brand.missing_from_concept,
+        )
+
+
+def _readable[T: StrEnum](choice: Choice[T] | None) -> str | None:
+    if choice is None or choice.description is None:
+        return choice.value.value if choice else None
+    return f"{choice.value.value}: {choice.description}"
+
+
+async def get_brand_for_ai(ctx: Context, brand_id: UUID, *, creator_id: UUID) -> BrandForAi:
+    return BrandForAi.of(await BrandRepository(ctx.session).get(brand_id, creator_id=creator_id))
 
 
 async def create_empty_brand(ctx: Context, creator_id: UUID) -> Brand:
