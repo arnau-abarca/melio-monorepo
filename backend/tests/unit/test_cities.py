@@ -49,7 +49,7 @@ def test_any_other_city_keeps_its_specific_name(text: str, standard: str) -> Non
     assert city.market is Market.OTHER
 
 
-@pytest.mark.parametrize("text", ["", "   ", "...", "08001"])
+@pytest.mark.parametrize("text", ["", "   ", "...", "08001", "ana@example.com", "@ana.eats"])
 def test_text_without_a_name_is_rejected(text: str) -> None:
     with pytest.raises(ValidationFailedError) as error:
         City.from_text(text)

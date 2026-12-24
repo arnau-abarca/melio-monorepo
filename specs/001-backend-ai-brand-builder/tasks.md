@@ -197,34 +197,40 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 1.12
   - Check: running the command and then the test passes, and changing an endpoint without re-running it fails.
   - Done 2026-12-24: `uv run melio-openapi`. A changed endpoint, tried and undone, made the test fail.
-- [ ] **1.17** Add `.github/workflows/backend.yml`: install with uv, then run Ruff, mypy, import-linter, pytest, `alembic check` and the contract test from 1.16 on every pull request.
+- [x] **1.17** Add `.github/workflows/backend.yml`: install with uv, then run Ruff, mypy, import-linter, pytest, `alembic check` and the contract test from 1.16 on every pull request.
   - Needs: 1.3, 1.11, 1.15, 1.16
   - Check: the pull request for this phase shows a green run.
-  - Written 2026-12-24, and every step passes locally in a fresh copy. Tick this once the pull request shows a green run.
+  - Done 2026-12-24: first green run on draft pull request #4, in 21 seconds. The pull request stays open until 1.28.
 
 ### Creator profiles (`partners`)
 
-- [ ] **1.18** Add the `Creator` domain record: email, one social account (platform and handle), optional name, city (as written and standard), follower range (the 7 ranges in section 13.2 of the design), main audience city or "not sure", privacy notice version and acceptance date, internal tester flag (C4), and last activity date.
+- [x] **1.18** Add the `Creator` domain record: email, one social account (platform and handle), optional name, city (as written and standard), follower range (the 7 ranges in section 13.2 of the design), main audience city or "not sure", privacy notice version and acceptance date, internal tester flag (C4), and last activity date.
   - Needs: 1.7, 1.8, 1.15
   - Check: unit tests cover required fields, a wrong follower range, and "not sure" as an audience answer.
-- [ ] **1.19** Add the `partners_creators` table, its repository and its migration. Email is unique.
+  - Done 2026-12-24: `src/melio/modules/partners/domain/creator.py`. Only the email and social account are required. "Not asked", "not sure" and a city are three separate audience answers. The social platform is chosen from a short list (Instagram, TikTok, YouTube, X, Twitch, Facebook or other), which the spec did not define.
+- [x] **1.19** Add the `partners_creators` table, its repository and its migration. Email is unique.
   - Needs: 1.11, 1.18
   - Check: `alembic upgrade head` creates the table, and a repository test saves and reads a creator.
-- [ ] **1.20** HQ requests: `POST /v1/hq/creators` creates a creator and records `CreatorCreated`. `GET /v1/hq/creators` lists creators, a page at a time.
+  - Done 2026-12-24: `src/melio/modules/partners/infrastructure/` and its migration. Emails are compared in lower case, so the same address cannot be registered twice.
+- [x] **1.20** HQ requests: `POST /v1/hq/creators` creates a creator and records `CreatorCreated`. `GET /v1/hq/creators` lists creators, a page at a time.
   - Needs: 1.13, 1.14, 1.19
   - Check: integration tests create and list creators. A repeated email is rejected with a clear error.
-- [ ] **1.21** Creator requests: `GET /v1/studio/profile` shows the creator's own profile. `PATCH /v1/studio/profile` corrects details and answers the audience questions (FR-2, FR-3).
+  - Done 2026-12-24: `src/melio/modules/partners/api/hq.py` and `application/creators.py`. The list shows the newest first, 50 at a time by default and 100 at most. `src/melio/infra/context.py` gives every use case the same transaction, events, IDs and clock.
+- [x] **1.21** Creator requests: `GET /v1/studio/profile` shows the creator's own profile. `PATCH /v1/studio/profile` corrects details and answers the audience questions (FR-2, FR-3).
   - Needs: 1.13, 1.19
   - Check: tests show that a creator only ever sees and changes their own profile, and that a wrong follower range is rejected.
-- [ ] **1.22** `POST /v1/studio/profile/privacy-acceptance` saves the current notice version and date and records `PrivacyNoticeAccepted`.
+  - Done 2026-12-24: `src/melio/modules/partners/api/studio.py` and `application/profile.py`. The creator always comes from the login header, never from the request, so nobody can reach another profile. Only what is sent changes, and "not sure" is sent as `{"main_audience": {"not_sure": true}}`.
+- [x] **1.22** `POST /v1/studio/profile/privacy-acceptance` saves the current notice version and date and records `PrivacyNoticeAccepted`.
   - Needs: 1.21
   - Check: a test shows that the version and date are saved and the event is recorded.
-- [ ] **1.23** Public functions of `partners` for other modules:
+  - Done 2026-12-24: `accept_privacy_notice` in `application/profile.py`. Accepting the same version again keeps the original date and records no second event. A new version of the notice must be accepted again.
+- [x] **1.23** Public functions of `partners` for other modules:
   - "has accepted the current privacy notice"
   - "update last activity"
   - an AI-safe view of the creator (city, follower range, audience city) that has **no** name, email or social account fields (FR-4)
   - Needs: 1.22
   - Check: tests show that the AI-safe view cannot carry contact details and that last activity is updated.
+  - Done 2026-12-24: `src/melio/modules/partners/application/public.py`, exported from the module. The AI view has four fields (city, follower range, audience city, not sure), and a test fails if anyone adds another. An email or @account typed as a city is now rejected, so it cannot reach the AI that way.
 
 ### Ready to try
 

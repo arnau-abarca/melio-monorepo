@@ -85,9 +85,11 @@ class City:
     @classmethod
     def from_text(cls, text: str) -> Self:
         name = _tidy(text)
-        if not any(c.isalpha() for c in name):
+        # The city reaches the AI, so an email or social account must never pass as one.
+        # The value is not repeated in the error, for the same reason.
+        if "@" in name or not any(c.isalpha() for c in name):
             raise ValidationFailedError(
-                "A city name is required", code="invalid_city", details={"city": text}
+                "A city name is required", code="invalid_city", details={"field": "city"}
             )
         standard = _STANDARD_BY_KEY.get(_key(name)) or _capitalize(name)
         return cls(as_written=text, standard=standard)

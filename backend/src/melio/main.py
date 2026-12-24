@@ -15,6 +15,10 @@ from melio.infra.errors import ErrorResponse, install_error_handlers
 from melio.infra.events import EventBus
 from melio.infra.logging import RequestLoggingMiddleware, configure_logging
 from melio.infra.settings import BACKEND_DIR, Settings, get_settings
+from melio.kernel.clock import SystemClock
+from melio.kernel.ids import Uuid7IdGenerator
+from melio.modules.partners.api import hq as partners_hq
+from melio.modules.partners.api import studio as partners_studio
 
 HOST = "127.0.0.1"  # this computer only, until real login exists
 PORT = 8000
@@ -56,6 +60,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.database = database
     app.state.events = EventBus()
+    app.state.ids = Uuid7IdGenerator()
+    app.state.clock = SystemClock()
 
     install_error_handlers(app)
     app.add_middleware(RequestLoggingMiddleware)
@@ -63,6 +69,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # Modules add their requests to these two sections.
     studio, hq = studio_section(), hq_section()
+    studio.include_router(partners_studio.router)
+    hq.include_router(partners_hq.router)
     app.include_router(studio)
     app.include_router(hq)
     return app

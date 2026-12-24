@@ -29,6 +29,877 @@
           }
         }
       }
+    },
+    "/v1/studio/profile": {
+      "get": {
+        "tags": [
+          "Studio: profile"
+        ],
+        "summary": "Show my profile",
+        "operationId": "get_profile_v1_studio_profile_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The creator does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "DevCreator": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Studio: profile"
+        ],
+        "summary": "Correct my details or answer the audience questions",
+        "operationId": "correct_profile_v1_studio_profile_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileChangesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The creator does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The email is already used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "DevCreator": []
+          }
+        ]
+      }
+    },
+    "/v1/studio/profile/privacy-acceptance": {
+      "post": {
+        "tags": [
+          "Studio: profile"
+        ],
+        "summary": "Accept the current privacy notice",
+        "operationId": "accept_privacy_notice_v1_studio_profile_privacy_acceptance_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The creator does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "DevCreator": []
+          }
+        ]
+      }
+    },
+    "/v1/hq/creators": {
+      "post": {
+        "tags": [
+          "HQ: creators"
+        ],
+        "summary": "Create a creator",
+        "operationId": "create_creator_v1_hq_creators_post",
+        "security": [
+          {
+            "DevHQ": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCreatorIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HqCreatorOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The email is already used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "HQ: creators"
+        ],
+        "summary": "List creators, newest first",
+        "operationId": "list_creators_v1_hq_creators_get",
+        "security": [
+          {
+            "DevHQ": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorPageOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AudienceIn": {
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "examples": [
+                  "Barcelona"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "not_sure": {
+            "type": "boolean",
+            "title": "Not Sure",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AudienceIn",
+        "description": "Where most of the audience is: either a city, or `not_sure: true`."
+      },
+      "AudienceOut": {
+        "properties": {
+          "not_sure": {
+            "type": "boolean",
+            "title": "Not Sure"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CityOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "not_sure",
+          "city"
+        ],
+        "title": "AudienceOut"
+      },
+      "CityOut": {
+        "properties": {
+          "as_written": {
+            "type": "string",
+            "title": "As Written"
+          },
+          "standard": {
+            "type": "string",
+            "title": "Standard"
+          },
+          "market": {
+            "$ref": "#/components/schemas/Market"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_written",
+          "standard",
+          "market"
+        ],
+        "title": "CityOut"
+      },
+      "CreateCreatorIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email",
+            "examples": [
+              "ana@example.com"
+            ]
+          },
+          "social_account": {
+            "$ref": "#/components/schemas/SocialAccountIn"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "examples": [
+                  "Barcelona"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "is_internal_tester": {
+            "type": "boolean",
+            "title": "Is Internal Tester",
+            "description": "Leaves this creator out of the success metric",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "social_account"
+        ],
+        "title": "CreateCreatorIn"
+      },
+      "CreatorPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HqCreatorOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before",
+            "description": "Send it as `before` to get the next page. Empty on the last page."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_before"
+        ],
+        "title": "CreatorPageOut"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "details": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "details"
+        ],
+        "title": "ErrorResponse"
+      },
+      "FollowerRange": {
+        "type": "string",
+        "enum": [
+          "under_1k",
+          "1k_to_5k",
+          "5k_to_10k",
+          "10k_to_50k",
+          "50k_to_100k",
+          "100k_to_500k",
+          "over_500k"
+        ],
+        "title": "FollowerRange",
+        "description": "The seven ranges in section 13.2 of the solution design."
+      },
+      "HqCreatorOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "social_account": {
+            "$ref": "#/components/schemas/SocialAccountOut"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CityOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "follower_range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FollowerRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "main_audience": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AudienceOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty until the creator is asked"
+          },
+          "privacy_notice_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Privacy Notice Version"
+          },
+          "privacy_accepted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Privacy Accepted At"
+          },
+          "is_internal_tester": {
+            "type": "boolean",
+            "title": "Is Internal Tester"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_activity_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Activity At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "social_account",
+          "name",
+          "city",
+          "follower_range",
+          "main_audience",
+          "privacy_notice_version",
+          "privacy_accepted_at",
+          "is_internal_tester",
+          "created_at",
+          "last_activity_at"
+        ],
+        "title": "HqCreatorOut"
+      },
+      "Market": {
+        "type": "string",
+        "enum": [
+          "barcelona",
+          "madrid",
+          "other"
+        ],
+        "title": "Market"
+      },
+      "PrivacyNoticeOut": {
+        "properties": {
+          "current_version": {
+            "type": "string",
+            "title": "Current Version"
+          },
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted",
+            "description": "Whether the creator accepted the current version"
+          },
+          "accepted_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted Version"
+          },
+          "accepted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current_version",
+          "accepted",
+          "accepted_version",
+          "accepted_at"
+        ],
+        "title": "PrivacyNoticeOut"
+      },
+      "ProfileChangesIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "social_account": {
+            "$ref": "#/components/schemas/SocialAccountIn",
+            "title": "Social Account"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "City",
+            "examples": [
+              "Barcelona"
+            ]
+          },
+          "follower_range": {
+            "$ref": "#/components/schemas/FollowerRange",
+            "title": "Follower Range"
+          },
+          "main_audience": {
+            "$ref": "#/components/schemas/AudienceIn",
+            "title": "Main Audience"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProfileChangesIn",
+        "description": "Send only what changes. `name` can be null to remove it."
+      },
+      "ProfileOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "social_account": {
+            "$ref": "#/components/schemas/SocialAccountOut"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CityOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "follower_range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FollowerRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "main_audience": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AudienceOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty until the creator answers"
+          },
+          "privacy_notice": {
+            "$ref": "#/components/schemas/PrivacyNoticeOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "social_account",
+          "name",
+          "city",
+          "follower_range",
+          "main_audience",
+          "privacy_notice"
+        ],
+        "title": "ProfileOut"
+      },
+      "SocialAccountIn": {
+        "properties": {
+          "platform": {
+            "$ref": "#/components/schemas/SocialPlatform"
+          },
+          "handle": {
+            "type": "string",
+            "title": "Handle",
+            "examples": [
+              "@ana.eats"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "platform",
+          "handle"
+        ],
+        "title": "SocialAccountIn"
+      },
+      "SocialAccountOut": {
+        "properties": {
+          "platform": {
+            "$ref": "#/components/schemas/SocialPlatform"
+          },
+          "handle": {
+            "type": "string",
+            "title": "Handle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "handle"
+        ],
+        "title": "SocialAccountOut"
+      },
+      "SocialPlatform": {
+        "type": "string",
+        "enum": [
+          "instagram",
+          "tiktok",
+          "youtube",
+          "x",
+          "twitch",
+          "facebook",
+          "other"
+        ],
+        "title": "SocialPlatform"
+      }
+    },
+    "securitySchemes": {
+      "DevCreator": {
+        "type": "apiKey",
+        "description": "Local testing only: the ID of the creator who is acting",
+        "in": "header",
+        "name": "X-Dev-Creator-Id"
+      },
+      "DevHQ": {
+        "type": "apiKey",
+        "description": "Local testing only: the name of the HQ team member who is acting",
+        "in": "header",
+        "name": "X-Dev-HQ-User"
+      }
     }
   }
 }
