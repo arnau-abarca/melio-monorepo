@@ -25,6 +25,7 @@ Last updated: 2026-12-24
 ## Local development
 - `uv` is installed per user in `~/.local/bin`; add it to `PATH` if a terminal cannot find it.
 - Run from `backend/`: `uv sync`, then `uv run melio` to update the local database and start the API at `http://127.0.0.1:8000/docs`.
+- `uv run melio-sample-creator` creates a test creator and prints its ID for `/docs`. The full steps are in `backend/README.md`.
 - Checks: `uv run ruff check`, `uv run ruff format --check`, `uv run mypy`, `uv run lint-imports`, `uv run pytest` and `uv run alembic check`.
 - After changing the API: `uv run melio-openapi`. After changing a table: `uv run alembic revision --autogenerate -m "..."`, then review the file.
 - uv uses `link-mode = "copy"` because the codespace cache and the project sit on different disks.

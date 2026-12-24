@@ -17,6 +17,7 @@ dependencies = [
 [project.scripts]
 melio = "melio.main:run"
 melio-openapi = "melio.openapi:write"
+melio-sample-creator = "melio.dev:sample_creator"
 
 [dependency-groups]
 dev = [
@@ -87,7 +88,7 @@ layers = [
 [[tool.importlinter.contracts]]
 name = "Shared code never depends on modules"
 type = "layers"
-layers = ["melio.main", "melio.modules", "melio.infra", "melio.kernel"]
+layers = ["melio.dev", "melio.main", "melio.modules", "melio.infra", "melio.kernel"]
 
 [[tool.importlinter.contracts]]
 name = "Business rules are independent of frameworks and vendors"
@@ -103,7 +104,7 @@ forbidden_modules = [
 name = "Other modules only use the public part of partners"
 type = "protected"
 protected_modules = ["melio.modules.partners.*"]
-allowed_importers = ["melio.modules.partners", "melio.main"]
+allowed_importers = ["melio.modules.partners", "melio.main", "melio.dev"]
 
 [[tool.importlinter.contracts]]
 name = "Other modules only use the public part of brands"

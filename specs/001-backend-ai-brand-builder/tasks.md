@@ -234,18 +234,22 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 
 ### Ready to try
 
-- [ ] **1.24** Add a development command that creates a sample internal creator and prints its ID, for use in the `/docs` headers.
+- [x] **1.24** Add a development command that creates a sample internal creator and prints its ID, for use in the `/docs` headers.
   - Needs: 1.20
   - Check: the command prints an ID, and `GET /v1/studio/profile` with that ID returns the profile.
-- [ ] **1.25** Write a short `backend/README.md` covering how to install, start, open `/docs`, use the headers and reset local data. The full guide comes in 7.12.
+  - Done 2026-12-24: `uv run melio-sample-creator` (`src/melio/dev.py`). It updates the local database first and can be repeated: each run creates another creator, marked as an internal tester.
+- [x] **1.25** Write a short `backend/README.md` covering how to install, start, open `/docs`, use the headers and reset local data. The full guide comes in 7.12.
   - Needs: 1.24
   - Check: a new terminal can follow it from start to finish.
-- [ ] **1.26** Write `docs/system architecture/adr/0003-sqlite-for-local-development.md` and `0004-in-process-worker-for-mvp.md`, based on D1 and D2 in the design.
+  - Done 2026-12-24: `backend/README.md`. Every command was followed from a fresh copy in a clean terminal, including the reset. It also explains how to open `/docs` from a GitHub Codespace.
+- [x] **1.26** Write `docs/system architecture/adr/0003-sqlite-for-local-development.md` and `0004-in-process-worker-for-mvp.md`, based on D1 and D2 in the design.
   - Needs: —
   - Check: both ADRs have context, decision, consequences and when we align with the architecture.
-- [ ] **1.27** *(you)* Start the application, open `/docs`, create a creator and correct their city.
+  - Done 2026-12-24: both ADRs are in `docs/system architecture/adr/`. ADR 0004 records the decision only; the worker is built in phase 5.
+- [x] **1.27** *(you)* Start the application, open `/docs`, create a creator and correct their city.
   - Needs: 1.25
   - Check: you confirm that it works.
+  - Done 2026-12-24: the founder started the application, created a creator with city "BCN" on `/docs`, corrected it to Badalona as that creator, and confirmed it was saved.
 - [ ] **1.28** Close phase 1: memory bank updated, pull request reviewed and merged.
   - Needs: 1.17, 1.23, 1.26, 1.27
   - Check: all phase 1 boxes are ticked and the CI run is green.
