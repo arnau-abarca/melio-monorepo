@@ -1,0 +1,76 @@
+# Melio backend
+
+The API behind Melio Studio and Melio HQ. It is for **local testing only**: there is no real login yet, so it only accepts connections from the same computer and must not hold real creators' data.
+
+It runs with free test versions of the AI providers, so you need no API keys and nothing here costs money.
+
+## Install
+
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/), which also installs the right version of Python.
+
+```bash
+cd backend
+uv sync
+```
+
+## Start
+
+```bash
+uv run melio
+```
+
+This creates or updates the local database and starts the API. Leave the terminal open, and press `Ctrl+C` to stop.
+
+Then open the interactive page, where you can try every request:
+
+- **On your own computer:** <http://127.0.0.1:8000/docs>
+- **In a GitHub Codespace:** open the **Ports** tab, find port `8000`, choose **Open in Browser**, and add `/docs` to the end of the address. Keep the port **Private**.
+
+## Say who you are
+
+Until real login exists, two headers say who is acting. On `/docs`, choose **Authorize** (top right) and fill in the one you need:
+
+| Box | Header | Value | Used for |
+|---|---|---|---|
+| **DevHQ** | `X-Dev-HQ-User` | Any name, such as `marta` | `/v1/hq/...` requests |
+| **DevCreator** | `X-Dev-Creator-Id` | A creator's ID | `/v1/studio/...` requests |
+
+To get a creator's ID, create a creator with `POST /v1/hq/creators`, or open a second terminal and run:
+
+```bash
+cd backend
+uv run melio-sample-creator
+```
+
+The boxes are emptied when you reload the page. A `401` error means the header is missing or is not a valid ID.
+
+## Settings
+
+The defaults work without any settings. To change one, copy `.env.example` to `.env` and edit it. Never commit `.env`.
+
+## Reset local data
+
+Stop the API, then delete the local data folder. **This removes every creator and file you created locally.**
+
+```bash
+rm -r data
+```
+
+The next start creates an empty database.
+
+## Check the code
+
+```bash
+uv run ruff check
+uv run ruff format --check
+uv run mypy
+uv run lint-imports
+uv run pytest
+```
+
+| After changing | Run |
+|---|---|
+| A request or response | `uv run melio-openapi`, and commit `openapi.json` |
+| A database table | `uv run alembic revision --autogenerate -m "what changed"`, and review the new file |
+
+GitHub runs the same checks on every pull request.

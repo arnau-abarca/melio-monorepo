@@ -1,7 +1,7 @@
 # 001: AI Brand Builder (Backend): Tasks
 
-**Status:** Draft, pending approval
-**Last updated:** 2026-12-23
+**Status:** Approved
+**Last updated:** 2026-12-24
 **Based on:** [plan.md](plan.md) (phases and order), [solution-design.md](solution-design.md) (how we build it) and [spec.md](spec.md) (what we build)
 **Inherits:** [Melio System Architecture: Proposal](<../../docs/system architecture/melio-architecture-proposal.md>) (v0.2)
 
@@ -37,7 +37,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 
 ## Small choices this list makes
 
-> *In plain words:* the design leaves a few details open. These tasks settle them as follows. Please confirm or correct them when you approve this list.
+> *In plain words:* the design leaves a few details open. These tasks settle them as follows. All twelve were reviewed one by one and approved on 2026-12-23; C6 to C9, C11 and C12 were approved with the refinements shown.
 
 | # | Choice | Task |
 |---|---|---|
@@ -46,13 +46,13 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 | C3 | City names and markets are handled in the shared `kernel`, because both `partners` (profile city) and `brands` (brand city) need them. | 1.8 |
 | C4 | HQ marks a creator as an internal tester when creating them. Their conversations copy the flag, so the success metric can exclude them. | 1.18, 2.9 |
 | C5 | AI cost is stored as a whole number of millionths of a dollar. Cents are too coarse for the cost of a single turn. | 2.8 |
-| C6 | The agent reports the conversation language (`es`, `ca` or `en`) as part of `save_restaurant_concept`. No extra action is added. | 2.19 |
-| C7 | If Claude fails, the creator retries with a `retry` flag on the send-message request. The unanswered message is kept. | 2.20 |
-| C8 | The agent can mark one of the creator's own uploaded images as the logo through `save_brand_draft`. The creator can do the same through `POST /brands/{id}/logo`. | 5.12 |
-| C9 | A concept can only be accepted once the written concept is complete (FR-16). Otherwise the request is refused with the list of what is missing. | 5.6 |
+| C6 | The agent reports the conversation language (`es`, `ca` or `en`) as part of `save_restaurant_concept`. No extra action is added. The language is updated on **every** concept save, so a change of language is recorded. It stays empty until the first save. | 2.19 |
+| C7 | If Claude fails, the creator's message is kept and the creator retries with a dedicated request, `POST /v1/studio/conversations/{id}/retry`, which is not in section 4.1 of the design. It has no body and only works when the last message is the creator's and unanswered; otherwise it returns a conflict. | 2.20 |
+| C8 | The creator chooses the logo through `POST /brands/{id}/logo`: a generated logo or one of their own uploaded images. The agent can do the same through `save_brand_draft`, but only when the creator explicitly asks in the chat, and only with the creator's own files or this brand's generated logos. Every change creates a brand version. | 5.12 |
+| C9 | A concept can only be accepted once the written concept is complete (FR-16), **including the brand name**, which the logos need. Otherwise the request is refused with the list of what is missing. Desired earnings and audience are only required at confirmation. | 3.5, 5.6 |
 | C10 | The brand export has two levels: one row per brand, or one row per dish, so per-dish desired earnings are visible (scenario 7). | 6.6 |
-| C11 | HQ gets a file download request, `GET /v1/hq/files/{id}`, which is not in section 4.2 of the design. HQ needs it to open a brand's files (FR-32). | 6.9 |
-| C12 | The database is accessed asynchronously, as the architecture recommends, using SQLite's async driver locally. | 1.10 |
+| C11 | HQ gets a file download request, `GET /v1/hq/files/{id}`, which is not in section 4.2 of the design. HQ needs it to open a brand's files (FR-32). Every HQ download is recorded with the HQ user. | 6.9 |
+| C12 | The database is accessed asynchronously, as the architecture recommends, using SQLite's async driver locally. Three conventions: no lazy loading (related data is always loaded explicitly), one session per request with objects usable after saving (`expire_on_commit=False`), and async tests. | 1.10 |
 
 ---
 
@@ -110,108 +110,151 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 
 ### Project base
 
-- [ ] **1.1** Create the root `.gitignore`: `.env` files, `backend/data/`, virtual environments, caches and editor files.
+- [x] **1.1** Create the root `.gitignore`: `.env` files, `backend/data/`, virtual environments, caches and editor files.
   - Needs: —
   - Check: a test `.env` file and a file inside `backend/data/` do not appear in `git status`.
-- [ ] **1.2** Create the `backend/` uv project: `pyproject.toml`, Python 3.14 pinned, the `src/melio/` package, the dependencies from section 11.1 of the design needed so far, and `uv.lock`.
+  - Done 2026-12-23. Check passed, and `.env.example` stays visible as intended. Also ignores tool caches (pytest, mypy, Ruff, import-linter), build output and `node_modules/` for the future frontends.
+- [x] **1.2** Create the `backend/` uv project: `pyproject.toml`, Python 3.14 pinned, the `src/melio/` package, the dependencies from section 11.1 of the design needed so far, and `uv.lock`.
   - Needs: 1.1
   - Check: `uv sync` succeeds and `uv run python -c "import melio"` works.
-- [ ] **1.3** Configure the code checks: Ruff (lint and format), mypy (strict on `domain/` and `application/`), and pytest with pytest-asyncio. Add one placeholder test.
+  - Done 2026-12-23: uv 0.14.0 installed for the user. Runtime dependencies: FastAPI, Uvicorn, Pydantic, pydantic-settings, async SQLAlchemy, aiosqlite, Alembic and structlog. Dev group: pytest, pytest-asyncio, httpx, Ruff, mypy and import-linter. The AI SDKs, Pillow and python-docx are added in the phases that use them. The author block `uv init` added was removed, to keep personal details out of the repository.
+- [x] **1.3** Configure the code checks: Ruff (lint and format), mypy (strict on `domain/` and `application/`), and pytest with pytest-asyncio. Add one placeholder test.
   - Needs: 1.2
   - Check: `uv run ruff check`, `uv run ruff format --check`, `uv run mypy` and `uv run pytest` all pass.
-- [ ] **1.4** Add settings with pydantic-settings: environment (`local`, `test` or `production`), database location (default: a SQLite file in `backend/data/`), privacy notice version, provider choice (`fake` or real) for AI and images, and optional API keys. Add `backend/.env.example`.
+  - Done 2026-12-23: all four pass.
+    - Ruff checks style, bugs, import order, modern Python, naming, async pitfalls and security; lines up to 100 characters.
+    - mypy requires typed functions everywhere and is strict on `domain/`, `application/` and `kernel/`.
+    - pytest runs async tests automatically, from `tests/unit/` and `tests/integration/`.
+    - uv set to copy files instead of hardlinking them (the codespace uses separate disks).
+- [x] **1.4** Add settings with pydantic-settings: environment (`local`, `test` or `production`), database location (default: a SQLite file in `backend/data/`), privacy notice version, provider choice (`fake` or real) for AI and images, and optional API keys. Add `backend/.env.example`.
   - Needs: 1.2
   - Check: the settings load with no `.env` file and default to the free test providers. A unit test covers the defaults.
-- [ ] **1.5** Set up readable logs with structlog, with one line per request: method, path, status, duration and a request ID.
+  - Done 2026-12-23: `src/melio/infra/settings.py`.
+    - Variables use the `MELIO_` prefix; the keys keep their standard names, `ANTHROPIC_API_KEY` and `GEMINI_API_KEY`.
+    - Models default to those in ADR 0005.
+    - The keys are stored as secrets and never printed. Choosing a real provider without its key fails at startup with a clear message.
+    - 5 unit tests: defaults, overrides, key required, keys hidden, unknown environment rejected.
+- [x] **1.5** Set up readable logs with structlog, with one line per request: method, path, status, duration and a request ID.
   - Needs: 1.4
   - Check: a request to any address produces one readable log line.
+  - Done 2026-12-23: `src/melio/infra/logging.py`.
+    - Readable lines locally, JSON lines in `production`.
+    - A plain ASGI middleware writes one line per request, so streamed responses are logged correctly. It returns the request ID in `X-Request-ID`, and reuses the caller's ID if one is sent.
+    - 4 tests: all fields, unknown address (404), caller's ID reused, streamed response.
+    - The app adds the middleware in task 1.12. Example line: `[info] request duration_ms=0.4 method=GET path=/health request_id=f772acfb6fdc4817 status=200`.
 
 ### Shared basics (`kernel`)
 
-- [ ] **1.6** Add the `Money` value object: whole-number minor units plus a currency, never decimals. Amounts in different currencies cannot be added. JSON shape: `{"amount_minor": 1250, "currency": "EUR"}`.
+- [x] **1.6** Add the `Money` value object: whole-number minor units plus a currency, never decimals. Amounts in different currencies cannot be added. JSON shape: `{"amount_minor": 1250, "currency": "EUR"}`.
   - Needs: 1.3
   - Check: unit tests cover creation, addition, mismatched currencies and JSON.
-- [ ] **1.7** Add IDs and time: UUIDv7 IDs, an `IdGenerator` port, and a `Clock` port with a system clock and a fixed clock for tests. All times are in UTC.
+  - Done 2026-12-24: `src/melio/kernel/money.py`. Decimals, text and malformed currency codes are rejected. Negative amounts are allowed; rules such as "a price is above zero" belong to the modules.
+- [x] **1.7** Add IDs and time: UUIDv7 IDs, an `IdGenerator` port, and a `Clock` port with a system clock and a fixed clock for tests. All times are in UTC.
   - Needs: 1.3
   - Check: unit tests show that IDs sort by creation time and that the fixed clock controls "now".
-- [ ] **1.8** Add city names and markets (C3): keep the city as written plus a standard name, so "BCN", "Barna" and "barcelona " all become "Barcelona". Work out the market from the standard name: `barcelona`, `madrid` or `other`.
+  - Done 2026-12-24: `src/melio/kernel/ids.py` and `clock.py`, using Python 3.14's built-in UUIDv7. The fixed clock can be moved forward in tests and rejects times without a time zone.
+- [x] **1.8** Add city names and markets (C3): keep the city as written plus a standard name, so "BCN", "Barna" and "barcelona " all become "Barcelona". Work out the market from the standard name: `barcelona`, `madrid` or `other`.
   - Needs: 1.3
   - Check: unit tests cover the common ways of writing Barcelona and Madrid. "Valencia" stays Valencia, with market `other`.
-- [ ] **1.9** Add the error types: a base domain error with a `code`, plus not found, forbidden, conflict and validation failed (with `details`).
+  - Done 2026-12-24: `src/melio/kernel/cities.py`.
+    - The founder confirmed that the specific city is always captured, whatever it is. The market is only an extra label, so Badalona is stored as "Badalona" with market `other`.
+    - Capitals and spacing never matter. Abbreviations, other-language names and missing accents are only matched for the cities in a short list in the code, which can grow.
+- [x] **1.9** Add the error types: a base domain error with a `code`, plus not found, forbidden, conflict and validation failed (with `details`).
   - Needs: 1.3
   - Check: unit tests show each error carries its code and details.
+  - Done 2026-12-24: `src/melio/kernel/errors.py`. Each error has a default code, which can be replaced by a more specific one (for example `currency_mismatch`). Task 1.12 maps them to HTTP responses.
 
 ### Application, database and events
 
-- [ ] **1.10** Set up the database: an async SQLAlchemy 2.0 engine for SQLite (C12) with foreign keys switched on, one session and transaction per request, and a base record with `id`, `created_at` and `updated_at`. Table names start with their module name.
+- [x] **1.10** Set up the database: an async SQLAlchemy 2.0 engine for SQLite (C12) with foreign keys switched on, one session and transaction per request with `expire_on_commit=False`, lazy loading switched off, and a base record with `id`, `created_at` and `updated_at`. Table names start with their module name.
   - Needs: 1.4, 1.7
-  - Check: a test writes and reads a record, and a failed request rolls back.
-- [ ] **1.11** Set up Alembic: `alembic.ini`, `migrations/`, settings read from 1.4, and SQLite-safe table changes.
+  - Check: a test writes and reads a record, a failed request rolls back, and touching an unloaded relationship raises an error instead of loading it silently.
+  - Done 2026-12-24: `src/melio/infra/database.py`. Changes are saved before the response is sent, so a caller is never told something was saved when it was not. Dates without a time zone are refused.
+- [x] **1.11** Set up Alembic: `alembic.ini`, `migrations/`, settings read from 1.4, and SQLite-safe table changes.
   - Needs: 1.10
   - Check: `uv run alembic upgrade head` creates the database file in `backend/data/`, and `uv run alembic check` reports no differences.
-- [ ] **1.12** Create the FastAPI application: the `/v1/studio` and `/v1/hq` sections, `/health`, the `/docs` page, the error handler (always `code`, `message` and `details`, and never a stack trace), request logging, and one start command that listens on `127.0.0.1` only.
+  - Done 2026-12-24: `alembic.ini` and `migrations/`. A failed migration is undone completely. Foreign keys are switched off while migrating, because SQLite rebuilds tables and could delete linked records, and links are checked before saving.
+- [x] **1.12** Create the FastAPI application: the `/v1/studio` and `/v1/hq` sections, `/health`, the `/docs` page, the error handler (always `code`, `message` and `details`, and never a stack trace), request logging, and one start command that listens on `127.0.0.1` only.
   - Needs: 1.5, 1.9
   - Check: the start command works, `/docs` opens, and a forced error returns the standard error format.
-- [ ] **1.13** Add the local login stand-in (C2): creator requests need `X-Dev-Creator-Id`, and HQ requests need `X-Dev-HQ-User`. The application refuses to start if the environment is not `local` or `test` while the stand-in is active.
+  - Done 2026-12-24: `src/melio/main.py` and `src/melio/infra/errors.py`. `uv run melio` updates the local database and starts the API on `127.0.0.1:8000`. Invalid requests name the field but never repeat the value, which may be personal data.
+- [x] **1.13** Add the local login stand-in (C2): creator requests need `X-Dev-Creator-Id`, and HQ requests need `X-Dev-HQ-User`. The application refuses to start if the environment is not `local` or `test` while the stand-in is active.
   - Needs: 1.12
   - Check: tests show that a request without the header is rejected with 401, and that starting with environment `production` fails with a clear message.
-- [ ] **1.14** Add event records: a shared `events` table (type, record affected, creator, actor type (`creator`, `agent`, `hq` or `system`), date, details) and in-process subscribers that run in the same transaction.
+  - Done 2026-12-24: `src/melio/infra/dev_login.py`. The headers are filled in with the Authorize button on `/docs`. The stand-in checks the header only; task 1.21 checks that the creator exists.
+- [x] **1.14** Add event records: a shared `events` table (type, record affected, creator, actor type (`creator`, `agent`, `hq` or `system`), date, details) and in-process subscribers that run in the same transaction.
   - Needs: 1.10, 1.11
   - Check: tests show that an event is saved together with the change that caused it, and that both disappear on rollback.
-- [ ] **1.15** Create the five module folders (`partners`, `brands`, `ai`, `files`, `analytics`), each with its public `__init__.py`. Add import-linter contracts for:
+  - Done 2026-12-24: `src/melio/kernel/events.py` and `src/melio/infra/events.py`, with the first migration. Also stores an optional `actor_id`, so HQ actions can name the HQ user (C11).
+- [x] **1.15** Create the five module folders (`partners`, `brands`, `ai`, `files`, `analytics`), each with its public `__init__.py`. Add import-linter contracts for:
   - the module direction in section 3 of the design
   - "other modules may only import the public `__init__.py`"
   - "`domain/` does not import FastAPI, SQLAlchemy or vendor SDKs"
   - Needs: 1.12
   - Check: `uv run lint-imports` passes, and a deliberately wrong import, tried once and then removed, makes it fail.
-- [ ] **1.16** Add a command that writes the API contract to `backend/openapi.json`, plus a test that fails if the committed file is out of date.
+  - Done 2026-12-24: 8 contracts in `pyproject.toml`, including one that stops shared code from depending on modules. Wrong imports, tried and removed, broke the three contracts listed above.
+- [x] **1.16** Add a command that writes the API contract to `backend/openapi.json`, plus a test that fails if the committed file is out of date.
   - Needs: 1.12
   - Check: running the command and then the test passes, and changing an endpoint without re-running it fails.
-- [ ] **1.17** Add `.github/workflows/backend.yml`: install with uv, then run Ruff, mypy, import-linter, pytest, `alembic check` and the contract test from 1.16 on every pull request.
+  - Done 2026-12-24: `uv run melio-openapi`. A changed endpoint, tried and undone, made the test fail.
+- [x] **1.17** Add `.github/workflows/backend.yml`: install with uv, then run Ruff, mypy, import-linter, pytest, `alembic check` and the contract test from 1.16 on every pull request.
   - Needs: 1.3, 1.11, 1.15, 1.16
   - Check: the pull request for this phase shows a green run.
+  - Done 2026-12-24: first green run on draft pull request #4, in 21 seconds. The pull request stays open until 1.28.
 
 ### Creator profiles (`partners`)
 
-- [ ] **1.18** Add the `Creator` domain record: email, one social account (platform and handle), optional name, city (as written and standard), follower range (the 7 ranges in section 13.2 of the design), main audience city or "not sure", privacy notice version and acceptance date, internal tester flag (C4), and last activity date.
+- [x] **1.18** Add the `Creator` domain record: email, one social account (platform and handle), optional name, city (as written and standard), follower range (the 7 ranges in section 13.2 of the design), main audience city or "not sure", privacy notice version and acceptance date, internal tester flag (C4), and last activity date.
   - Needs: 1.7, 1.8, 1.15
   - Check: unit tests cover required fields, a wrong follower range, and "not sure" as an audience answer.
-- [ ] **1.19** Add the `partners_creators` table, its repository and its migration. Email is unique.
+  - Done 2026-12-24: `src/melio/modules/partners/domain/creator.py`. Only the email and social account are required. "Not asked", "not sure" and a city are three separate audience answers. The social platform is chosen from a short list (Instagram, TikTok, YouTube, X, Twitch, Facebook or other), which the spec did not define.
+- [x] **1.19** Add the `partners_creators` table, its repository and its migration. Email is unique.
   - Needs: 1.11, 1.18
   - Check: `alembic upgrade head` creates the table, and a repository test saves and reads a creator.
-- [ ] **1.20** HQ requests: `POST /v1/hq/creators` creates a creator and records `CreatorCreated`. `GET /v1/hq/creators` lists creators, a page at a time.
+  - Done 2026-12-24: `src/melio/modules/partners/infrastructure/` and its migration. Emails are compared in lower case, so the same address cannot be registered twice.
+- [x] **1.20** HQ requests: `POST /v1/hq/creators` creates a creator and records `CreatorCreated`. `GET /v1/hq/creators` lists creators, a page at a time.
   - Needs: 1.13, 1.14, 1.19
   - Check: integration tests create and list creators. A repeated email is rejected with a clear error.
-- [ ] **1.21** Creator requests: `GET /v1/studio/profile` shows the creator's own profile. `PATCH /v1/studio/profile` corrects details and answers the audience questions (FR-2, FR-3).
+  - Done 2026-12-24: `src/melio/modules/partners/api/hq.py` and `application/creators.py`. The list shows the newest first, 50 at a time by default and 100 at most. `src/melio/infra/context.py` gives every use case the same transaction, events, IDs and clock.
+- [x] **1.21** Creator requests: `GET /v1/studio/profile` shows the creator's own profile. `PATCH /v1/studio/profile` corrects details and answers the audience questions (FR-2, FR-3).
   - Needs: 1.13, 1.19
   - Check: tests show that a creator only ever sees and changes their own profile, and that a wrong follower range is rejected.
-- [ ] **1.22** `POST /v1/studio/profile/privacy-acceptance` saves the current notice version and date and records `PrivacyNoticeAccepted`.
+  - Done 2026-12-24: `src/melio/modules/partners/api/studio.py` and `application/profile.py`. The creator always comes from the login header, never from the request, so nobody can reach another profile. Only what is sent changes, and "not sure" is sent as `{"main_audience": {"not_sure": true}}`.
+- [x] **1.22** `POST /v1/studio/profile/privacy-acceptance` saves the current notice version and date and records `PrivacyNoticeAccepted`.
   - Needs: 1.21
   - Check: a test shows that the version and date are saved and the event is recorded.
-- [ ] **1.23** Public functions of `partners` for other modules:
+  - Done 2026-12-24: `accept_privacy_notice` in `application/profile.py`. Accepting the same version again keeps the original date and records no second event. A new version of the notice must be accepted again.
+  - Changed 2026-12-24 after the phase review, approved by the founder: the request says which version the creator saw (`{"version": "v1"}`). If it is no longer the current one, it is refused with `privacy_notice_outdated` and nothing is saved.
+- [x] **1.23** Public functions of `partners` for other modules:
   - "has accepted the current privacy notice"
   - "update last activity"
   - an AI-safe view of the creator (city, follower range, audience city) that has **no** name, email or social account fields (FR-4)
   - Needs: 1.22
   - Check: tests show that the AI-safe view cannot carry contact details and that last activity is updated.
+  - Done 2026-12-24: `src/melio/modules/partners/application/public.py`, exported from the module. The AI view has four fields (city, follower range, audience city, not sure), and a test fails if anyone adds another. An email or @account typed as a city is now rejected, so it cannot reach the AI that way.
 
 ### Ready to try
 
-- [ ] **1.24** Add a development command that creates a sample internal creator and prints its ID, for use in the `/docs` headers.
+- [x] **1.24** Add a development command that creates a sample internal creator and prints its ID, for use in the `/docs` headers.
   - Needs: 1.20
   - Check: the command prints an ID, and `GET /v1/studio/profile` with that ID returns the profile.
-- [ ] **1.25** Write a short `backend/README.md` covering how to install, start, open `/docs`, use the headers and reset local data. The full guide comes in 7.12.
+  - Done 2026-12-24: `uv run melio-sample-creator` (`src/melio/dev.py`). It updates the local database first and can be repeated: each run creates another creator, marked as an internal tester.
+- [x] **1.25** Write a short `backend/README.md` covering how to install, start, open `/docs`, use the headers and reset local data. The full guide comes in 7.12.
   - Needs: 1.24
   - Check: a new terminal can follow it from start to finish.
-- [ ] **1.26** Write `docs/system architecture/adr/0003-sqlite-for-local-development.md` and `0004-in-process-worker-for-mvp.md`, based on D1 and D2 in the design.
+  - Done 2026-12-24: `backend/README.md`. Every command was followed from a fresh copy in a clean terminal, including the reset. It also explains how to open `/docs` from a GitHub Codespace.
+- [x] **1.26** Write `docs/system architecture/adr/0003-sqlite-for-local-development.md` and `0004-in-process-worker-for-mvp.md`, based on D1 and D2 in the design.
   - Needs: —
   - Check: both ADRs have context, decision, consequences and when we align with the architecture.
-- [ ] **1.27** *(you)* Start the application, open `/docs`, create a creator and correct their city.
+  - Done 2026-12-24: both ADRs are in `docs/system architecture/adr/`. ADR 0004 records the decision only; the worker is built in phase 5.
+- [x] **1.27** *(you)* Start the application, open `/docs`, create a creator and correct their city.
   - Needs: 1.25
   - Check: you confirm that it works.
-- [ ] **1.28** Close phase 1: memory bank updated, pull request reviewed and merged.
+  - Done 2026-12-24: the founder started the application, created a creator with city "BCN" on `/docs`, corrected it to Badalona as that creator, and confirmed it was saved.
+- [x] **1.28** Close phase 1: memory bank updated, pull request reviewed and merged.
   - Needs: 1.17, 1.23, 1.26, 1.27
   - Check: all phase 1 boxes are ticked and the CI run is green.
+  - Done 2026-12-24: code review of pull request #4 done, its seven findings fixed, and the GitHub checks are green. Ticked just before the merge, which the founder approves separately.
 
 ---
 
@@ -304,12 +347,12 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [ ] **2.18** History is only ever added to, never edited, and a conversation can be resumed later (FR-5).
   - Needs: 2.15
   - Check: a test shows that each turn's request starts with exactly the previous request's messages, and that reopening the conversation shows the full history.
-- [ ] **2.19** Record the conversation language (`es`, `ca` or `en`) reported by the agent through `save_restaurant_concept` (C6).
+- [ ] **2.19** Record the conversation language (`es`, `ca` or `en`) reported by the agent through `save_restaurant_concept`, updated on every save (C6).
   - Needs: 2.11
-  - Check: a test with a prepared Catalan reply stores `ca`.
-- [ ] **2.20** If Claude fails: the creator's message is kept, the stream ends with a clear "error" event, and a `retry` flag on the send-message request re-runs the unanswered turn (C7).
+  - Check: tests show that a prepared Catalan reply stores `ca`, that a later save in English changes it to `en`, and that it is empty before the first save.
+- [ ] **2.20** If Claude fails: the creator's message is kept and the stream ends with a clear "error" event. `POST /v1/studio/conversations/{id}/retry` re-runs the unanswered turn and streams the reply like a normal message (C7).
   - Needs: 2.15
-  - Check: a test makes the fake provider fail once, then retries and gets a reply. The creator's message appears only once.
+  - Check: a test makes the fake provider fail once, then retries and gets a reply. The creator's message appears only once. A retry when there is no unanswered message returns a conflict.
 
 ### HQ, cost and quality
 
@@ -360,7 +403,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 3.2
   - Check: unit tests cover a normal menu and a menu with no prices.
 - [ ] **3.5** Add the missing-items checklist as a single function. It returns stable codes and readable labels for two stages:
-  - "written concept" (FR-16)
+  - "written concept" (FR-16, plus the brand name, C9)
   - "confirmation" (FR-27): name, main cuisine, food format, identity, positioning, value proposition, a priced menu of 4 to 8 dishes, logo, city, desired earnings answered, and audience answered
   - Needs: 3.3
   - Check: one unit test per item, each showing it is reported as missing and then disappears once it is filled in.
@@ -516,9 +559,9 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [ ] **5.11** Add the `request_image` action: available only after the concept is accepted, and used, for example, for logo alternatives when the creator uploaded their own logo (FR-24). It counts towards the limit.
   - Needs: 5.9, 2.11
   - Check: tests show it is refused before acceptance and works after.
-- [ ] **5.12** Logo choice (C8): `POST /v1/studio/brands/{id}/logo` takes a generated logo or one of the creator's uploaded images. The agent can also mark an uploaded image as the logo through `save_brand_draft`. The logo becomes part of the brand version.
+- [ ] **5.12** Logo choice (C8): `POST /v1/studio/brands/{id}/logo` takes a generated logo or one of the creator's uploaded images. The agent can do the same through `save_brand_draft`, only when the creator explicitly asks; the agent instructions say so. The logo becomes part of the brand version.
   - Needs: 5.8, 4.5, 3.8
-  - Check: tests cover both ways, and that another creator's file is refused.
+  - Check: tests cover the endpoint and the agent, with both an uploaded and a generated logo, and show that another creator's file or another brand's logo is refused.
 - [ ] **5.13** The creator's brand view shows images with their status (`pending`, `failed` or `ready`) and a download link. The agent's context includes image status, so it can mention it.
   - Needs: 5.8, 3.11
   - Check: tests show each status in the view and in the agent's context.
@@ -574,9 +617,9 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [ ] **6.8** Record HQ access: brand views and exports (`CreatorDataExported` for creator exports) are recorded with the HQ user and the filters used.
   - Needs: 6.6, 6.7
   - Check: tests show an event for each view and export.
-- [ ] **6.9** Complete the HQ brand view: brand, conversation, files, versions, image jobs, AI cost and the event timeline (FR-32). Add `GET /v1/hq/files/{id}` so HQ can open files (C11).
+- [ ] **6.9** Complete the HQ brand view: brand, conversation, files, versions, image jobs, AI cost and the event timeline (FR-32). Add `GET /v1/hq/files/{id}` so HQ can open files, and record every download with the HQ user (C11).
   - Needs: 5.13, 4.10
-  - Check: an integration test opens a full brand and downloads one of its files as HQ.
+  - Check: an integration test opens a full brand, downloads one of its files as HQ, and finds the download record.
 - [ ] **6.10** `GET /v1/hq/concepts/summary` counts concepts by cuisine and city, and by food format, including unfinished ones (FR-31). A fusion is counted once, as its own combination.
   - Needs: 2.21
   - Check: tests cover drafts being included, and a Greek-Mexican brand counted once.
