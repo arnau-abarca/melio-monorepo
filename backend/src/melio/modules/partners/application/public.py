@@ -3,7 +3,10 @@
 from dataclasses import dataclass
 from uuid import UUID
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from melio.infra.context import Context
+from melio.kernel.cities import City
 from melio.modules.partners.infrastructure.repository import CreatorRepository
 
 
@@ -29,6 +32,11 @@ async def get_creator_for_ai(ctx: Context, creator_id: UUID) -> CreatorForAi:
         main_audience_city=audience.city.standard if audience and audience.city else None,
         main_audience_not_sure=audience.not_sure if audience else False,
     )
+
+
+async def get_creator_city(session: AsyncSession, creator_id: UUID) -> City | None:
+    """Takes only the session, so that event subscribers can use it too."""
+    return (await CreatorRepository(session).get(creator_id)).city
 
 
 async def has_accepted_current_privacy_notice(ctx: Context, creator_id: UUID) -> bool:

@@ -265,10 +265,11 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 
 ### Restaurant concept (`brands`)
 
-- [ ] **2.1** Add the fixed lists from section 6 of the spec as English values: 16 cuisines, 15 food formats and 12 pieces of equipment. `other` always needs a short description.
+- [x] **2.1** Add the fixed lists from section 6 of the spec as English values: 16 cuisines, 15 food formats and 12 pieces of equipment. `other` always needs a short description.
   - Needs: 1.15
   - Check: unit tests accept every listed value, reject unlisted values, and reject `other` without a description.
-- [ ] **2.2** Add the `Brand` domain record with its concept fields:
+  - Done 2026-12-24: `src/melio/modules/brands/domain/catalog.py`. A test compares the lists with section 6 of the spec, so the two cannot drift apart. Descriptions have at most 100 characters, and only `other` has one.
+- [x] **2.2** Add the `Brand` domain record with its concept fields:
   - owner, and status `draft`
   - main cuisine, and a secondary cuisine for fusions (it cannot repeat the main one)
   - food format, one-sentence summary, and the creator's original words
@@ -276,12 +277,15 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Rule: the brand city is used if given, otherwise the profile city, and the market is worked out from it.
   - Needs: 2.1, 1.8
   - Check: unit tests cover a fusion, the profile city being used when there is no brand city, and Valencia giving market `other`.
-- [ ] **2.3** Add the `brands_brands` table, its repository and its migration.
+  - Done 2026-12-24: `src/melio/modules/brands/domain/brand.py`. A cuisine or a food format is enough to save a concept. A new main cuisine replaces the old fusion, and anything not mentioned stays as it was. Everything the creator said is kept, oldest first, even after a change of direction.
+- [x] **2.3** Add the `brands_brands` table, its repository and its migration.
   - Needs: 2.2, 1.11
   - Check: `alembic upgrade head` and a repository test pass.
-- [ ] **2.4** Add the use cases `create_empty_brand` and `save_restaurant_concept`. The second checks values against the lists, always keeps the creator's words, updates the concept when the creator changes direction, and records `ConceptIdentified`.
+  - Done 2026-12-24: `src/melio/modules/brands/infrastructure/` and its migration. The market is saved next to the specific city so HQ can filter by it. Another creator's brand is "not found".
+- [x] **2.4** Add the use cases `create_empty_brand` and `save_restaurant_concept`. The second checks values against the lists, always keeps the creator's words, updates the concept when the creator changes direction, and records `ConceptIdentified`.
   - Needs: 2.3, 1.14, 1.23
   - Check: unit tests cover saving, changing direction, and rejecting an unlisted cuisine without saving anything.
+  - Done 2026-12-24: `src/melio/modules/brands/application/concept.py`. `ConceptIdentified` is recorded when the main cuisine is first known and at each change of direction. A draft brand that uses the profile city follows it when the creator corrects their profile, through a new event, `CreatorProfileCorrected`, which records which details changed and never their values.
 
 ### Claude connection (`ai`)
 

@@ -1,20 +1,12 @@
 """What other modules can ask about a creator (task 1.23)."""
 
-from collections.abc import AsyncIterator
 from dataclasses import asdict, fields, replace
-from datetime import UTC, datetime, timedelta
-
-import pytest
+from datetime import timedelta
 
 from melio.infra.context import Context
-from melio.infra.database import Database
-from melio.infra.events import EventBus
-from melio.infra.settings import Settings
 from melio.kernel.cities import City
 from melio.kernel.clock import FixedClock
-from melio.kernel.ids import Uuid7IdGenerator
 from melio.modules import partners
-from melio.modules.partners.application.creators import NewCreator, create_creator
 from melio.modules.partners.application.profile import (
     accept_privacy_notice,
     correct_profile,
@@ -24,33 +16,7 @@ from melio.modules.partners.domain.creator import (
     AudienceAnswer,
     Creator,
     FollowerRange,
-    SocialAccount,
-    SocialPlatform,
 )
-
-START = datetime(2026, 12, 24, 9, 0, tzinfo=UTC)
-
-
-@pytest.fixture
-def clock() -> FixedClock:
-    return FixedClock(START)
-
-
-@pytest.fixture
-async def ctx(database: Database, settings: Settings, clock: FixedClock) -> AsyncIterator[Context]:
-    async with database.transaction() as session:
-        yield Context(session, EventBus(), Uuid7IdGenerator(), clock, settings)
-
-
-@pytest.fixture
-async def ana(ctx: Context) -> Creator:
-    new = NewCreator(
-        email="ana@example.com",
-        social_account=SocialAccount(SocialPlatform.INSTAGRAM, "ana.eats"),
-        name="Ana López",
-        city=City.from_text("BCN"),
-    )
-    return await create_creator(ctx, new, hq_user="marta")
 
 
 async def test_the_ai_view_has_no_contact_details(ctx: Context, ana: Creator) -> None:
@@ -103,5 +69,5 @@ async def test_last_activity_is_updated(ctx: Context, ana: Creator, clock: Fixed
     clock.advance(timedelta(days=30))
     await partners.record_creator_activity(ctx, ana.id)
     creator = await get_profile(ctx, ana.id)
-    assert creator.last_activity_at == START + timedelta(days=30)
-    assert creator.created_at == START
+    assert creator.last_activity_at == clock.now()
+    assert creator.created_at == clock.now() - timedelta(days=30)

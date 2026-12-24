@@ -17,6 +17,7 @@ from melio.infra.logging import RequestLoggingMiddleware, configure_logging
 from melio.infra.settings import BACKEND_DIR, Settings, get_settings
 from melio.kernel.clock import SystemClock
 from melio.kernel.ids import Uuid7IdGenerator
+from melio.modules import brands
 from melio.modules.partners.api import hq as partners_hq
 from melio.modules.partners.api import studio as partners_studio
 
@@ -60,6 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.database = database
     app.state.events = EventBus()
+    brands.register_subscribers(app.state.events)
     app.state.ids = Uuid7IdGenerator()
     app.state.clock = SystemClock()
 
