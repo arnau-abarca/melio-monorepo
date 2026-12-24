@@ -7,7 +7,7 @@ were: the model can reject an altered history, and an unchanged one costs much l
 from collections.abc import AsyncIterator, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any, Protocol
+from typing import Any, Protocol, Self
 
 from melio.kernel.errors import DomainError
 
@@ -29,9 +29,10 @@ class SystemNote:
 
 @dataclass(frozen=True, slots=True)
 class AgentReply:
-    """An earlier reply, exactly as the provider returned it. Only the provider reads it."""
+    """A reply, exactly as the provider returned it. Only the provider reads `content`."""
 
     content: tuple[Mapping[str, Any], ...]
+    text: str = ""  # what the creator reads
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,6 +91,14 @@ class TokenUsage:
     cache_read_tokens: int = 0  # reused history
     output_tokens: int = 0
 
+    def __add__(self, other: Self) -> Self:
+        return type(self)(
+            input_tokens=self.input_tokens + other.input_tokens,
+            cache_write_tokens=self.cache_write_tokens + other.cache_write_tokens,
+            cache_read_tokens=self.cache_read_tokens + other.cache_read_tokens,
+            output_tokens=self.output_tokens + other.output_tokens,
+        )
+
 
 class StopReason(StrEnum):
     DONE = "done"
@@ -118,6 +127,9 @@ class LlmError(DomainError):
 
 
 class LlmProvider(Protocol):
+    @property
+    def model(self) -> str: ...
+
     def stream_turn(self, request: TurnRequest) -> AsyncIterator[TextPiece | TurnResult]:
         """Pieces of text as they are written, then one `TurnResult`. Raises `LlmError`."""
         ...

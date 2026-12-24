@@ -63,6 +63,10 @@ class AnthropicLlmProvider:
             http_client=http_client,
         )
 
+    @property
+    def model(self) -> str:
+        return self._model
+
     async def close(self) -> None:
         await self._client.close()
 
@@ -150,7 +154,10 @@ def _result(message: Message, model: str) -> TurnResult:
     )
     usage = message.usage
     return TurnResult(
-        reply=AgentReply(tuple(block.to_dict(mode="json") for block in message.content)),
+        reply=AgentReply(
+            tuple(block.to_dict(mode="json") for block in message.content),
+            text="".join(block.text for block in message.content if block.type == "text"),
+        ),
         action_calls=calls if stop_reason is StopReason.ACTIONS else (),
         usage=TokenUsage(
             input_tokens=usage.input_tokens,

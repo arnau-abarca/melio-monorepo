@@ -44,6 +44,10 @@ async def has_accepted_current_privacy_notice(ctx: Context, creator_id: UUID) ->
     return creator.has_accepted(ctx.settings.privacy_notice_version)
 
 
+async def is_internal_tester(ctx: Context, creator_id: UUID) -> bool:
+    return (await CreatorRepository(ctx.session).get(creator_id)).is_internal_tester
+
+
 async def record_creator_activity(ctx: Context, creator_id: UUID) -> None:
     """Restarts the 12 months after which a creator's data is deleted (FR-34)."""
     repository = CreatorRepository(ctx.session)

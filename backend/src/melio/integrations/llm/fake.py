@@ -1,5 +1,6 @@
 """A free stand-in for the conversation model, with prepared replies (task 2.6)."""
 
+import asyncio
 import re
 from collections.abc import AsyncIterator, Iterable, Mapping
 from dataclasses import dataclass, field
@@ -37,11 +38,27 @@ class FakeLlmProvider:
     """
 
     def __init__(
-        self, replies: Iterable[PreparedReply | LlmError] = (), default: PreparedReply | None = None
+        self,
+        replies: Iterable[PreparedReply | LlmError] = (),
+        default: PreparedReply | None = None,
+        *,
+        pause: float = 0,  # seconds before each piece, to look like a real reply
     ) -> None:
         self._replies = list(replies)
         self._default = default
+        self._pause = pause
         self.requests: list[TurnRequest] = []
+
+    @property
+    def model(self) -> str:
+        return FAKE_MODEL
+
+    def prepare(self, *replies: PreparedReply | LlmError) -> None:
+        """Adds replies to play next."""
+        self._replies += replies
+
+    async def close(self) -> None:
+        pass
 
     async def stream_turn(self, request: TurnRequest) -> AsyncIterator[TextPiece | TurnResult]:
         self.requests.append(request)
@@ -52,6 +69,8 @@ class FakeLlmProvider:
             raise reply
 
         for piece in re.findall(r"\s*\S+\s*$|\s*\S+", reply.text):
+            if self._pause:
+                await asyncio.sleep(self._pause)
             yield TextPiece(piece)
         calls = tuple(
             ActionCall(id=f"fake-{len(self.requests)}-{number}", name=name, input=action_input)
@@ -66,7 +85,7 @@ class FakeLlmProvider:
             for call in calls
         ]
         yield TurnResult(
-            reply=AgentReply(tuple(content)),
+            reply=AgentReply(tuple(content), text=reply.text),
             action_calls=calls if stop_reason is StopReason.ACTIONS else (),
             usage=reply.usage,
             stop_reason=stop_reason,

@@ -63,7 +63,7 @@ disallow_untyped_defs = true
 
 # Architecture §6.2: strict typing on domain/ and application/
 [[tool.mypy.overrides]]
-module = ["melio.modules.*.domain.*", "melio.modules.*.application.*", "melio.modules.ai.ports", "melio.kernel.*"]
+module = ["melio.modules.*.domain.*", "melio.modules.*.application.*", "melio.modules.ai.ports", "melio.modules.ai.agent", "melio.modules.ai.turns", "melio.kernel.*"]
 strict = true
 
 [tool.pytest.ini_options]

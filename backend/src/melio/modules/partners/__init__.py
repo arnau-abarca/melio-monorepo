@@ -8,6 +8,7 @@ from melio.modules.partners.application.public import (
     get_creator_city,
     get_creator_for_ai,
     has_accepted_current_privacy_notice,
+    is_internal_tester,
     record_creator_activity,
 )
 
@@ -16,5 +17,6 @@ __all__ = [
     "get_creator_city",
     "get_creator_for_ai",
     "has_accepted_current_privacy_notice",
+    "is_internal_tester",
     "record_creator_activity",
 ]

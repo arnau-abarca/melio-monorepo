@@ -1,5 +1,7 @@
 """What every use case needs: the open transaction, events, IDs, time and settings."""
 
+from collections.abc import AsyncIterator, Callable
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass
 from typing import Annotated, Self
 
@@ -40,6 +42,20 @@ class Context:
 
 def _request_context(request: Request, session: DbSession) -> Context:
     return Context.from_state(request.app.state, session)
+
+
+type OpenContext = Callable[[], AbstractAsyncContextManager[Context]]
+
+
+def context_opener(state: State) -> OpenContext:
+    """For work that needs several short transactions, such as an agent turn."""
+
+    @asynccontextmanager
+    async def open_context() -> AsyncIterator[Context]:
+        async with state.database.transaction() as session:
+            yield Context.from_state(state, session)
+
+    return open_context
 
 
 RequestContext = Annotated[Context, Depends(_request_context)]

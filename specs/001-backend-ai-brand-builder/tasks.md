@@ -338,10 +338,11 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 
 ### Conversations
 
-- [ ] **2.13** Creator requests: `POST /v1/studio/conversations` refuses to start without an accepted privacy notice, and otherwise creates the conversation and its empty brand (FR-7). `GET /v1/studio/conversations` lists conversations. `GET /v1/studio/conversations/{id}` reopens one with its messages and brand.
+- [x] **2.13** Creator requests: `POST /v1/studio/conversations` refuses to start without an accepted privacy notice, and otherwise creates the conversation and its empty brand (FR-7). `GET /v1/studio/conversations` lists conversations. `GET /v1/studio/conversations/{id}` reopens one with its messages and brand.
   - Needs: 2.9, 2.4, 1.23
   - Check: tests show the privacy requirement works, and that another creator's conversation returns "not found".
-- [ ] **2.14** Add the agent turn (`agent.py`):
+  - Done 2026-12-24: `ai/api/studio.py` and `ai/application/conversations.py`. Without the current privacy notice the answer is 403 `privacy_notice_not_accepted`. Reopening shows only what people read: internal notes, actions and private thinking stay out.
+- [x] **2.14** Add the agent turn (`agent.py`):
   1. Add the creator's message.
   2. Call the provider.
   3. Run action calls through the registry.
@@ -350,12 +351,15 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   6. Store the replies unchanged and record the AI run.
   - Needs: 2.6, 2.8, 2.9, 2.11, 2.12
   - Check: unit tests show that a valid action saves the concept, an invalid cuisine reaches the model as an error and saves nothing, and the run records tokens and cost.
-- [ ] **2.15** `POST /v1/studio/conversations/{id}/messages` streams the reply with Server-Sent Events: text pieces, "concept saved", "done" and "error".
+  - Done 2026-12-24: `ai/agent.py`. A turn makes at most 6 calls to the model. No database transaction is open while Claude writes. A reply and the results of its actions are saved together, and cut-off, refused or empty replies are never stored, because Claude would reject the conversation from then on. The run is recorded even if the turn fails. Tokens from a call that breaks halfway are not known, so that cost is not counted.
+- [x] **2.15** `POST /v1/studio/conversations/{id}/messages` streams the reply with Server-Sent Events: text pieces, "concept saved", "done" and "error".
   - Needs: 2.13, 2.14
   - Check: an integration test reads the stream, and `curl -N` shows the text arriving piece by piece.
-- [ ] **2.16** The turn continues if the creator leaves: it runs independently of the connection. A conversation handles one turn at a time, and a second message while a turn is running gets a "conflict" error.
+  - Done 2026-12-24: the events are `text`, `concept_saved` (with the brand), `done` and `error`, and the last one is always `done` or `error`. Checked with `curl -N` on a running server with the free test AI: the words arrived 0.1 seconds apart. A wrong message, or a conversation that is not yours, gets a normal error answer before the stream starts. `MELIO_LLM_PROVIDER` now chooses between the test AI and Claude.
+- [x] **2.16** The turn continues if the creator leaves: it runs independently of the connection. A conversation handles one turn at a time, and a second message while a turn is running gets a "conflict" error.
   - Needs: 2.15
   - Check: a test disconnects after the first piece, and the concept and the full reply are still saved. A second message during a turn is rejected.
+  - Done 2026-12-24: `ai/turns.py`. Tests on a real server leave after the first piece, and the concept and the full reply are still saved. A second message during a reply gets 409 `reply_in_progress` and is not saved. Reopening a conversation says whether a reply is still being written (`is_replying`). When the server stops, replies get 10 seconds to finish. Which conversations are busy is kept in memory, so this must change if Melio ever runs more than one server process.
 - [ ] **2.17** Record `ConversationStarted` on the creator's **first** message, not when the conversation is created, and update the creator's last activity on every message.
   - Needs: 2.15
   - Check: tests show that the event happens once and only after the first message, and that last activity changes.

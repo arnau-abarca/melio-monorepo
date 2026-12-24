@@ -1,0 +1,251 @@
+"""The agent's turn (task 2.14): from the creator's message to the complete reply.
+
+Each step is saved in its own short transaction, and none is open while Claude writes. A
+reply and the results of its actions are saved together, so the stored history is always one
+that the model accepts, whatever fails.
+"""
+
+import time
+import traceback
+from collections.abc import AsyncIterator, Sequence
+from dataclasses import dataclass, field
+from uuid import UUID
+
+import structlog
+
+from melio.infra.agent_actions import ActionScope
+from melio.infra.context import Context, OpenContext
+from melio.kernel.errors import ValidationFailedError
+from melio.modules import brands
+from melio.modules.ai.application.actions import ActionRegistry, brand_builder_actions
+from melio.modules.ai.application.agent_context import build_request, note_if_changed
+from melio.modules.ai.domain.conversation import AiRun, Conversation, RunResult
+from melio.modules.ai.domain.pricing import cost_in_micro_usd
+from melio.modules.ai.infrastructure.repository import ConversationRepository
+from melio.modules.ai.ports import (
+    ActionResults,
+    AgentReply,
+    CreatorMessage,
+    HistoryItem,
+    LlmError,
+    LlmProvider,
+    StopReason,
+    TextPiece,
+    TokenUsage,
+    TurnResult,
+)
+from melio.modules.ai.prompts import Instructions, load_instructions
+
+logger = structlog.get_logger("melio.agent")
+
+# Calls to the model in one turn. Normally two: one to save the concept and one to reply.
+MAX_STEPS = 6
+MAX_MESSAGE_LENGTH = 20_000
+
+
+@dataclass(frozen=True, slots=True)
+class ConceptSaved:
+    brand: brands.Brand
+
+
+@dataclass(frozen=True, slots=True)
+class TurnDone:
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class TurnFailed:
+    """The creator's message is kept, and so is any concept already saved."""
+
+    code: str
+    message: str
+
+
+type TurnEvent = TextPiece | ConceptSaved | TurnDone | TurnFailed
+
+
+async def add_creator_message(
+    ctx: Context, conversation_id: UUID, text: str, *, creator_id: UUID
+) -> None:
+    """Saves the message exactly as written, with what we know now if that has changed."""
+    if not text.strip():
+        raise ValidationFailedError(
+            "The message is empty", code="message_empty", details={"field": "text"}
+        )
+    if len(text) > MAX_MESSAGE_LENGTH:
+        raise ValidationFailedError(
+            "The message is too long",
+            code="message_too_long",
+            details={"field": "text", "max_length": MAX_MESSAGE_LENGTH},
+        )
+    repository = ConversationRepository(ctx.session)
+    conversation = await repository.get(conversation_id, creator_id=creator_id)
+    history = [message.item for message in await repository.messages(conversation_id)]
+    note = await note_if_changed(ctx, conversation, history)
+    new: list[HistoryItem] = [CreatorMessage(text)]
+    if note is not None:
+        new.append(note)
+    await repository.add_messages(conversation_id, new, ctx.clock.now())
+
+
+@dataclass(slots=True)
+class _Tally:
+    """What the turn has used so far."""
+
+    usage: TokenUsage = field(default_factory=TokenUsage)
+    actions: list[str] = field(default_factory=list)
+    result: RunResult = RunResult.FAILED
+
+
+class _TurnStoppedError(Exception):
+    def __init__(self, result: RunResult, code: str, message: str) -> None:
+        super().__init__(code)
+        self.result = result
+        self.failure = TurnFailed(code, message)
+
+
+_STOPPED = {
+    StopReason.REFUSED: (
+        RunResult.REFUSED, "ai_refused", "The assistant cannot answer this message",
+    ),
+    StopReason.TOO_LONG: (
+        RunResult.TOO_LONG, "ai_reply_too_long", "The reply was too long. Please try again",
+    ),
+}  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Agent:
+    open_context: OpenContext
+    provider: LlmProvider
+    actions: ActionRegistry = brand_builder_actions
+    instructions: Instructions = field(default_factory=load_instructions)
+
+    async def answer(self, conversation_id: UUID, *, creator_id: UUID) -> AsyncIterator[TurnEvent]:
+        """Answers what is pending. The last event is always `TurnDone` or `TurnFailed`.
+
+        The run is recorded in every case, because a failed turn can cost money too.
+        """
+        started = time.perf_counter()
+        tally = _Tally()
+        ending: TurnDone | TurnFailed = TurnDone()
+        try:
+            async for event in self._steps(conversation_id, creator_id, tally):
+                yield event
+            tally.result = RunResult.COMPLETED
+        except LlmError as error:
+            ending = TurnFailed(error.code, error.message)
+        except _TurnStoppedError as stopped:
+            tally.result, ending = stopped.result, stopped.failure
+        except Exception as error:
+            # Where it failed but not the message, which could repeat what the creator wrote.
+            where = [f"{f.name}:{f.lineno}" for f in traceback.extract_tb(error.__traceback__)]
+            logger.error("turn_failed", error=type(error).__name__, where=where[-5:])
+            ending = TurnFailed("internal_error", "Something went wrong on our side")
+        finally:
+            duration_ms = round((time.perf_counter() - started) * 1000)
+            await self._record_run(conversation_id, tally, duration_ms)
+        yield ending
+
+    async def _steps(
+        self, conversation_id: UUID, creator_id: UUID, tally: _Tally
+    ) -> AsyncIterator[TextPiece | ConceptSaved]:
+        async with self.open_context() as ctx:
+            repository = ConversationRepository(ctx.session)
+            conversation = await repository.get(conversation_id, creator_id=creator_id)
+            history = [message.item for message in await repository.messages(conversation_id)]
+        scope = ActionScope(
+            creator_id=creator_id,
+            brand_id=conversation.brand_id,
+            creator_words=_words_to_answer(history),
+        )
+
+        any_text = False
+        for _ in range(MAX_STEPS):
+            result: TurnResult | None = None
+            first_piece = True
+            request = build_request(self.instructions, self.actions, history)
+            async for item in self.provider.stream_turn(request):
+                if isinstance(item, TurnResult):
+                    result = item
+                    continue
+                if first_piece and any_text:
+                    yield TextPiece("\n\n")  # it also wrote something before the action
+                first_piece, any_text = False, True
+                yield item
+            if result is None:
+                raise LlmError("The AI assistant is not available right now. Please try again")
+            tally.usage += result.usage
+
+            if result.stop_reason is StopReason.ACTIONS and result.action_calls:
+                results, brand = await self._run_actions(conversation, scope, result, tally)
+                history += [result.reply, results]
+                if brand is not None:
+                    yield ConceptSaved(brand)
+            elif result.stop_reason is StopReason.DONE and result.reply.text.strip():
+                await self._save(conversation_id, [result.reply])
+                return
+            else:
+                # Not stored: the model rejects a history with a cut-off or empty reply.
+                if result.stop_reason in _STOPPED:
+                    raise _TurnStoppedError(*_STOPPED[result.stop_reason])
+                raise LlmError("The AI assistant did not reply. Please try again")
+        raise _TurnStoppedError(
+            RunResult.TOO_MANY_STEPS,
+            "ai_too_many_steps",
+            "The assistant could not finish its reply. Please try again",
+        )
+
+    async def _run_actions(
+        self, conversation: Conversation, scope: ActionScope, result: TurnResult, tally: _Tally
+    ) -> tuple[ActionResults, brands.Brand | None]:
+        """Also returns the brand if any action changed it."""
+        async with self.open_context() as ctx:
+            results = ActionResults(
+                tuple([await self.actions.run(ctx, scope, call) for call in result.action_calls])
+            )
+            await ConversationRepository(ctx.session).add_messages(
+                conversation.id, [result.reply, results], ctx.clock.now()
+            )
+            brand = None
+            if any(not r.is_error for r in results.results):
+                brand = await brands.get_brand(ctx, scope.brand_id, creator_id=scope.creator_id)
+        tally.actions += [call.name for call in result.action_calls]
+        return results, brand
+
+    async def _save(self, conversation_id: UUID, items: Sequence[HistoryItem]) -> None:
+        async with self.open_context() as ctx:
+            await ConversationRepository(ctx.session).add_messages(
+                conversation_id, items, ctx.clock.now()
+            )
+
+    async def _record_run(self, conversation_id: UUID, tally: _Tally, duration_ms: int) -> None:
+        async with self.open_context() as ctx:
+            await ConversationRepository(ctx.session).add_run(
+                AiRun(
+                    id=ctx.ids.new_id(),
+                    conversation_id=conversation_id,
+                    model=self.provider.model,
+                    instructions_version=self.instructions.version,
+                    actions=tuple(tally.actions),
+                    usage=tally.usage,
+                    cost_micro_usd=cost_in_micro_usd(self.provider.model, tally.usage),
+                    duration_ms=duration_ms,
+                    result=tally.result,
+                    created_at=ctx.clock.now(),
+                )
+            )
+
+
+def _words_to_answer(history: Sequence[HistoryItem]) -> str:
+    """Everything the creator wrote since the last reply they could read.
+
+    Usually one message, but more if an earlier reply failed.
+    """
+    words: list[str] = []
+    for item in reversed(history):
+        if isinstance(item, CreatorMessage):
+            words.append(item.text)
+        elif isinstance(item, AgentReply) and item.text.strip() and words:
+            break
+    return "\n\n".join(reversed(words))

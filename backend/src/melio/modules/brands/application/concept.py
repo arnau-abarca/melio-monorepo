@@ -78,8 +78,16 @@ def _readable[T: StrEnum](choice: Choice[T] | None) -> str | None:
     return f"{choice.value.value}: {choice.description}"
 
 
+async def get_brand(ctx: Context, brand_id: UUID, *, creator_id: UUID) -> Brand:
+    return await BrandRepository(ctx.session).get(brand_id, creator_id=creator_id)
+
+
+async def list_brands(ctx: Context, *, creator_id: UUID) -> list[Brand]:
+    return await BrandRepository(ctx.session).list_for_creator(creator_id)
+
+
 async def get_brand_for_ai(ctx: Context, brand_id: UUID, *, creator_id: UUID) -> BrandForAi:
-    return BrandForAi.of(await BrandRepository(ctx.session).get(brand_id, creator_id=creator_id))
+    return BrandForAi.of(await get_brand(ctx, brand_id, creator_id=creator_id))
 
 
 async def create_empty_brand(ctx: Context, creator_id: UUID) -> Brand:

@@ -13,7 +13,7 @@ from melio.infra.context import Context
 from melio.modules import brands, partners
 from melio.modules.ai.application.actions import ActionRegistry
 from melio.modules.ai.domain.conversation import Conversation
-from melio.modules.ai.ports import HistoryItem, SystemNote, TurnRequest
+from melio.modules.ai.ports import AgentReply, HistoryItem, SystemNote, TurnRequest
 from melio.modules.ai.prompts import Instructions
 
 
@@ -47,5 +47,27 @@ def build_request(
     instructions: Instructions, actions: ActionRegistry, history: Sequence[HistoryItem]
 ) -> TurnRequest:
     return TurnRequest(
-        instructions=instructions.text, history=tuple(history), actions=actions.definitions
+        instructions=instructions.text,
+        history=_notes_before_replies(history),
+        actions=actions.definitions,
     )
+
+
+def _notes_before_replies(history: Sequence[HistoryItem]) -> tuple[HistoryItem, ...]:
+    """A note must be the last thing before a reply, or the provider refuses the request.
+
+    That is how they are stored, except when a reply failed and the creator wrote again. Then
+    there are messages after the note: they go first, and only the newest note is kept. What
+    comes before a reply never changes again, so the history the model has seen stays the same.
+    """
+    ordered: list[HistoryItem] = []
+    note: SystemNote | None = None
+    for item in history:
+        if isinstance(item, SystemNote):
+            note = item
+            continue
+        if isinstance(item, AgentReply) and note is not None:
+            ordered.append(note)
+            note = None
+        ordered.append(item)
+    return (*ordered, note) if note is not None else tuple(ordered)

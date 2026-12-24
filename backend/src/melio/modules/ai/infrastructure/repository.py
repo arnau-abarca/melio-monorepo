@@ -155,8 +155,8 @@ def _to_stored(item: HistoryItem) -> tuple[str, Any]:
     match item:
         case CreatorMessage(text):
             return "creator", {"text": text}
-        case AgentReply(content):
-            return "agent", [dict(block) for block in content]
+        case AgentReply(content, text):
+            return "agent", {"text": text, "content": [dict(block) for block in content]}
         case SystemNote(text):
             return "system", {"text": text}
         case ActionResults(results):
@@ -173,7 +173,7 @@ def _to_item(author: str, content: Any) -> HistoryItem:
         case "creator":
             return CreatorMessage(content["text"])
         case "agent":
-            return AgentReply(tuple(content))
+            return AgentReply(tuple(content["content"]), text=content["text"])
         case "system":
             return SystemNote(content["text"])
         case "actions":

@@ -1,6 +1,9 @@
-"""Shared test setup: a new database file for each test, built by the real migrations."""
+"""Shared test setup: a new database file for each test, built by the real migrations.
 
-import asyncio
+The migrations run once per test run, and each test gets its own copy of the empty result.
+"""
+
+import shutil
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -19,22 +22,32 @@ from melio.modules.partners.application.creators import NewCreator, create_creat
 from melio.modules.partners.domain.creator import Creator, SocialAccount, SocialPlatform
 
 
-@pytest.fixture
-def settings(tmp_path: Path) -> Settings:
+def settings_in(folder: Path) -> Settings:
     return Settings(
         _env_file=None,  # type: ignore[call-arg]
         environment="test",
-        data_dir=tmp_path,
-        database_url=f"sqlite+aiosqlite:///{tmp_path / 'test.db'}",
+        data_dir=folder,
+        database_url=f"sqlite+aiosqlite:///{folder / 'test.db'}",
         llm_provider="fake",
         image_provider="fake",
     )
 
 
 @pytest.fixture
-async def app(settings: Settings) -> AsyncIterator[FastAPI]:
-    # Alembic starts its own event loop, so it runs in another thread.
-    await asyncio.to_thread(migrate, settings)
+def settings(tmp_path: Path) -> Settings:
+    return settings_in(tmp_path)
+
+
+@pytest.fixture(scope="session")
+def empty_database(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    folder = tmp_path_factory.mktemp("empty")
+    migrate(settings_in(folder))
+    return folder / "test.db"
+
+
+@pytest.fixture
+async def app(settings: Settings, tmp_path: Path, empty_database: Path) -> AsyncIterator[FastAPI]:
+    shutil.copy(empty_database, tmp_path / "test.db")
     app = create_app(settings)
     yield app
     await app.state.database.dispose()

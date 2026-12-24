@@ -236,6 +236,288 @@
         ]
       }
     },
+    "/v1/studio/conversations": {
+      "get": {
+        "tags": [
+          "Studio: conversations"
+        ],
+        "summary": "List my conversations",
+        "operationId": "list_conversations_v1_studio_conversations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationListOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "DevCreator": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Studio: conversations"
+        ],
+        "summary": "Start a conversation",
+        "operationId": "start_conversation_v1_studio_conversations_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The privacy notice is not accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The creator does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "DevCreator": []
+          }
+        ]
+      }
+    },
+    "/v1/studio/conversations/{conversation_id}": {
+      "get": {
+        "tags": [
+          "Studio: conversations"
+        ],
+        "summary": "Reopen a conversation",
+        "operationId": "open_conversation_v1_studio_conversations__conversation_id__get",
+        "security": [
+          {
+            "DevCreator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The conversation does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/studio/conversations/{conversation_id}/messages": {
+      "post": {
+        "tags": [
+          "Studio: conversations"
+        ],
+        "summary": "Send a message and receive the reply as it is written",
+        "description": "The answer is a stream of Server-Sent Events:\n\n| Event | Data | Meaning |\n|---|---|---|\n| `text` | `{\"text\": \"...\"}` | The next piece of the reply. Join them as they come. |\n| `concept_saved` | The brand | The restaurant concept was saved or updated. |\n| `done` | `{}` | The reply is complete. |\n| `error` | `code`, `message` and `details` | The reply failed. The message is kept. |\n\nThe last event is always `done` or `error`. If the connection is lost, the reply is still\nfinished and saved: reopen the conversation to read it.",
+        "operationId": "send_message_v1_studio_conversations__conversation_id__messages_post",
+        "security": [
+          {
+            "DevCreator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/event-stream": {
+                "itemSchema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string"
+                    },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "retry": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The conversation does not exist",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The previous reply has not finished",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/hq/creators": {
       "post": {
         "tags": [
@@ -432,6 +714,104 @@
         ],
         "title": "AudienceOut"
       },
+      "BrandOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BrandStatus"
+          },
+          "main_cuisine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CuisineOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "secondary_cuisine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CuisineOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only for a fusion"
+          },
+          "food_format": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FoodFormatOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CityOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing_from_concept": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing From Concept",
+            "description": "What the restaurant concept still needs, most important first"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "main_cuisine",
+          "secondary_cuisine",
+          "food_format",
+          "summary",
+          "city",
+          "missing_from_concept",
+          "created_at"
+        ],
+        "title": "BrandOut"
+      },
+      "BrandStatus": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "confirmed"
+        ],
+        "title": "BrandStatus"
+      },
       "CityOut": {
         "properties": {
           "as_written": {
@@ -453,6 +833,137 @@
           "market"
         ],
         "title": "CityOut"
+      },
+      "ConversationDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Language"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty until the concept is first saved"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At",
+            "description": "Empty until the first message"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "brand": {
+            "$ref": "#/components/schemas/BrandOut"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageOut"
+            },
+            "type": "array",
+            "title": "Messages",
+            "description": "Oldest first"
+          },
+          "is_replying": {
+            "type": "boolean",
+            "title": "Is Replying",
+            "description": "A reply is being written: ask again in a moment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "language",
+          "started_at",
+          "created_at",
+          "brand",
+          "messages",
+          "is_replying"
+        ],
+        "title": "ConversationDetailOut"
+      },
+      "ConversationListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ConversationListOut"
+      },
+      "ConversationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Language"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty until the concept is first saved"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At",
+            "description": "Empty until the first message"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "brand": {
+            "$ref": "#/components/schemas/BrandOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "language",
+          "started_at",
+          "created_at",
+          "brand"
+        ],
+        "title": "ConversationOut"
       },
       "CreateCreatorIn": {
         "properties": {
@@ -537,6 +1048,53 @@
         ],
         "title": "CreatorPageOut"
       },
+      "Cuisine": {
+        "type": "string",
+        "enum": [
+          "Spanish",
+          "Catalan",
+          "Italian",
+          "Mexican",
+          "Latin American",
+          "American",
+          "Japanese",
+          "Chinese",
+          "Korean",
+          "Thai",
+          "Indian",
+          "Middle Eastern",
+          "Greek",
+          "Mediterranean",
+          "Hawaiian",
+          "other"
+        ],
+        "title": "Cuisine"
+      },
+      "CuisineOut": {
+        "properties": {
+          "value": {
+            "$ref": "#/components/schemas/Cuisine"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "Only with `other`: what it is"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "description"
+        ],
+        "title": "CuisineOut"
+      },
       "ErrorResponse": {
         "properties": {
           "code": {
@@ -574,6 +1132,52 @@
         ],
         "title": "FollowerRange",
         "description": "The seven ranges in section 13.2 of the solution design."
+      },
+      "FoodFormat": {
+        "type": "string",
+        "enum": [
+          "burgers",
+          "pizza",
+          "tacos and burritos",
+          "bowls",
+          "salads",
+          "sandwiches and wraps",
+          "pasta",
+          "sushi",
+          "noodles",
+          "rice dishes",
+          "chicken",
+          "tapas",
+          "breakfast and brunch",
+          "desserts",
+          "other"
+        ],
+        "title": "FoodFormat"
+      },
+      "FoodFormatOut": {
+        "properties": {
+          "value": {
+            "$ref": "#/components/schemas/FoodFormat"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "Only with `other`: what it is"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "description"
+        ],
+        "title": "FoodFormatOut"
       },
       "HqCreatorOut": {
         "properties": {
@@ -686,6 +1290,15 @@
         ],
         "title": "HqCreatorOut"
       },
+      "Language": {
+        "type": "string",
+        "enum": [
+          "es",
+          "ca",
+          "en"
+        ],
+        "title": "Language"
+      },
       "Market": {
         "type": "string",
         "enum": [
@@ -694,6 +1307,52 @@
           "other"
         ],
         "title": "Market"
+      },
+      "MessageIn": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Text",
+            "examples": [
+              "Un restaurante griego-mexicano con humor"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "MessageIn"
+      },
+      "MessageOut": {
+        "properties": {
+          "author": {
+            "type": "string",
+            "enum": [
+              "creator",
+              "agent"
+            ],
+            "title": "Author"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "author",
+          "text",
+          "created_at"
+        ],
+        "title": "MessageOut"
       },
       "PrivacyAcceptanceIn": {
         "properties": {

@@ -107,7 +107,7 @@ async def test_messages_keep_their_order_and_exact_content(database: Database) -
     )
     first: list[HistoryItem] = [CreatorMessage("a Greek place\n"), SystemNote("City: Vic")]
     second: list[HistoryItem] = [
-        AgentReply(blocks),
+        AgentReply(blocks, text="  Què tal? 🌮\n"),
         ActionResults((ActionResult("t1", "Saved"), ActionResult("t2", "Wrong", is_error=True))),
     ]
     async with database.transaction() as session:

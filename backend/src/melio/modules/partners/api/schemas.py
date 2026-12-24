@@ -4,10 +4,11 @@ from datetime import datetime
 from typing import Annotated, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, Field, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
-from melio.kernel.cities import City, Market
+from melio.infra.schemas import CityOut, RequestModel
+from melio.kernel.cities import City
 from melio.modules.partners.domain.creator import (
     AudienceAnswer,
     Creator,
@@ -18,10 +19,6 @@ from melio.modules.partners.domain.creator import (
 )
 
 CityText = Annotated[str, Field(max_length=100, examples=["Barcelona"])]
-
-
-class RequestModel(BaseModel):
-    model_config = ConfigDict(extra="forbid")
 
 
 class SocialAccountIn(RequestModel):
@@ -102,16 +99,6 @@ class PrivacyAcceptanceIn(RequestModel):
 class SocialAccountOut(BaseModel):
     platform: SocialPlatform
     handle: str
-
-
-class CityOut(BaseModel):
-    as_written: str
-    standard: str
-    market: Market
-
-    @classmethod
-    def from_domain(cls, city: City) -> Self:
-        return cls(as_written=city.as_written, standard=city.standard, market=city.market)
 
 
 class AudienceOut(BaseModel):
