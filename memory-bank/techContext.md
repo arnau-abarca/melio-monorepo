@@ -22,6 +22,11 @@ Last updated: 2026-12-24
 - Phase 0 findings (ADR 0005): logos are PNG with a transparent background requested in the brief. The Gemini API rejects `image_config.background` and `image_config.task`. Images take 10 to 25 s, so they run in the background worker. Claude Opus 5.6 (same price) is a candidate for the phase 7 model comparison.
 - Details and reasons: `specs/001-backend-ai-brand-builder/solution-design.md`, sections 2.2, 3, 6 and 13.2.
 
+## Conversation model
+- The port is `src/melio/modules/ai/ports.py`; its adapters are in `src/melio/integrations/llm/` (`claude.py`, `fake.py`). Adapters depend on modules, never the other way round, and `main.py` will plug them in.
+- Claude Opus 5.5 rejects an altered history, so conversations are only added to and replies are stored exactly as received. Changing information goes in a `SystemNote`, never in the instructions. Thinking cannot be switched off; effort is `medium`.
+- Prices are in `src/melio/modules/ai/domain/pricing.py`. A new model needs a price there.
+
 ## Local development
 - `uv` is installed per user in `~/.local/bin`; add it to `PATH` if a terminal cannot find it.
 - Run from `backend/`: `uv sync`, then `uv run melio` to update the local database and start the API at `http://127.0.0.1:8000/docs`.

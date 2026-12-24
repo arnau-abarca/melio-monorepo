@@ -289,18 +289,25 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 
 ### Claude connection (`ai`)
 
-- [ ] **2.5** Define the `LlmProvider` port: one streamed turn with actions, returning text pieces, action calls, the complete reply as received, token usage (including reused history) and the reason the turn stopped.
+- [x] **2.5** Define the `LlmProvider` port: one streamed turn with actions, returning text pieces, action calls, the complete reply as received, token usage (including reused history) and the reason the turn stopped.
   - Needs: 1.15
   - Check: mypy passes, and the port uses no vendor types.
-- [ ] **2.6** Add `FakeLlmProvider`: prepared replies and action calls for each test scenario, recording every request it receives.
+  - Done 2026-12-24: `src/melio/modules/ai/ports.py`. The import checks confirm that it uses no vendor code. Text arrives in pieces, followed by one final result. A reply that was cut off or refused never runs actions. Adapters live in `src/melio/integrations/` and depend on the port, never the other way round.
+- [x] **2.6** Add `FakeLlmProvider`: prepared replies and action calls for each test scenario, recording every request it receives.
   - Needs: 2.5
   - Check: a unit test plays a prepared reply and reads back the recorded request.
-- [ ] **2.7** Add `AnthropicLlmProvider` for `claude-opus-5-5`, with streaming, actions, time limits and retries, and a mapping of usage. The Anthropic SDK is imported only here.
+  - Done 2026-12-24: `src/melio/integrations/llm/fake.py`. It plays prepared replies, action calls and failures in order, and keeps every request it receives.
+- [x] **2.7** Add `AnthropicLlmProvider` for `claude-opus-5-5`, with streaming, actions, time limits and retries, and a mapping of usage. The Anthropic SDK is imported only here.
   - Needs: 2.5, 0.8
   - Check: unit tests cover the mapping using sample responses with no network. Optionally, one real smoke call costing a few cents, with your agreement.
-- [ ] **2.8** Add a price table per model (input, output and reused-history tokens) and calculate the cost of each run in millionths of a dollar (C5).
+  - Done 2026-12-24: `src/melio/integrations/llm/claude.py`, with SDK 2.25. Tests use sample responses and no network. The optional paid test was run on 2026-12-24 with your agreement: three calls for $0.0125 in total. Live text, an action and its result, and reuse of the earlier conversation all worked.
+    - It waits up to 60 seconds without news and 180 seconds in total, and tries again up to twice if Claude is busy.
+    - Errors and logs never include the provider's text, which could repeat what the creator wrote.
+    - If Claude's safety filters refuse a request, the turn ends as "refused". No other model answers instead, because only Opus 5.5 is approved.
+- [x] **2.8** Add a price table per model (input, output and reused-history tokens) and calculate the cost of each run in millionths of a dollar (C5).
   - Needs: 2.5
   - Check: unit tests check the cost of a known number of tokens.
+  - Done 2026-12-24: `src/melio/modules/ai/domain/pricing.py`. Four prices per model, because saving history for reuse also has its own price. The result matches the cost measured in phase 0. A model without a price is refused, so a cost is never missing without anyone noticing.
 - [ ] **2.9** Add the `ai` records and tables:
   - `ai_conversations`: creator, brand, language, start date, internal flag copied from the creator (C4)
   - `ai_messages`: who wrote it, the content exactly as received, the order
