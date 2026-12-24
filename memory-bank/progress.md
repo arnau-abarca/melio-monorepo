@@ -26,10 +26,11 @@ Last updated: 2026-12-24
 - Phase 2, tasks 2.5 to 2.8: the `LlmProvider` port, the free test version, the Claude adapter (tested without network, plus one paid test of three calls for $0.0125) and the cost of each run. 254 tests pass.
 - Phase 2, tasks 2.9 to 2.12: tables for conversations, messages and AI runs; agent instructions `brand_builder_v1`; the action registry with `save_restaurant_concept`; and the context builder, with a test that contact details never reach the provider. 294 tests pass.
 - Phase 2, tasks 2.13 to 2.16: creators start, list and reopen conversations, send messages and receive the reply live (Server-Sent Events). Turns run in the background, one at a time per conversation. 335 tests pass.
+- Phase 2, tasks 2.17 to 2.20: `ConversationStarted` on the first message, last activity, history that only grows and can be resumed, conversation language, and retry after a failure. A refused message no longer blocks a conversation. 350 tests pass.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: phase 2 from task 2.17, then phases 3 to 7.
+- Implement the AI Brand Builder backend: phase 2 from task 2.21, then phases 3 to 7.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.

@@ -28,6 +28,7 @@ Last updated: 2026-12-24
 - Agent instructions are in `src/melio/modules/ai/prompts/`, one file per version. Once creators have used a version, add a new one instead of editing it.
 - A module offers the agent an action in its `ai_tools.py` with `AgentAction` (`infra/agent_actions.py`). The creator, the brand and the creator's own words always come from our code (`ActionScope`), never from the model.
 - The agent's turn is in `src/melio/modules/ai/agent.py`, and `turns.py` runs it in the background. Busy conversations are kept in memory, so this only works with one server process. Never store a cut-off or empty reply: Claude would reject the conversation from then on.
+- Claude ties its private thinking to the instructions, actions and model in use. The Claude adapter marks each reply with its `origin` and leaves out older thinking when any of them changes, so new instructions do not break earlier conversations.
 - `MELIO_LLM_PROVIDER` chooses between the free test AI (`fake`, the default) and Claude (`anthropic`, paid).
 - Prices are in `src/melio/modules/ai/domain/pricing.py`. A new model needs a price there.
 

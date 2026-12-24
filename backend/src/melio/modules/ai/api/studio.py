@@ -1,4 +1,4 @@
-"""Creator requests about their conversations (tasks 2.13 to 2.16)."""
+"""Creator requests about their conversations (tasks 2.13 to 2.20)."""
 
 from collections.abc import AsyncIterator
 from typing import Annotated, Any, assert_never
@@ -59,13 +59,12 @@ async def open_conversation(
     # already there, and never "finished" with the reply missing.
     turns: TurnRunner = request.app.state.turns
     is_replying = turns.is_replying(conversation_id)
-    found, messages = await conversations.open_conversation(
-        ctx, conversation_id, creator_id=creator_id
-    )
+    opened = await conversations.open_conversation(ctx, conversation_id, creator_id=creator_id)
     return ConversationDetailOut(
-        **ConversationOut.from_domain(found).model_dump(),
-        messages=[MessageOut.from_domain(message) for message in messages],
+        **ConversationOut.from_domain(opened.found).model_dump(),
+        messages=[MessageOut.from_domain(message) for message in opened.messages],
         is_replying=is_replying,
+        can_retry=opened.is_unanswered and not is_replying,
     )
 
 
@@ -98,8 +97,36 @@ async def send_message(
     | `done` | `{}` | The reply is complete. |
     | `error` | `code`, `message` and `details` | The reply failed. The message is kept. |
 
+    In an `error`, `details.can_retry` says whether asking again can help.
+
     The last event is always `done` or `error`. If the connection is lost, the reply is still
     finished and saved: reopen the conversation to read it.
+    """
+    async for event in events:
+        yield _to_sse(event)
+
+
+async def _retry(
+    request: Request, creator_id: CurrentCreatorId, conversation_id: UUID
+) -> AsyncIterator[TurnEvent]:
+    turns: TurnRunner = request.app.state.turns
+    return await turns.retry(conversation_id, creator_id=creator_id)
+
+
+@router.post(
+    "/{conversation_id}/retry",
+    summary="Answer the last message again after a failure",
+    response_class=EventSourceResponse,
+    responses={
+        **_NOT_FOUND,
+        409: {"model": ErrorResponse, "description": "Nothing to retry, or still replying"},
+    },
+)
+async def retry(
+    events: Annotated[AsyncIterator[TurnEvent], Depends(_retry)],
+) -> AsyncIterator[ServerSentEvent]:
+    """Has no body, and does not repeat the creator's message. The answer is the same stream
+    of events as when sending a message.
     """
     async for event in events:
         yield _to_sse(event)
@@ -113,9 +140,10 @@ def _to_sse(event: TurnEvent) -> ServerSentEvent:
             return ServerSentEvent(event="concept_saved", data=brands.BrandOut.from_domain(brand))
         case TurnDone():
             return ServerSentEvent(event="done", data={})
-        case TurnFailed(code, message):
+        case TurnFailed(code, message, can_retry):
+            details = {"can_retry": can_retry}
             return ServerSentEvent(
-                event="error", data=ErrorResponse(code=code, message=message, details={})
+                event="error", data=ErrorResponse(code=code, message=message, details=details)
             )
         case _:
             assert_never(event)

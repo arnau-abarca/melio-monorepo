@@ -29,10 +29,12 @@ class SystemNote:
 
 @dataclass(frozen=True, slots=True)
 class AgentReply:
-    """A reply, exactly as the provider returned it. Only the provider reads `content`."""
+    """A reply, exactly as the provider returned it. Only the provider reads `content` and
+    `origin`."""
 
     content: tuple[Mapping[str, Any], ...]
     text: str = ""  # what the creator reads
+    origin: str = ""  # identifies the model, instructions and actions that produced it
 
 
 @dataclass(frozen=True, slots=True)

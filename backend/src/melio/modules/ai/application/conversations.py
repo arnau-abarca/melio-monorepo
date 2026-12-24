@@ -7,7 +7,12 @@ from uuid import UUID
 from melio.infra.context import Context
 from melio.kernel.errors import ForbiddenError
 from melio.modules import brands, partners
-from melio.modules.ai.domain.conversation import Conversation, StoredMessage
+from melio.modules.ai.domain.conversation import (
+    Conversation,
+    StoredMessage,
+    is_unanswered,
+    usable_history,
+)
 from melio.modules.ai.infrastructure.repository import ConversationRepository
 from melio.modules.ai.ports import AgentReply, CreatorMessage
 
@@ -54,14 +59,25 @@ async def list_conversations(ctx: Context, creator_id: UUID) -> list[Conversatio
     return [ConversationWithBrand(c, found[c.brand_id]) for c in conversations]
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class OpenedConversation:
+    found: ConversationWithBrand
+    messages: list[VisibleMessage]
+    is_unanswered: bool
+
+
 async def open_conversation(
     ctx: Context, conversation_id: UUID, *, creator_id: UUID
-) -> tuple[ConversationWithBrand, list[VisibleMessage]]:
+) -> OpenedConversation:
     repository = ConversationRepository(ctx.session)
     conversation = await repository.get(conversation_id, creator_id=creator_id)
     brand = await brands.get_brand(ctx, conversation.brand_id, creator_id=creator_id)
     messages = await repository.messages(conversation_id)
-    return ConversationWithBrand(conversation, brand), visible_messages(messages)
+    return OpenedConversation(
+        found=ConversationWithBrand(conversation, brand),
+        messages=visible_messages(messages),
+        is_unanswered=is_unanswered(usable_history(messages)),
+    )
 
 
 def visible_messages(messages: list[StoredMessage]) -> list[VisibleMessage]:

@@ -1,23 +1,29 @@
 """The agent's turn, with prepared replies (task 2.14)."""
 
 import json
+from datetime import timedelta
+from itertools import pairwise
 from typing import Any
 from uuid import UUID
 
 import pytest
 from fastapi import FastAPI
+from sqlalchemy import select
 from structlog.testing import capture_logs
 
 from melio.infra.context import Context, OpenContext, context_opener
+from melio.infra.events import EventRecord
+from melio.infra.settings import Settings
 from melio.integrations.llm.fake import FakeLlmProvider, PreparedReply
 from melio.kernel.cities import City
+from melio.kernel.clock import FixedClock
 from melio.kernel.errors import NotFoundError, ValidationFailedError
+from melio.main import create_app
 from melio.modules import brands
 from melio.modules.ai import (
     ActionResults,
     AgentReply,
     CreatorMessage,
-    HistoryItem,
     LlmError,
     StopReason,
     SystemNote,
@@ -35,19 +41,30 @@ from melio.modules.ai.agent import (
     add_creator_message,
 )
 from melio.modules.ai.application.agent_context import build_request
-from melio.modules.ai.application.conversations import start_conversation
-from melio.modules.ai.domain.conversation import AiRun, Conversation, RunResult
+from melio.modules.ai.application.conversations import open_conversation, start_conversation
+from melio.modules.ai.domain.conversation import (
+    AiRun,
+    Conversation,
+    RefusalMark,
+    RunResult,
+    StoredItem,
+)
 from melio.modules.ai.infrastructure.repository import ConversationRepository
 from melio.modules.partners.application.creators import NewCreator, create_creator
-from melio.modules.partners.application.profile import accept_privacy_notice
+from melio.modules.partners.application.profile import accept_privacy_notice, get_profile
 from melio.modules.partners.domain.creator import SocialAccount, SocialPlatform
 
-GREEK = {"main_cuisine": "Greek", "secondary_cuisine": "Mexican", "city": "Vic"}
+GREEK = {
+    "language": "ca",
+    "main_cuisine": "Greek",
+    "secondary_cuisine": "Mexican",
+    "city": "Vic",
+}
 
 
 def save(**concept: Any) -> PreparedReply:
     return PreparedReply(
-        actions=(("save_restaurant_concept", concept),),
+        actions=(("save_restaurant_concept", {"language": "ca", **concept}),),
         usage=TokenUsage(input_tokens=100, cache_write_tokens=10, output_tokens=20),
     )
 
@@ -85,7 +102,7 @@ class Chat:
         turn = self.agent.answer(self.conversation.id, creator_id=self.conversation.creator_id)
         return [event async for event in turn]
 
-    async def history(self) -> list[HistoryItem]:
+    async def history(self) -> list[StoredItem]:
         async with self.open_context() as ctx:
             found = await ConversationRepository(ctx.session).messages(self.conversation.id)
         return [message.item for message in found]
@@ -199,7 +216,9 @@ async def test_a_failure_keeps_the_message_and_stores_no_reply(
     failed = (await chat.answer(reply))[-1]
     assert isinstance(failed, TurnFailed)
     assert failed.code == code
-    assert await chat.history() == before
+    refused = result is RunResult.REFUSED
+    assert failed.can_retry is not refused
+    assert await chat.history() == ([*before, RefusalMark()] if refused else before)
     [run] = await chat.runs()
     assert run.result is result
 
@@ -283,3 +302,144 @@ async def test_wrong_messages(chat: Chat, text: str, code: str) -> None:
 async def test_another_creators_conversation(ctx: Context, chat: Chat) -> None:
     with pytest.raises(NotFoundError):
         await add_creator_message(ctx, chat.conversation.id, "Hola", creator_id=UUID(int=1))
+
+
+async def test_the_first_message_starts_the_conversation(
+    chat: Chat, open_context: OpenContext, clock: FixedClock
+) -> None:
+    async def state() -> tuple[Any, Any, list[EventRecord]]:
+        async with open_context() as ctx:
+            c = chat.conversation
+            found = await ConversationRepository(ctx.session).get(c.id, creator_id=c.creator_id)
+            creator = await get_profile(ctx, c.creator_id)
+            query = select(EventRecord).where(EventRecord.type == "ConversationStarted")
+            events = list(await ctx.session.scalars(query))
+        return found.started_at, creator.last_activity_at, events
+
+    assert (await state())[0] is None
+    assert (await state())[2] == []  # creating it is not starting it
+
+    with pytest.raises(ValidationFailedError):
+        await chat.write(" ")
+    assert (await state())[2] == []
+
+    clock.advance(timedelta(days=2))
+    first = clock.now()
+    await chat.write("Un grec")
+    started_at, last_activity_at, [event] = await state()
+    assert started_at == last_activity_at == event.occurred_at == first
+    assert (event.record_id, event.creator_id) == (
+        chat.conversation.id,
+        chat.conversation.creator_id,
+    )
+    assert event.actor_type == "creator"
+    assert event.details == {
+        "brand_id": str(chat.conversation.brand_id),
+        "is_internal_test": False,
+    }
+
+    clock.advance(timedelta(days=1))
+    await chat.write("A Vic")
+    started_at, last_activity_at, events = await state()
+    assert (started_at, last_activity_at) == (first, clock.now())
+    assert len(events) == 1
+
+
+async def test_history_is_only_added_to_and_can_be_resumed(
+    chat: Chat, open_context: OpenContext, settings: Settings
+) -> None:
+    await chat.write("Un grec")
+    await chat.answer(save(**GREEK), PreparedReply(text="Bona idea"))
+    await chat.write("Millor italià")
+    await chat.answer(save(main_cuisine="Italian"), PreparedReply(text="D'acord"))
+
+    # The creator comes back later, after the server was started again.
+    restarted = create_app(settings)
+    try:
+        later = Chat(context_opener(restarted.state), chat.conversation)
+        await later.write("Ja soc aquí")
+        await later.answer(PreparedReply(text="Hola de nou"))
+        await later.write("Seguim?")
+        await later.answer(PreparedReply(text="Seguim"))
+    finally:
+        await restarted.state.database.dispose()
+
+    requests = chat.fake.requests + later.fake.requests
+    assert len(requests) == 6
+    for earlier, following in pairwise(requests):
+        assert following.history[: len(earlier.history)] == earlier.history
+        assert len(following.history) > len(earlier.history)
+        assert (following.instructions, following.actions) == (
+            earlier.instructions,
+            earlier.actions,
+        )
+
+    async with open_context() as ctx:
+        c = chat.conversation
+        opened = await open_conversation(ctx, c.id, creator_id=c.creator_id)
+    assert [m.text for m in opened.messages] == [
+        "Un grec", "Bona idea", "Millor italià", "D'acord",
+        "Ja soc aquí", "Hola de nou", "Seguim?", "Seguim",
+    ]  # fmt: skip
+
+
+async def test_the_language_follows_each_concept_save(
+    chat: Chat, open_context: OpenContext
+) -> None:
+    async def language() -> str | None:
+        async with open_context() as ctx:
+            c = chat.conversation
+            repository = ConversationRepository(ctx.session)
+            return (await repository.get(c.id, creator_id=c.creator_id)).language
+
+    await chat.write("Hola")
+    await chat.answer(PreparedReply(text="Hola! Quin menjar?"))
+    assert await language() is None  # nothing saved yet
+
+    await chat.write("Un grec")
+    await chat.answer(save(main_cuisine="Greek", language="ca"), PreparedReply(text="Bé"))
+    assert await language() == "ca"
+
+    # A save that fails changes nothing.
+    await chat.write("Martian food")
+    wrong = save(main_cuisine="Martian", language="en")
+    await chat.answer(wrong, PreparedReply(text="Hmm"))
+    assert await language() == "ca"
+
+    await chat.write("Let's make it Italian")
+    await chat.answer(save(main_cuisine="Italian", language="en"), PreparedReply(text="Ok"))
+    assert await language() == "en"
+    assert (await chat.brand()).main_cuisine is not None
+
+
+REFUSED = PreparedReply(text="I", stop_reason=StopReason.REFUSED)
+
+
+async def test_a_refused_message_does_not_block_the_conversation(chat: Chat) -> None:
+    await chat.write("Un grec")
+    await chat.answer(PreparedReply(text="Bona idea"))
+    answered = chat.fake.requests[-1].history
+
+    await chat.write("something refused")
+    await chat.answer(REFUSED)
+    await chat.write("A Vic")
+    assert (await chat.answer(PreparedReply(text="Fet")))[-1] == TurnDone()
+    sent = chat.fake.requests[-1].history
+    assert sent[: len(answered)] == answered
+    assert sent[-1] == CreatorMessage("A Vic")
+    assert CreatorMessage("something refused") not in sent
+    # It is still stored, so the creator and HQ can read it.
+    assert CreatorMessage("something refused") in await chat.history()
+
+
+async def test_a_refusal_after_the_action_keeps_the_concept(chat: Chat) -> None:
+    await chat.write("Un grec")
+    await chat.answer(save(**GREEK), REFUSED)
+    assert (await chat.brand()).is_fusion
+    await chat.write("A Vic")
+    await chat.answer(PreparedReply(text="Fet"))
+    # Its action goes too: an action without its message would be rejected.
+    message, note = chat.fake.requests[-1].history
+    assert message == CreatorMessage("A Vic")
+    assert isinstance(note, SystemNote)
+    assert "Greek" in note.text  # but the assistant knows what was saved

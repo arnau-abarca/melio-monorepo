@@ -13,6 +13,7 @@ from pydantic import Field
 from melio.infra.agent_actions import ActionInput, ActionScope, AgentAction, ApprovalLevel
 from melio.infra.context import Context
 from melio.kernel.events import ActorType
+from melio.kernel.languages import Language
 from melio.modules.brands.application.concept import (
     BrandForAi,
     ConceptInput,
@@ -24,6 +25,10 @@ _OTHER = "Only with `other`: what it is, in a few words, such as Peruvian."
 
 
 class SaveRestaurantConceptInput(ActionInput):
+    # About the conversation, not the brand, so `ai` is the one that saves it (C6).
+    language: Language = Field(
+        description="The language you are replying in: Spanish, Catalan or English."
+    )
     main_cuisine: Cuisine | None = Field(
         None, description="The most specific match. Leave it out if the creator has not said it."
     )
@@ -53,7 +58,9 @@ class SaveRestaurantConceptInput(ActionInput):
 async def _save_restaurant_concept(
     ctx: Context, scope: ActionScope, given: SaveRestaurantConceptInput
 ) -> Mapping[str, Any]:
-    concept = ConceptInput(original_words=scope.creator_words, **given.model_dump(mode="json"))
+    concept = ConceptInput(
+        original_words=scope.creator_words, **given.model_dump(mode="json", exclude={"language"})
+    )
     brand = await save_restaurant_concept(
         ctx, scope.brand_id, concept, creator_id=scope.creator_id, actor=ActorType.AGENT
     )

@@ -1,8 +1,11 @@
 """The Claude adapter (task 2.7). The only place that uses the Anthropic SDK."""
 
 import asyncio
+import hashlib
+import json
 from collections.abc import AsyncIterator, Sequence
 from contextlib import AsyncExitStack
+from dataclasses import replace
 from typing import Any, Literal, cast
 
 import anthropic
@@ -71,6 +74,7 @@ class AnthropicLlmProvider:
         await self._client.close()
 
     async def stream_turn(self, request: TurnRequest) -> AsyncIterator[TextPiece | TurnResult]:
+        origin = _origin(self._model, request)
         deadline = asyncio.get_running_loop().time() + self._time_limit
         try:
             async with AsyncExitStack() as stack:
@@ -84,7 +88,7 @@ class AnthropicLlmProvider:
                             output_config={"effort": self._effort},
                             system=_instructions(request.instructions),
                             tools=[_tool(action) for action in request.actions],
-                            messages=_messages(request.history),
+                            messages=_messages(request.history, origin),
                             # Saves the history so far, so that the next call can reuse it.
                             cache_control={"type": "ephemeral"},
                         )
@@ -101,7 +105,7 @@ class AnthropicLlmProvider:
                     message = await stream.get_final_message()
         except (anthropic.AnthropicError, TimeoutError, ValueError) as error:
             raise _llm_error(error) from None
-        yield _result(message, self._model)
+        yield _result(message, self._model, origin)
 
 
 def _instructions(text: str) -> list[TextBlockParam]:
@@ -117,8 +121,38 @@ def _tool(action: ActionDefinition) -> ToolParam:
     }
 
 
-def _messages(history: Sequence[HistoryItem]) -> list[MessageParam]:
-    return [_message(item) for item in history]
+def _origin(model: str, request: TurnRequest) -> str:
+    """Changes whenever the model, the instructions or the actions do."""
+    actions = [[a.name, a.description, a.input_schema] for a in request.actions]
+    produced_by = json.dumps([model, request.instructions, actions], sort_keys=True)
+    return hashlib.sha256(produced_by.encode()).hexdigest()[:16]
+
+
+def _messages(history: Sequence[HistoryItem], origin: str) -> list[MessageParam]:
+    """The conversation, in a form that Claude still accepts after we change something.
+
+    Claude ties its private thinking to the model, instructions and actions that produced it,
+    and can reject the request if they are different now. So, up to the last reply made with
+    others, the thinking is left out. What was said, and the actions, always stay.
+    """
+    changed_at = max(
+        (i for i, item in enumerate(history) if _is_from_another(item, origin)), default=-1
+    )
+    return [
+        _message(_without_thinking(item) if i <= changed_at else item)
+        for i, item in enumerate(history)
+    ]
+
+
+def _is_from_another(item: HistoryItem, origin: str) -> bool:
+    return isinstance(item, AgentReply) and item.origin != origin
+
+
+def _without_thinking(item: HistoryItem) -> HistoryItem:
+    if not isinstance(item, AgentReply):
+        return item
+    hidden = ("thinking", "redacted_thinking")
+    return replace(item, content=tuple(b for b in item.content if b["type"] not in hidden))
 
 
 def _message(item: HistoryItem) -> MessageParam:
@@ -145,7 +179,7 @@ def _message(item: HistoryItem) -> MessageParam:
             }
 
 
-def _result(message: Message, model: str) -> TurnResult:
+def _result(message: Message, model: str, origin: str) -> TurnResult:
     stop_reason = _STOP_REASONS.get(message.stop_reason or "", StopReason.OTHER)
     calls = tuple(
         ActionCall(id=block.id, name=block.name, input=cast(dict[str, Any], block.input))
@@ -157,6 +191,7 @@ def _result(message: Message, model: str) -> TurnResult:
         reply=AgentReply(
             tuple(block.to_dict(mode="json") for block in message.content),
             text="".join(block.text for block in message.content if block.type == "text"),
+            origin=origin,
         ),
         action_calls=calls if stop_reason is StopReason.ACTIONS else (),
         usage=TokenUsage(

@@ -31,7 +31,7 @@ async def scope(ctx: Context, ana: Creator) -> ActionScope:
 
 
 async def run(ctx: Context, scope: ActionScope, **given: Any) -> tuple[ActionResult, Any]:
-    call = ActionCall("call-1", "save_restaurant_concept", given)
+    call = ActionCall("call-1", "save_restaurant_concept", {"language": "ca", **given})
     result = await brand_builder_actions.run(ctx, scope, call)
     assert result.call_id == "call-1"
     return result, json.loads(result.content)
@@ -112,6 +112,7 @@ async def test_other_shows_its_description(ctx: Context, scope: ActionScope) -> 
         ({"main_cuisine": "Greek", "brand_id": str(uuid7())}, "invalid_input"),
         ({"main_cuisine": "Greek", "creator_id": str(uuid7())}, "invalid_input"),
         ({"main_cuisine": "Greek", "original_words": "made up"}, "invalid_input"),
+        ({"main_cuisine": "Greek", "language": "fr"}, "invalid_input"),
         ({"main_cuisine": "other"}, "description_required"),
         ({"main_cuisine": "Greek", "secondary_cuisine": "Greek"}, "cuisine_repeated"),
         ({"city": "Vic"}, "concept_unknown"),

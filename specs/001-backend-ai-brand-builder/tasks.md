@@ -360,18 +360,22 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 2.15
   - Check: a test disconnects after the first piece, and the concept and the full reply are still saved. A second message during a turn is rejected.
   - Done 2026-12-24: `ai/turns.py`. Tests on a real server leave after the first piece, and the concept and the full reply are still saved. A second message during a reply gets 409 `reply_in_progress` and is not saved. Reopening a conversation says whether a reply is still being written (`is_replying`). When the server stops, replies get 10 seconds to finish. Which conversations are busy is kept in memory, so this must change if Melio ever runs more than one server process.
-- [ ] **2.17** Record `ConversationStarted` on the creator's **first** message, not when the conversation is created, and update the creator's last activity on every message.
+- [x] **2.17** Record `ConversationStarted` on the creator's **first** message, not when the conversation is created, and update the creator's last activity on every message.
   - Needs: 2.15
   - Check: tests show that the event happens once and only after the first message, and that last activity changes.
-- [ ] **2.18** History is only ever added to, never edited, and a conversation can be resumed later (FR-5).
+  - Done 2026-12-24: in `add_creator_message` (`ai/agent.py`), saved together with the message. Creating a conversation, or sending an empty message, does not start it.
+- [x] **2.18** History is only ever added to, never edited, and a conversation can be resumed later (FR-5).
   - Needs: 2.15
   - Check: a test shows that each turn's request starts with exactly the previous request's messages, and that reopening the conversation shows the full history.
-- [ ] **2.19** Record the conversation language (`es`, `ca` or `en`) reported by the agent through `save_restaurant_concept`, updated on every save (C6).
+  - Done 2026-12-24: each request starts with exactly the messages of the previous one, also after the server restarts. Claude ties its private reasoning to the instructions, actions and model in use, and can reject the conversation if they change (as they will in 3.13). So, in older replies, only that private reasoning is left out after a change; everything said stays.
+- [x] **2.19** Record the conversation language (`es`, `ca` or `en`) reported by the agent through `save_restaurant_concept`, updated on every save (C6).
   - Needs: 2.11
   - Check: tests show that a prepared Catalan reply stores `ca`, that a later save in English changes it to `en`, and that it is empty before the first save.
-- [ ] **2.20** If Claude fails: the creator's message is kept and the stream ends with a clear "error" event. `POST /v1/studio/conversations/{id}/retry` re-runs the unanswered turn and streams the reply like a normal message (C7).
+  - Done 2026-12-24: `language` is a required field of `save_restaurant_concept`, and `ai/agent.py` saves it in the conversation together with the concept. A save that fails does not change it.
+- [x] **2.20** If Claude fails: the creator's message is kept and the stream ends with a clear "error" event. `POST /v1/studio/conversations/{id}/retry` re-runs the unanswered turn and streams the reply like a normal message (C7).
   - Needs: 2.15
   - Check: a test makes the fake provider fail once, then retries and gets a reply. The creator's message appears only once. A retry when there is no unanswered message returns a conflict.
+  - Done 2026-12-24: the retry sends exactly the same question and repeats nothing. Without an unanswered message the answer is 409 `nothing_to_retry`. The `error` event and the reopened conversation say whether a retry can help (`can_retry`). Also fixed: a message refused by the safety filters of Claude is still stored and visible, but is no longer sent to Claude, so it cannot block the conversation. It cannot be retried; the creator writes it in another way.
 
 ### HQ, cost and quality
 

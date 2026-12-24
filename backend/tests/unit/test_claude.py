@@ -3,6 +3,7 @@
 import asyncio
 import json
 from collections.abc import AsyncIterator, Callable
+from dataclasses import replace
 from typing import Any
 
 import anthropic
@@ -101,19 +102,24 @@ def failure(status: int, kind: str) -> httpx2.Response:
     return httpx2.Response(status, headers={"retry-after-ms": "1"}, json=body)
 
 
-def provider(handler: Handler, time_limit: float = 5.0) -> AnthropicLlmProvider:
+def provider(
+    handler: Handler, time_limit: float = 5.0, model: str = "claude-opus-5-5"
+) -> AnthropicLlmProvider:
     return AnthropicLlmProvider(
         api_key="test-key",
-        model="claude-opus-5-5",
+        model=model,
         time_limit=time_limit,
         http_client=anthropic.DefaultAsyncHttpxClient(transport=httpx2.MockTransport(handler)),
     )
 
 
 async def play(
-    handler: Handler, request: TurnRequest = REQUEST, time_limit: float = 5.0
+    handler: Handler,
+    request: TurnRequest = REQUEST,
+    time_limit: float = 5.0,
+    model: str = "claude-opus-5-5",
 ) -> tuple[list[str], TurnResult]:
-    claude = provider(handler, time_limit)
+    claude = provider(handler, time_limit, model)
     try:
         items = [item async for item in claude.stream_turn(request)]
     finally:
@@ -168,15 +174,16 @@ async def test_what_is_sent_to_claude() -> None:
         sent.append(json.loads(request.content))
         return reply(sample(stop_reason="end_turn"))
 
+    _, result = await play(handler)  # to learn how replies made this way are marked
     earlier = (THINKING, {"type": "tool_use", "id": "toolu_1", "name": SAVE.name, "input": {}})
     history = (
         CreatorMessage("a Greek place"),
         SystemNote("The brand is empty."),
-        AgentReply(earlier),
+        AgentReply(earlier, origin=result.reply.origin),
         ActionResults((ActionResult("toolu_1", "main_cuisine is missing", is_error=True),)),
     )
     await play(handler, TurnRequest(instructions="Be kind.", history=history, actions=(SAVE,)))
-    [body] = sent
+    body = sent[-1]
     assert body["model"] == "claude-opus-5-5"
     assert body["stream"] is True
     assert body["output_config"] == {"effort": "medium"}
@@ -203,6 +210,68 @@ async def test_what_is_sent_to_claude() -> None:
     ]
     # Opus 5.5 rejects these.
     assert not {"temperature", "top_p", "top_k", "tool_choice", "thinking"} & set(body)
+
+
+NEW_ACTION = replace(SAVE, description="Saves the concept and the language")
+
+
+@pytest.mark.parametrize(
+    ("changes", "model", "kept"),
+    [
+        ({}, "claude-opus-5-5", True),
+        ({"instructions": "Be kind and brief."}, "claude-opus-5-5", False),
+        ({"actions": (NEW_ACTION,)}, "claude-opus-5-5", False),
+        ({"actions": ()}, "claude-opus-5-5", False),
+        ({}, "claude-opus-5-6", False),
+    ],
+)
+async def test_old_thinking_is_only_sent_if_nothing_changed(
+    changes: dict[str, Any], model: str, kept: bool
+) -> None:
+    """Claude can reject its own thinking under other instructions, actions or model."""
+    sent: list[dict[str, Any]] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        sent.append(json.loads(request.content))
+        return reply(sample(stop_reason="end_turn"))
+
+    _, first = await play(handler)
+    history = (*REQUEST.history, first.reply, CreatorMessage("And now?"))
+    later = replace(REQUEST, history=history, **changes)
+    _, second = await play(handler, later, model=model)
+    types = [block["type"] for block in sent[1]["messages"][1]["content"]]
+    assert types == (["thinking", "text"] if kept else ["text"])
+
+    # The new reply keeps its thinking from then on; the old one still goes without it.
+    await play(
+        handler,
+        replace(later, history=(*history, second.reply, CreatorMessage("More"))),
+        model=model,
+    )
+    messages = sent[2]["messages"]
+    assert messages[: len(history)] == sent[1]["messages"]
+    assert [block["type"] for block in messages[3]["content"]] == ["thinking", "text"]
+
+
+async def test_thinking_is_never_missing_from_the_middle() -> None:
+    """If the instructions change and change back, only the oldest thinking may go."""
+    sent: list[dict[str, Any]] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        sent.append(json.loads(request.content))
+        return reply(sample(stop_reason="end_turn"))
+
+    history: tuple[Any, ...] = ()
+    for instructions in ("one", "two", "one", "one"):
+        history = (*history, CreatorMessage("Hi"))
+        _, result = await play(handler, TurnRequest(instructions=instructions, history=history))
+        history = (*history, result.reply)
+    has_thinking = [
+        any(block["type"] == "thinking" for block in message["content"])
+        for message in sent[-1]["messages"]
+        if message["role"] == "assistant"
+    ]
+    assert has_thinking == [False, False, True]
 
 
 async def test_a_busy_provider_is_tried_again() -> None:

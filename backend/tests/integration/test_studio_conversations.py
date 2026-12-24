@@ -67,7 +67,7 @@ async def test_start_with_an_empty_brand(client: httpx.AsyncClient) -> None:
     assert brand["missing_from_concept"] == ["main_cuisine", "food_format", "summary"]
 
     reopened = (await client.get(f"{CONVERSATIONS}/{started['id']}", headers=ana)).json()
-    assert reopened == {**started, "messages": [], "is_replying": False}
+    assert reopened == {**started, "messages": [], "is_replying": False, "can_retry": False}
 
 
 async def test_unknown_creator(client: httpx.AsyncClient) -> None:

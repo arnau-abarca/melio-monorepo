@@ -15,14 +15,25 @@ import structlog
 
 from melio.infra.agent_actions import ActionScope
 from melio.infra.context import Context, OpenContext
-from melio.kernel.errors import ValidationFailedError
-from melio.modules import brands
+from melio.kernel.errors import ConflictError, ValidationFailedError
+from melio.kernel.events import ActorType, DomainEvent
+from melio.kernel.languages import Language
+from melio.modules import brands, partners
 from melio.modules.ai.application.actions import ActionRegistry, brand_builder_actions
 from melio.modules.ai.application.agent_context import build_request, note_if_changed
-from melio.modules.ai.domain.conversation import AiRun, Conversation, RunResult
+from melio.modules.ai.domain.conversation import (
+    AiRun,
+    Conversation,
+    RefusalMark,
+    RunResult,
+    StoredItem,
+    is_unanswered,
+    usable_history,
+)
 from melio.modules.ai.domain.pricing import cost_in_micro_usd
 from melio.modules.ai.infrastructure.repository import ConversationRepository
 from melio.modules.ai.ports import (
+    ActionCall,
     ActionResults,
     AgentReply,
     CreatorMessage,
@@ -59,6 +70,7 @@ class TurnFailed:
 
     code: str
     message: str
+    can_retry: bool = True  # not if the same message would fail again
 
 
 type TurnEvent = TextPiece | ConceptSaved | TurnDone | TurnFailed
@@ -67,7 +79,10 @@ type TurnEvent = TextPiece | ConceptSaved | TurnDone | TurnFailed
 async def add_creator_message(
     ctx: Context, conversation_id: UUID, text: str, *, creator_id: UUID
 ) -> None:
-    """Saves the message exactly as written, with what we know now if that has changed."""
+    """Saves the message exactly as written, with what we know now if that has changed.
+
+    The first message is what starts the conversation for the success metric (spec, section 9).
+    """
     if not text.strip():
         raise ValidationFailedError(
             "The message is empty", code="message_empty", details={"field": "text"}
@@ -80,12 +95,41 @@ async def add_creator_message(
         )
     repository = ConversationRepository(ctx.session)
     conversation = await repository.get(conversation_id, creator_id=creator_id)
-    history = [message.item for message in await repository.messages(conversation_id)]
+    history = usable_history(await repository.messages(conversation_id))
     note = await note_if_changed(ctx, conversation, history)
     new: list[HistoryItem] = [CreatorMessage(text)]
     if note is not None:
         new.append(note)
-    await repository.add_messages(conversation_id, new, ctx.clock.now())
+    now = ctx.clock.now()
+    await repository.add_messages(conversation_id, new, now)
+    await partners.record_creator_activity(ctx, creator_id)
+    if conversation.started_at is None:
+        conversation.started_at = now
+        await repository.save(conversation)
+        await ctx.publish(
+            DomainEvent(
+                type="ConversationStarted",
+                record_type="conversation",
+                record_id=conversation_id,
+                creator_id=creator_id,
+                actor_type=ActorType.CREATOR,
+                actor_id=str(creator_id),
+                occurred_at=now,
+                details={
+                    "brand_id": str(conversation.brand_id),
+                    "is_internal_test": conversation.is_internal_test,
+                },
+            )
+        )
+
+
+async def prepare_retry(ctx: Context, conversation_id: UUID, *, creator_id: UUID) -> None:
+    """Checks that there is a message to answer again (C7). Nothing is added."""
+    repository = ConversationRepository(ctx.session)
+    await repository.get(conversation_id, creator_id=creator_id)
+    if not is_unanswered(usable_history(await repository.messages(conversation_id))):
+        raise ConflictError("There is no unanswered message to retry", code="nothing_to_retry")
+    await partners.record_creator_activity(ctx, creator_id)
 
 
 @dataclass(slots=True)
@@ -101,12 +145,14 @@ class _TurnStoppedError(Exception):
     def __init__(self, result: RunResult, code: str, message: str) -> None:
         super().__init__(code)
         self.result = result
-        self.failure = TurnFailed(code, message)
+        self.failure = TurnFailed(code, message, can_retry=result is not RunResult.REFUSED)
 
 
 _STOPPED = {
     StopReason.REFUSED: (
-        RunResult.REFUSED, "ai_refused", "The assistant cannot answer this message",
+        RunResult.REFUSED,
+        "ai_refused",
+        "The assistant cannot answer this message. Please write it in another way",
     ),
     StopReason.TOO_LONG: (
         RunResult.TOO_LONG, "ai_reply_too_long", "The reply was too long. Please try again",
@@ -153,7 +199,7 @@ class Agent:
         async with self.open_context() as ctx:
             repository = ConversationRepository(ctx.session)
             conversation = await repository.get(conversation_id, creator_id=creator_id)
-            history = [message.item for message in await repository.messages(conversation_id)]
+            history = usable_history(await repository.messages(conversation_id))
         scope = ActionScope(
             creator_id=creator_id,
             brand_id=conversation.brand_id,
@@ -187,6 +233,8 @@ class Agent:
                 return
             else:
                 # Not stored: the model rejects a history with a cut-off or empty reply.
+                if result.stop_reason is StopReason.REFUSED:
+                    await self._save(conversation_id, [RefusalMark()])
                 if result.stop_reason in _STOPPED:
                     raise _TurnStoppedError(*_STOPPED[result.stop_reason])
                 raise LlmError("The AI assistant did not reply. Please try again")
@@ -208,12 +256,28 @@ class Agent:
                 conversation.id, [result.reply, results], ctx.clock.now()
             )
             brand = None
-            if any(not r.is_error for r in results.results):
+            done = [
+                call
+                for call, outcome in zip(result.action_calls, results.results, strict=True)
+                if not outcome.is_error
+            ]
+            await self._save_language(ctx, conversation, done)
+            if done:
                 brand = await brands.get_brand(ctx, scope.brand_id, creator_id=scope.creator_id)
         tally.actions += [call.name for call in result.action_calls]
         return results, brand
 
-    async def _save(self, conversation_id: UUID, items: Sequence[HistoryItem]) -> None:
+    async def _save_language(
+        self, ctx: Context, conversation: Conversation, done: Sequence[ActionCall]
+    ) -> None:
+        """The language of the latest concept save, so a change of language is noticed (C6)."""
+        # Already checked by the action, or it would not have been done.
+        reported = [Language(call.input["language"]) for call in done if "language" in call.input]
+        if reported and reported[-1] is not conversation.language:
+            conversation.language = reported[-1]
+            await ConversationRepository(ctx.session).save(conversation)
+
+    async def _save(self, conversation_id: UUID, items: Sequence[StoredItem]) -> None:
         async with self.open_context() as ctx:
             await ConversationRepository(ctx.session).add_messages(
                 conversation_id, items, ctx.clock.now()

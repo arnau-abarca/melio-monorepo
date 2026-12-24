@@ -9,11 +9,13 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from melio.kernel.errors import NotFoundError
+from melio.kernel.languages import Language
 from melio.modules.ai.domain.conversation import (
     AiRun,
     Conversation,
-    Language,
+    RefusalMark,
     RunResult,
+    StoredItem,
     StoredMessage,
 )
 from melio.modules.ai.infrastructure.tables import ConversationRecord, MessageRecord, RunRecord
@@ -22,7 +24,6 @@ from melio.modules.ai.ports import (
     ActionResults,
     AgentReply,
     CreatorMessage,
-    HistoryItem,
     SystemNote,
     TokenUsage,
 )
@@ -63,7 +64,7 @@ class ConversationRepository:
         return [_to_conversation(record) for record in await self._session.scalars(query)]
 
     async def add_messages(
-        self, conversation_id: UUID, items: Iterable[HistoryItem], now: datetime
+        self, conversation_id: UUID, items: Iterable[StoredItem], now: datetime
     ) -> None:
         last = await self._session.scalar(
             select(func.max(MessageRecord.position)).where(
@@ -151,12 +152,13 @@ def _to_conversation(record: ConversationRecord) -> Conversation:
     )
 
 
-def _to_stored(item: HistoryItem) -> tuple[str, Any]:
+def _to_stored(item: StoredItem) -> tuple[str, Any]:
     match item:
         case CreatorMessage(text):
             return "creator", {"text": text}
-        case AgentReply(content, text):
-            return "agent", {"text": text, "content": [dict(block) for block in content]}
+        case AgentReply(content, text, origin):
+            blocks = [dict(block) for block in content]
+            return "agent", {"text": text, "origin": origin, "content": blocks}
         case SystemNote(text):
             return "system", {"text": text}
         case ActionResults(results):
@@ -164,20 +166,26 @@ def _to_stored(item: HistoryItem) -> tuple[str, Any]:
                 {"call_id": r.call_id, "content": r.content, "is_error": r.is_error}
                 for r in results
             ]
+        case RefusalMark():
+            return "refusal", {}
         case _:
             assert_never(item)
 
 
-def _to_item(author: str, content: Any) -> HistoryItem:
+def _to_item(author: str, content: Any) -> StoredItem:
     match author:
         case "creator":
             return CreatorMessage(content["text"])
         case "agent":
-            return AgentReply(tuple(content["content"]), text=content["text"])
+            return AgentReply(
+                tuple(content["content"]), text=content["text"], origin=content.get("origin", "")
+            )
         case "system":
             return SystemNote(content["text"])
         case "actions":
             return ActionResults(tuple(ActionResult(**result) for result in content))
+        case "refusal":
+            return RefusalMark()
         case _:
             raise ValueError(f"Unknown message author: {author}")
 

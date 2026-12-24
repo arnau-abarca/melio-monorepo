@@ -6,13 +6,21 @@ there is a single server process (deviation D2) and leaves nothing blocked after
 """
 
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from uuid import UUID
 
 import structlog
 
+from melio.infra.context import Context
 from melio.kernel.errors import ConflictError
-from melio.modules.ai.agent import Agent, TurnDone, TurnEvent, TurnFailed, add_creator_message
+from melio.modules.ai.agent import (
+    Agent,
+    TurnDone,
+    TurnEvent,
+    TurnFailed,
+    add_creator_message,
+    prepare_retry,
+)
 from melio.modules.ai.infrastructure.repository import ConversationRepository
 
 logger = structlog.get_logger("melio.agent")
@@ -33,6 +41,26 @@ class TurnRunner:
         self, conversation_id: UUID, text: str, *, creator_id: UUID
     ) -> AsyncIterator[TurnEvent]:
         """Saves the message and starts the reply. What it returns can be left unread."""
+
+        async def prepare(ctx: Context) -> None:
+            await add_creator_message(ctx, conversation_id, text, creator_id=creator_id)
+
+        return await self._begin(conversation_id, creator_id, prepare)
+
+    async def retry(self, conversation_id: UUID, *, creator_id: UUID) -> AsyncIterator[TurnEvent]:
+        """Answers the last message again after a failure (C7)."""
+
+        async def prepare(ctx: Context) -> None:
+            await prepare_retry(ctx, conversation_id, creator_id=creator_id)
+
+        return await self._begin(conversation_id, creator_id, prepare)
+
+    async def _begin(
+        self,
+        conversation_id: UUID,
+        creator_id: UUID,
+        prepare: Callable[[Context], Awaitable[None]],
+    ) -> AsyncIterator[TurnEvent]:
         reserved = False
         try:
             async with self._agent.open_context() as ctx:
@@ -47,7 +75,7 @@ class TurnRunner:
                     )
                 self._busy.add(conversation_id)
                 reserved = True
-                await add_creator_message(ctx, conversation_id, text, creator_id=creator_id)
+                await prepare(ctx)
         except BaseException:
             if reserved:
                 self._busy.discard(conversation_id)

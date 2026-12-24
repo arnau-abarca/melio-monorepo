@@ -1,17 +1,19 @@
 """Conversations, their messages and the record of each AI run (task 2.9)."""
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
-from melio.modules.ai.ports import HistoryItem, TokenUsage
-
-
-class Language(StrEnum):
-    SPANISH = "es"
-    CATALAN = "ca"
-    ENGLISH = "en"
+from melio.kernel.languages import Language
+from melio.modules.ai.ports import (
+    ActionResults,
+    CreatorMessage,
+    HistoryItem,
+    SystemNote,
+    TokenUsage,
+)
 
 
 @dataclass(slots=True, kw_only=True)
@@ -21,17 +23,48 @@ class Conversation:
     brand_id: UUID  # each conversation has its own brand (FR-7)
     # Copied from the creator, so the success metric can leave out internal tests (C4).
     is_internal_test: bool
-    language: Language | None = None  # unknown until the agent first saves the concept (C6)
+    language: Language | None = None  # reported with each concept save (C6)
     # When the creator sent their first message, which is when the metric starts counting.
     started_at: datetime | None = None
     created_at: datetime
 
 
+@dataclass(frozen=True, slots=True)
+class RefusalMark:
+    """The provider's safety filters refused the creator's message before this mark."""
+
+
+type StoredItem = HistoryItem | RefusalMark
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class StoredMessage:
     position: int  # 1, 2, 3... within the conversation
-    item: HistoryItem
+    item: StoredItem
     created_at: datetime
+
+
+def usable_history(messages: Iterable[StoredMessage]) -> list[HistoryItem]:
+    """What the model may see. A refused message, and all that followed it, is left out.
+
+    Otherwise it would be refused again with every later message, and the conversation would
+    be stuck. People can still read it. No reply came after it, so nothing the model has
+    written depends on it.
+    """
+    usable: list[HistoryItem] = []
+    for message in messages:
+        if not isinstance(message.item, RefusalMark):
+            usable.append(message.item)
+            continue
+        refused = max(i for i, item in enumerate(usable) if isinstance(item, CreatorMessage))
+        del usable[refused:]
+    return usable
+
+
+def is_unanswered(history: Sequence[HistoryItem]) -> bool:
+    last = next((item for item in reversed(history) if not isinstance(item, SystemNote)), None)
+    # Action results come last when the turn failed after saving the concept.
+    return isinstance(last, CreatorMessage | ActionResults)
 
 
 class RunResult(StrEnum):

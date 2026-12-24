@@ -21,7 +21,12 @@ from melio.modules.ai.turns import TurnRunner
 from tests.integration.test_studio_conversations import CONVERSATIONS, new_creator
 from tests.integration.test_studio_messages import read_events
 
-CONCEPT = {"main_cuisine": "Greek", "secondary_cuisine": "Mexican", "city": "Vic"}
+CONCEPT = {
+    "language": "ca",
+    "main_cuisine": "Greek",
+    "secondary_cuisine": "Mexican",
+    "city": "Vic",
+}
 SAVE = PreparedReply(text="Un moment.", actions=(("save_restaurant_concept", CONCEPT),))
 
 
@@ -114,6 +119,8 @@ async def test_one_turn_at_a_time_in_each_conversation(
 
     second = await live.post(f"{url}/messages", headers=ana, json={"text": "Segon"})
     assert (second.status_code, second.json()["code"]) == (409, "reply_in_progress")
+    retry = await live.post(f"{url}/retry", headers=ana)
+    assert (retry.status_code, retry.json()["code"]) == (409, "reply_in_progress")
     # Another creator does not learn that it exists.
     other = await live.post(f"{url}/messages", headers=eva, json={"text": "Hola"})
     assert (other.status_code, other.json()["code"]) == (404, "conversation_not_found")

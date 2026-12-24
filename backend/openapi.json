@@ -420,7 +420,7 @@
           "Studio: conversations"
         ],
         "summary": "Send a message and receive the reply as it is written",
-        "description": "The answer is a stream of Server-Sent Events:\n\n| Event | Data | Meaning |\n|---|---|---|\n| `text` | `{\"text\": \"...\"}` | The next piece of the reply. Join them as they come. |\n| `concept_saved` | The brand | The restaurant concept was saved or updated. |\n| `done` | `{}` | The reply is complete. |\n| `error` | `code`, `message` and `details` | The reply failed. The message is kept. |\n\nThe last event is always `done` or `error`. If the connection is lost, the reply is still\nfinished and saved: reopen the conversation to read it.",
+        "description": "The answer is a stream of Server-Sent Events:\n\n| Event | Data | Meaning |\n|---|---|---|\n| `text` | `{\"text\": \"...\"}` | The next piece of the reply. Join them as they come. |\n| `concept_saved` | The brand | The restaurant concept was saved or updated. |\n| `done` | `{}` | The reply is complete. |\n| `error` | `code`, `message` and `details` | The reply failed. The message is kept. |\n\nIn an `error`, `details.can_retry` says whether asking again can help.\n\nThe last event is always `done` or `error`. If the connection is lost, the reply is still\nfinished and saved: reopen the conversation to read it.",
         "operationId": "send_message_v1_studio_conversations__conversation_id__messages_post",
         "security": [
           {
@@ -507,6 +507,100 @@
           },
           "409": {
             "description": "The previous reply has not finished",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/studio/conversations/{conversation_id}/retry": {
+      "post": {
+        "tags": [
+          "Studio: conversations"
+        ],
+        "summary": "Answer the last message again after a failure",
+        "description": "Has no body, and does not repeat the creator's message. The answer is the same stream\nof events as when sending a message.",
+        "operationId": "retry_v1_studio_conversations__conversation_id__retry_post",
+        "security": [
+          {
+            "DevCreator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/event-stream": {
+                "itemSchema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string"
+                    },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "retry": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The conversation does not exist",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nothing to retry, or still replying",
             "content": {
               "text/event-stream": {
                 "schema": {
@@ -885,6 +979,11 @@
             "type": "boolean",
             "title": "Is Replying",
             "description": "A reply is being written: ask again in a moment"
+          },
+          "can_retry": {
+            "type": "boolean",
+            "title": "Can Retry",
+            "description": "The last message has no reply because it failed"
           }
         },
         "type": "object",
@@ -895,7 +994,8 @@
           "created_at",
           "brand",
           "messages",
-          "is_replying"
+          "is_replying",
+          "can_retry"
         ],
         "title": "ConversationDetailOut"
       },

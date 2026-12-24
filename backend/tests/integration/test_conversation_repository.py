@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 
 from melio.infra.database import Database
 from melio.kernel.errors import NotFoundError
+from melio.kernel.languages import Language
 from melio.modules.ai import (
     ActionResult,
     ActionResults,
@@ -19,7 +20,7 @@ from melio.modules.ai import (
     SystemNote,
     TokenUsage,
 )
-from melio.modules.ai.domain.conversation import AiRun, Conversation, Language, RunResult
+from melio.modules.ai.domain.conversation import AiRun, Conversation, RunResult
 from melio.modules.ai.infrastructure.repository import ConversationRepository
 from melio.modules.ai.infrastructure.tables import ConversationRecord, MessageRecord, RunRecord
 
@@ -107,7 +108,7 @@ async def test_messages_keep_their_order_and_exact_content(database: Database) -
     )
     first: list[HistoryItem] = [CreatorMessage("a Greek place\n"), SystemNote("City: Vic")]
     second: list[HistoryItem] = [
-        AgentReply(blocks, text="  Què tal? 🌮\n"),
+        AgentReply(blocks, text="  Què tal? 🌮\n", origin="abc"),
         ActionResults((ActionResult("t1", "Saved"), ActionResult("t2", "Wrong", is_error=True))),
     ]
     async with database.transaction() as session:

@@ -7,10 +7,10 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 from melio.infra.schemas import RequestModel
+from melio.kernel.languages import Language
 from melio.modules import brands
 from melio.modules.ai.agent import MAX_MESSAGE_LENGTH
 from melio.modules.ai.application.conversations import ConversationWithBrand, VisibleMessage
-from melio.modules.ai.domain.conversation import Language
 
 
 class MessageIn(RequestModel):
@@ -55,3 +55,4 @@ class MessageOut(BaseModel):
 class ConversationDetailOut(ConversationOut):
     messages: list[MessageOut] = Field(description="Oldest first")
     is_replying: bool = Field(description="A reply is being written: ask again in a moment")
+    can_retry: bool = Field(description="The last message has no reply because it failed")
