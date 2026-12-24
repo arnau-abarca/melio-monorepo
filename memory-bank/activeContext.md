@@ -3,7 +3,7 @@
 Last updated: 2026-12-24
 
 ## Current focus
-Building the first MVP feature: the backend of the Studio AI Brand Builder (`specs/001-backend-ai-brand-builder/`). Phase 0 (AI provider trial) is complete and merged. Phase 1 (foundations and creator profiles, tasks 1.1 to 1.28) is complete: project base, shared `kernel`, database, migrations, API, login stand-in, events, module boundaries, GitHub checks and the `partners` module. The founder tried it on `/docs`. It reaches `main` through pull request #4. The next task is 2.1 (the fixed lists of cuisines, food formats and equipment).
+Building the first MVP feature: the backend of the Studio AI Brand Builder (`specs/001-backend-ai-brand-builder/`). Phase 0 (AI provider trial) is complete and merged. Phase 1 (foundations and creator profiles, tasks 1.1 to 1.28) is complete and merged: project base, shared `kernel`, database, migrations, API, login stand-in, events, module boundaries, GitHub checks and the `partners` module. The founder tried it on `/docs`. It was merged into `main` through pull request #4 on 2026-12-24. Phase 2 (conversation and restaurant concept) has not started; its branch is `001-phase-2-conversation`. The next task is 2.1 (the fixed lists of cuisines, food formats and equipment).
 
 ## Current state
 - The feature spec is at `specs/001-backend-ai-brand-builder/spec.md`; it is approved.
@@ -26,7 +26,7 @@ Building the first MVP feature: the backend of the Studio AI Brand Builder (`spe
 - HQ analyzes results by hand for now. Automatic analysis may become a separate internal spec later.
 
 ## Next steps
-- Once pull request #4 is merged, start phase 2 from task 2.1 on a new branch, one task at a time, ticking each in `tasks.md` as it is finished.
+- Start phase 2 from task 2.1 on branch `001-phase-2-conversation`, one task at a time, ticking each in `tasks.md` as it is finished.
 - Add the Google trial cost to ADR 0005 once Google shows it.
 - Create separate specs for the frontend and landing page (with waiting list) and for authentication; all are required before inviting creators.
 - Review the architecture proposal for consistency and resolve remaining open questions through feature-specific solution designs or ADRs.

@@ -254,7 +254,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [x] **1.28** Close phase 1: memory bank updated, pull request reviewed and merged.
   - Needs: 1.17, 1.23, 1.26, 1.27
   - Check: all phase 1 boxes are ticked and the CI run is green.
-  - Done 2026-12-24: code review of pull request #4 done, its seven findings fixed, and the GitHub checks are green. Ticked just before the merge, which the founder approves separately.
+  - Done 2026-12-24: code review of pull request #4 done, its seven findings fixed, and the GitHub checks are green. Merged into `main` the same day, with the founder's approval.
 
 ---
 
