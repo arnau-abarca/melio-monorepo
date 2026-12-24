@@ -77,7 +77,8 @@ class RecordMixin:
 def create_engine(url: str, *, foreign_keys: bool = True) -> AsyncEngine:
     """An engine for the given address. Only migrations switch foreign keys off."""
     parsed = make_url(url)
-    engine = create_async_engine(parsed)
+    # hide_parameters: a database error must not write personal data to the log
+    engine = create_async_engine(parsed, hide_parameters=True)
     if parsed.get_backend_name() == "sqlite":
         if parsed.database and parsed.database != ":memory:":
             Path(parsed.database).parent.mkdir(parents=True, exist_ok=True)
@@ -92,7 +93,10 @@ def create_engine(url: str, *, foreign_keys: bool = True) -> AsyncEngine:
 
         @event.listens_for(engine.sync_engine, "begin")
         def on_begin(connection: Any) -> None:
-            connection.exec_driver_sql("BEGIN")
+            # IMMEDIATE: transactions queue for their turn. With a plain BEGIN, two that read
+            # and then write at the same moment make one fail with "database is locked".
+            # So keep transactions short, and never wait for an AI provider inside one.
+            connection.exec_driver_sql("BEGIN IMMEDIATE")
 
     return engine
 
@@ -103,7 +107,7 @@ class _NoLazyLoadingSession(Session):
 
 @event.listens_for(_NoLazyLoadingSession, "do_orm_execute")
 def _refuse_lazy_loading(state: ORMExecuteState) -> None:
-    if state.lazy_loaded_from is not None:
+    if state.is_select and state.lazy_loaded_from is not None:
         raise InvalidRequestError(
             f"Lazy loading is off: load the relationships of "
             f"{state.lazy_loaded_from.class_.__name__} explicitly, for example with selectinload"

@@ -167,6 +167,16 @@
         ],
         "summary": "Accept the current privacy notice",
         "operationId": "accept_privacy_notice_v1_studio_profile_privacy_acceptance_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrivacyAcceptanceIn"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -200,6 +210,16 @@
           },
           "404": {
             "description": "The creator does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The version sent is not the current one",
             "content": {
               "application/json": {
                 "schema": {
@@ -674,6 +694,25 @@
           "other"
         ],
         "title": "Market"
+      },
+      "PrivacyAcceptanceIn": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Version",
+            "description": "The version of the notice the creator saw",
+            "examples": [
+              "v1"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "PrivacyAcceptanceIn"
       },
       "PrivacyNoticeOut": {
         "properties": {

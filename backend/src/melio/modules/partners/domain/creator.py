@@ -1,6 +1,7 @@
 """The creator profile (task 1.18, FR-1 to FR-3)."""
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
@@ -10,7 +11,11 @@ from uuid import UUID
 from melio.kernel.cities import City
 from melio.kernel.errors import ValidationFailedError
 
-_EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+# Letters of any language, so that "núria@exàmple.cat" is accepted.
+_EMAIL = re.compile(
+    r"[\w!#$%&'*+/=?^`{|}~-]+(\.[\w!#$%&'*+/=?^`{|}~-]+)*"  # name
+    r"@([^\W_]([^\W_]|-)*(?<!-)\.)+[^\W\d_]{2,}"  # domain
+)
 
 
 class SocialPlatform(StrEnum):
@@ -84,7 +89,8 @@ class ProfileChanges(TypedDict, total=False):
 
 
 def _clean_email(email: str) -> str:
-    email = email.strip().lower()  # so one person cannot be registered twice
+    # Invisible characters and capitals would let one person be registered twice.
+    email = "".join(c for c in email if unicodedata.category(c) != "Cf").strip().lower()
     if len(email) > 254 or not _EMAIL.fullmatch(email):
         raise _invalid("email", "A valid email is required")
     return email

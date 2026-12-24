@@ -9,7 +9,7 @@ from fastapi import APIRouter
 from melio.infra.context import RequestContext
 from melio.infra.dev_login import CurrentCreatorId
 from melio.infra.errors import ErrorResponse
-from melio.modules.partners.api.schemas import ProfileChangesIn, ProfileOut
+from melio.modules.partners.api.schemas import PrivacyAcceptanceIn, ProfileChangesIn, ProfileOut
 from melio.modules.partners.application import profile
 
 router = APIRouter(
@@ -37,7 +37,15 @@ async def correct_profile(
     return ProfileOut.from_domain(creator, current_notice=ctx.settings.privacy_notice_version)
 
 
-@router.post("/privacy-acceptance", summary="Accept the current privacy notice")
-async def accept_privacy_notice(ctx: RequestContext, creator_id: CurrentCreatorId) -> ProfileOut:
-    creator = await profile.accept_privacy_notice(ctx, creator_id)
+@router.post(
+    "/privacy-acceptance",
+    summary="Accept the current privacy notice",
+    responses={
+        409: {"model": ErrorResponse, "description": "The version sent is not the current one"}
+    },
+)
+async def accept_privacy_notice(
+    ctx: RequestContext, creator_id: CurrentCreatorId, body: PrivacyAcceptanceIn
+) -> ProfileOut:
+    creator = await profile.accept_privacy_notice(ctx, creator_id, version=body.version)
     return ProfileOut.from_domain(creator, current_notice=ctx.settings.privacy_notice_version)

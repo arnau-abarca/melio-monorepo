@@ -39,9 +39,17 @@ _ALIASES: dict[str, tuple[str, ...]] = {
     "L'Hospitalet de Llobregat": ("l'hospitalet", "hospitalet", "hospitalet de llobregat"),
 }
 
-# Dropped after a comma: "Barcelona, Spain". Other endings stay, because
+# Dropped after a comma or in brackets: "Barcelona, Spain". Other endings stay, because
 # "Barcelona, Venezuela" is a different city.
-_SPAIN = {"spain", "espana", "espanya", "es", "catalunya", "cataluna", "catalonia"}
+_COUNTRY = {"spain", "espana", "espanya"}
+_REGIONS = _COUNTRY | {"es", "catalunya", "cataluna", "catalonia", "comunidad de madrid"}
+_ENDING = re.compile(r"(?P<name>.+?)\s*(?:,\s*(?P<comma>[^,()]+)|\(\s*(?P<brackets>[^()]+)\))")
+
+# Signs of an email, a link or a phone number. The city reaches the AI, so contact details
+# must not pass as one. Real names keep working: "Donostia/San Sebastián", "St. Gallen".
+_CONTACT = re.compile(
+    r"@|://|\bwww\.|\w\.(?:com|net|org|es|cat|eu|io|me|tv|app)\b|(?:\d[\s.-]*){6}", re.IGNORECASE
+)
 
 # Lower case inside a name: "Palma de Mallorca", "Sant Joan d'Alacant".
 _SMALL_WORDS = {"de", "del", "d", "la", "las", "los", "les", "l", "i", "y"}
@@ -63,8 +71,15 @@ _STANDARD_BY_KEY = {
 def _tidy(text: str) -> str:
     text = unicodedata.normalize("NFC", text).replace("\u2019", "'")
     text = " ".join(text.split()).strip(" .,;")
-    name, comma, ending = text.rpartition(",")
-    return name.strip(" .,;") if comma and _key(ending.strip()) in _SPAIN else text
+    while match := _ENDING.fullmatch(text):
+        name = match["name"].strip(" .,;")
+        ending = _key((match["comma"] or match["brackets"]).strip())
+        if ending not in _REGIONS and ending != _key(name):  # "Barcelona, Barcelona"
+            break
+        text = name
+    # "Barcelona Spain", only for cities we know: "Port of Spain" is a real name.
+    name, _, ending = text.rpartition(" ")
+    return name if _key(ending) in _COUNTRY and _key(name) in _STANDARD_BY_KEY else text
 
 
 def _capitalize(name: str) -> str:
@@ -85,9 +100,10 @@ class City:
     @classmethod
     def from_text(cls, text: str) -> Self:
         name = _tidy(text)
-        # The city reaches the AI, so an email or social account must never pass as one.
-        # The value is not repeated in the error, for the same reason.
-        if "@" in name or not any(c.isalpha() for c in name):
+        # The value is not repeated in the error, because it may be a contact detail.
+        if _CONTACT.search(unicodedata.normalize("NFKC", text)) or not any(
+            c.isalpha() for c in name
+        ):
             raise ValidationFailedError(
                 "A city name is required", code="invalid_city", details={"field": "city"}
             )

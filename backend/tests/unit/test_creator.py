@@ -42,12 +42,35 @@ def test_email_and_name_are_tidied() -> None:
     assert make(name="  ").name is None
 
 
-@pytest.mark.parametrize("email", ["", "ana", "ana@", "ana@example", "a b@example.com"])
+@pytest.mark.parametrize(
+    "email",
+    [
+        "",
+        "ana",
+        "ana@",
+        "ana@example",
+        "a b@example.com",
+        "ana@example.com,",
+        "<ana@example.com>",
+        "mailto:ana@example.com",
+        "ana..b@example.com",
+        "ana@-example.com",
+    ],
+)
 def test_wrong_email_is_rejected_without_repeating_it(email: str) -> None:
     with pytest.raises(ValidationFailedError) as error:
         make(email=email)
     assert error.value.code == "invalid_email"
     assert error.value.details == {"field": "email"}
+
+
+def test_invisible_characters_are_removed_from_the_email() -> None:
+    assert make(email="\ufeffana@example.com\u200b").email == "ana@example.com"
+
+
+@pytest.mark.parametrize("email", ["ana.o'neil+melio@mail.example.co.uk", "núria@exàmple.cat"])
+def test_unusual_but_real_emails_are_accepted(email: str) -> None:
+    assert make(email=email).email == email
 
 
 def test_the_at_sign_is_removed_from_the_account() -> None:

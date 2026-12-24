@@ -224,6 +224,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 1.21
   - Check: a test shows that the version and date are saved and the event is recorded.
   - Done 2026-12-24: `accept_privacy_notice` in `application/profile.py`. Accepting the same version again keeps the original date and records no second event. A new version of the notice must be accepted again.
+  - Changed 2026-12-24 after the phase review, approved by the founder: the request says which version the creator saw (`{"version": "v1"}`). If it is no longer the current one, it is refused with `privacy_notice_outdated` and nothing is saved.
 - [x] **1.23** Public functions of `partners` for other modules:
   - "has accepted the current privacy notice"
   - "update last activity"

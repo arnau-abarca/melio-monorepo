@@ -9,7 +9,8 @@ from melio.kernel.errors import ValidationFailedError
 @pytest.mark.parametrize(
     "text",
     ["Barcelona", "barcelona ", "BARCELONA", "BCN", "bcn", "Barna", "Barcelona, Spain",
-     "Barcelona, España", "Barcelona."],
+     "Barcelona, España", "Barcelona.", "Barcelona, Catalunya, Spain", "Barcelona (Spain)",
+     "Barcelona Spain", "Barcelona, Barcelona, Spain", "BCN (Catalunya)"],
 )  # fmt: skip
 def test_ways_of_writing_barcelona(text: str) -> None:
     city = City.from_text(text)
@@ -40,6 +41,10 @@ def test_ways_of_writing_madrid(text: str) -> None:
         ("são paulo", "São Paulo"),
         ("東京", "東京"),
         ("Barcelona, Venezuela", "Barcelona, Venezuela"),
+        ("Port of Spain", "Port Of Spain"),
+        ("Donostia/San Sebastián", "Donostia/San Sebastián"),
+        ("St. Gallen", "St. Gallen"),
+        ("Sitges 08870", "Sitges 08870"),
     ],
 )
 def test_any_other_city_keeps_its_specific_name(text: str, standard: str) -> None:
@@ -49,7 +54,11 @@ def test_any_other_city_keeps_its_specific_name(text: str, standard: str) -> Non
     assert city.market is Market.OTHER
 
 
-@pytest.mark.parametrize("text", ["", "   ", "...", "08001", "ana@example.com", "@ana.eats"])
+@pytest.mark.parametrize(
+    "text",
+    ["", "   ", "...", "08001", "ana@example.com", "@ana.eats", "ana\uff20example.com",
+     "https://instagram.com/ana", "www.ana.cat", "tiktok.com/ana", "Barcelona 612 345 678"],
+)  # fmt: skip
 def test_text_without_a_name_is_rejected(text: str) -> None:
     with pytest.raises(ValidationFailedError) as error:
         City.from_text(text)

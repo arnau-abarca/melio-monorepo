@@ -24,6 +24,7 @@ SQLite needs no server, but it differs from PostgreSQL: it has no schemas, it al
 | No schemas | Table names start with their module name, such as `partners_creators`. The shared `events` table is the exception. |
 | No time zones | One column type stores every date in UTC and refuses dates without a time zone |
 | Links between tables are not checked by default | Checking is switched on for every connection |
+| One writer at a time | Each transaction takes its turn from the start (`BEGIN IMMEDIATE`), so simultaneous changes wait instead of failing. Transactions stay short and never wait for an AI provider. |
 | Tables are rebuilt when changed | Migrations use Alembic's batch mode, run with link checking off, and check all links before saving |
 | Different features | No SQL that only one of them supports. IDs, JSON and fixed lists use SQLAlchemy's portable types. |
 

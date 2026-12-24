@@ -93,6 +93,12 @@ class ProfileChangesIn(RequestModel):
         return changes
 
 
+class PrivacyAcceptanceIn(RequestModel):
+    version: str = Field(
+        max_length=50, examples=["v1"], description="The version of the notice the creator saw"
+    )
+
+
 class SocialAccountOut(BaseModel):
     platform: SocialPlatform
     handle: str

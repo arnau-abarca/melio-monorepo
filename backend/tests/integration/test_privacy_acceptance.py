@@ -13,6 +13,7 @@ from melio.kernel.clock import FixedClock
 from melio.kernel.events import ActorType
 
 ACCEPT = "/v1/studio/profile/privacy-acceptance"
+V1 = {"version": "v1"}
 
 
 async def acceptances(database: Database) -> list[EventRecord]:
@@ -31,7 +32,7 @@ async def test_accept_the_privacy_notice(
     ana = {"X-Dev-Creator-Id": created.json()["id"]}
 
     clock.advance(timedelta(hours=1))
-    response = await client.post(ACCEPT, headers=ana)
+    response = await client.post(ACCEPT, headers=ana, json=V1)
     assert response.status_code == 200
     expected = {
         "current_version": "v1",
@@ -51,7 +52,7 @@ async def test_accept_the_privacy_notice(
 
     # Accepting again keeps the first date and adds no event.
     clock.advance(timedelta(hours=1))
-    again = await client.post(ACCEPT, headers=ana)
+    again = await client.post(ACCEPT, headers=ana, json=V1)
     assert again.json()["privacy_notice"] == expected
     assert len(await acceptances(database)) == 1
 
@@ -59,10 +60,25 @@ async def test_accept_the_privacy_notice(
     app.state.settings = app.state.settings.model_copy(update={"privacy_notice_version": "v2"})
     profile = (await client.get("/v1/studio/profile", headers=ana)).json()
     assert profile["privacy_notice"]["accepted"] is False
-    assert (await client.post(ACCEPT, headers=ana)).json()["privacy_notice"]["accepted"] is True
+    # The page still showed v1, so nothing is accepted.
+    outdated = await client.post(ACCEPT, headers=ana, json=V1)
+    assert outdated.status_code == 409
+    assert outdated.json()["code"] == "privacy_notice_outdated"
+    assert outdated.json()["details"] == {"current_version": "v2"}
+    profile = (await client.get("/v1/studio/profile", headers=ana)).json()
+    assert profile["privacy_notice"]["accepted_version"] == "v1"
+    assert len(await acceptances(database)) == 1
+
+    accepted = await client.post(ACCEPT, headers=ana, json={"version": "v2"})
+    assert accepted.json()["privacy_notice"]["accepted"] is True
     assert [e.details["version"] for e in await acceptances(database)] == ["v1", "v2"]
 
 
 async def test_unknown_creator_cannot_accept(client: httpx.AsyncClient) -> None:
-    response = await client.post(ACCEPT, headers={"X-Dev-Creator-Id": str(uuid7())})
+    response = await client.post(ACCEPT, headers={"X-Dev-Creator-Id": str(uuid7())}, json=V1)
     assert response.status_code == 404
+
+
+async def test_the_version_is_required(client: httpx.AsyncClient) -> None:
+    response = await client.post(ACCEPT, headers={"X-Dev-Creator-Id": str(uuid7())})
+    assert response.status_code == 422

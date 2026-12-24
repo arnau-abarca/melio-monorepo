@@ -1,12 +1,13 @@
 """Database conventions (tasks 1.10 and 1.11)."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from uuid import UUID
 
 import pytest
-from sqlalchemy import ForeignKey, MetaData, func, select
+from sqlalchemy import ForeignKey, MetaData, delete, func, insert, select, text, update
 from sqlalchemy.exc import IntegrityError, InvalidRequestError, StatementError
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, selectinload
 
@@ -102,3 +103,38 @@ async def test_lazy_loading_is_refused(db: Database) -> None:
     async with db.transaction() as session:
         query = select(Parent).options(selectinload(Parent.children))
         assert len((await session.scalars(query)).one().children) == 1
+
+
+async def test_changes_at_the_same_moment_wait_for_each_other(db: Database) -> None:
+    async with db.transaction() as session:
+        parents = [Parent(name="old") for _ in range(8)]
+        session.add_all(parents)
+
+    async def rename(parent_id: UUID) -> None:
+        async with db.transaction() as session:
+            parent = await session.get(Parent, parent_id)  # read first, then write
+            assert parent is not None
+            await asyncio.sleep(0.01)
+            parent.name = "new"
+
+    await asyncio.gather(*(rename(parent.id) for parent in parents))
+    async with db.transaction() as session:
+        assert set(await session.scalars(select(Parent.name))) == {"new"}
+
+
+async def test_bulk_changes_work(db: Database) -> None:
+    async with db.transaction() as session:
+        await session.execute(insert(Parent).values(name="one"))
+        await session.execute(update(Parent).values(name="two"))
+        assert await session.scalar(select(Parent.name)) == "two"
+        await session.execute(delete(Parent))
+        assert (await session.execute(text("SELECT count(*) FROM sample_parents"))).scalar() == 0
+
+
+async def test_database_errors_do_not_show_personal_data(db: Database) -> None:
+    with pytest.raises(IntegrityError) as error:
+        async with db.transaction() as session:
+            same = UUID(int=1)
+            await session.execute(insert(Parent).values(id=same, name="ana@example.com"))
+            await session.execute(insert(Parent).values(id=same, name="ana@example.com"))
+    assert "ana@example.com" not in str(error.value)

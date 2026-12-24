@@ -92,7 +92,7 @@ async def test_the_ai_view_before_and_after_not_sure(ctx: Context, ana: Creator)
 
 async def test_has_accepted_current_privacy_notice(ctx: Context, ana: Creator) -> None:
     assert not await partners.has_accepted_current_privacy_notice(ctx, ana.id)
-    await accept_privacy_notice(ctx, ana.id)
+    await accept_privacy_notice(ctx, ana.id, version="v1")
     assert await partners.has_accepted_current_privacy_notice(ctx, ana.id)
     newer = ctx.settings.model_copy(update={"privacy_notice_version": "v2"})
     later = replace(ctx, settings=newer)
