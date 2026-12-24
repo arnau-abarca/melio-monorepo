@@ -1,7 +1,7 @@
 # 001: AI Brand Builder (Backend): Tasks
 
 **Status:** Approved
-**Last updated:** 2026-12-23
+**Last updated:** 2026-12-24
 **Based on:** [plan.md](plan.md) (phases and order), [solution-design.md](solution-design.md) (how we build it) and [spec.md](spec.md) (what we build)
 **Inherits:** [Melio System Architecture: Proposal](<../../docs/system architecture/melio-architecture-proposal.md>) (v0.2)
 
@@ -145,18 +145,24 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 
 ### Shared basics (`kernel`)
 
-- [ ] **1.6** Add the `Money` value object: whole-number minor units plus a currency, never decimals. Amounts in different currencies cannot be added. JSON shape: `{"amount_minor": 1250, "currency": "EUR"}`.
+- [x] **1.6** Add the `Money` value object: whole-number minor units plus a currency, never decimals. Amounts in different currencies cannot be added. JSON shape: `{"amount_minor": 1250, "currency": "EUR"}`.
   - Needs: 1.3
   - Check: unit tests cover creation, addition, mismatched currencies and JSON.
-- [ ] **1.7** Add IDs and time: UUIDv7 IDs, an `IdGenerator` port, and a `Clock` port with a system clock and a fixed clock for tests. All times are in UTC.
+  - Done 2026-12-24: `src/melio/kernel/money.py`. Decimals, text and malformed currency codes are rejected. Negative amounts are allowed; rules such as "a price is above zero" belong to the modules.
+- [x] **1.7** Add IDs and time: UUIDv7 IDs, an `IdGenerator` port, and a `Clock` port with a system clock and a fixed clock for tests. All times are in UTC.
   - Needs: 1.3
   - Check: unit tests show that IDs sort by creation time and that the fixed clock controls "now".
-- [ ] **1.8** Add city names and markets (C3): keep the city as written plus a standard name, so "BCN", "Barna" and "barcelona " all become "Barcelona". Work out the market from the standard name: `barcelona`, `madrid` or `other`.
+  - Done 2026-12-24: `src/melio/kernel/ids.py` and `clock.py`, using Python 3.14's built-in UUIDv7. The fixed clock can be moved forward in tests and rejects times without a time zone.
+- [x] **1.8** Add city names and markets (C3): keep the city as written plus a standard name, so "BCN", "Barna" and "barcelona " all become "Barcelona". Work out the market from the standard name: `barcelona`, `madrid` or `other`.
   - Needs: 1.3
   - Check: unit tests cover the common ways of writing Barcelona and Madrid. "Valencia" stays Valencia, with market `other`.
-- [ ] **1.9** Add the error types: a base domain error with a `code`, plus not found, forbidden, conflict and validation failed (with `details`).
+  - Done 2026-12-24: `src/melio/kernel/cities.py`.
+    - The founder confirmed that the specific city is always captured, whatever it is. The market is only an extra label, so Badalona is stored as "Badalona" with market `other`.
+    - Capitals and spacing never matter. Abbreviations, other-language names and missing accents are only matched for the cities in a short list in the code, which can grow.
+- [x] **1.9** Add the error types: a base domain error with a `code`, plus not found, forbidden, conflict and validation failed (with `details`).
   - Needs: 1.3
   - Check: unit tests show each error carries its code and details.
+  - Done 2026-12-24: `src/melio/kernel/errors.py`. Each error has a default code, which can be replaced by a more specific one (for example `currency_mismatch`). Task 1.12 maps them to HTTP responses.
 
 ### Application, database and events
 
