@@ -20,10 +20,11 @@ Last updated: 2026-12-24
 - Phase 1, tasks 1.18 to 1.23: the `partners` module. HQ creates and lists creators; creators see and correct their profile, answer the audience questions and accept the privacy notice; other modules get a view for the AI without contact details (FR-1 to FR-4). All tests pass.
 - Phase 1, tasks 1.24 to 1.26: `uv run melio-sample-creator`, `backend/README.md`, and ADRs 0003 (SQLite locally) and 0004 (worker inside the application).
 - Phase 1, task 1.27: the founder created a creator and corrected their city on `/docs`.
+- Phase 1, task 1.28: code review of pull request #4, with its seven findings fixed (simultaneous changes, bulk changes, personal data in logs, contact details typed as a city, Barcelona spellings, email checks and the privacy notice version). 177 tests pass.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: phase 1 task 1.28, then phases 2 to 7.
+- Implement the AI Brand Builder backend: phases 2 to 7.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.

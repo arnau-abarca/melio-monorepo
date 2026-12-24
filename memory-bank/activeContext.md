@@ -3,7 +3,7 @@
 Last updated: 2026-12-24
 
 ## Current focus
-Building the first MVP feature: the backend of the Studio AI Brand Builder (`specs/001-backend-ai-brand-builder/`). Phase 0 (AI provider trial) is complete and merged. Phase 1 (foundations and creator profiles) is in progress on branch `001-phase-1-foundations`: tasks 1.1 to 1.27 are done (project base, shared `kernel`, database, migrations, API application, login stand-in, events, module boundaries, API contract, GitHub checks, creator profiles, sample creator command, backend README, and ADRs 0003 and 0004). Draft pull request #4 stays open and is merged in task 1.28. The founder tried it on `/docs` and confirmed that it works. The next task is 1.28 (close the phase).
+Building the first MVP feature: the backend of the Studio AI Brand Builder (`specs/001-backend-ai-brand-builder/`). Phase 0 (AI provider trial) is complete and merged. Phase 1 (foundations and creator profiles, tasks 1.1 to 1.28) is complete: project base, shared `kernel`, database, migrations, API, login stand-in, events, module boundaries, GitHub checks and the `partners` module. The founder tried it on `/docs`. It reaches `main` through pull request #4. The next task is 2.1 (the fixed lists of cuisines, food formats and equipment).
 
 ## Current state
 - The feature spec is at `specs/001-backend-ai-brand-builder/spec.md`; it is approved.
@@ -20,12 +20,13 @@ Building the first MVP feature: the backend of the Studio AI Brand Builder (`spe
 - The restaurant concept (cuisine and food format) is captured first and saved even if the creator never finishes, because HQ uses it to decide which restaurants to contact.
 - Creators give their desired earnings per dish sold. The agent records the equipment each concept needs without asking them.
 - Creators own the brand, logo and recipes. Ownership, Melio's permission to use them, data retention and the privacy notice still need legal review.
+- Accepting the privacy notice requires the version the creator saw. An outdated version is refused.
 - Only the creator can accept a concept or confirm a brand; the agent cannot.
 - Success metric: percentage of started conversations that end in a confirmed brand within 14 days.
 - HQ analyzes results by hand for now. Automatic analysis may become a separate internal spec later.
 
 ## Next steps
-- Close phase 1 with task 1.28: review and merge pull request #4. Then start phase 2 with task 2.1.
+- Once pull request #4 is merged, start phase 2 from task 2.1 on a new branch, one task at a time, ticking each in `tasks.md` as it is finished.
 - Add the Google trial cost to ADR 0005 once Google shows it.
 - Create separate specs for the frontend and landing page (with waiting list) and for authentication; all are required before inviting creators.
 - Review the architecture proposal for consistency and resolve remaining open questions through feature-specific solution designs or ADRs.
