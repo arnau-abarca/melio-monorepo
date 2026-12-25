@@ -1,0 +1,26 @@
+"""Reading every creator's conversations (task 2.21). For HQ only."""
+
+from collections.abc import Iterable
+from uuid import UUID
+
+from melio.infra.context import Context
+from melio.modules.ai.application.conversations import VisibleMessage, visible_messages
+from melio.modules.ai.domain.conversation import Conversation
+from melio.modules.ai.infrastructure.repository import ConversationRepository
+
+
+async def get_conversations_of_brands(
+    ctx: Context, brand_ids: Iterable[UUID]
+) -> dict[UUID, Conversation]:
+    """By brand. Every brand has one, because they are created together (FR-7)."""
+    return await ConversationRepository(ctx.session).of_brands(brand_ids)
+
+
+async def get_visible_messages(ctx: Context, conversation_id: UUID) -> list[VisibleMessage]:
+    """What the creator reads, oldest first."""
+    return visible_messages(await ConversationRepository(ctx.session).messages(conversation_id))
+
+
+async def get_ai_cost_micro_usd(ctx: Context, conversation_id: UUID) -> int:
+    """What all the runs of a conversation cost, failed ones included, in millionths of a dollar."""
+    return await ConversationRepository(ctx.session).total_cost_micro_usd(conversation_id)

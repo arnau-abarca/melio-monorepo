@@ -9,14 +9,23 @@ from alembic import command
 from alembic.config import Config
 from fastapi import APIRouter, Depends, FastAPI
 
+from melio.infra.context import context_opener
 from melio.infra.database import Database
 from melio.infra.dev_login import current_creator_id, current_hq_user, refuse_outside_local
 from melio.infra.errors import ErrorResponse, install_error_handlers
 from melio.infra.events import EventBus
 from melio.infra.logging import RequestLoggingMiddleware, configure_logging
 from melio.infra.settings import BACKEND_DIR, Settings, get_settings
+from melio.integrations.llm.claude import AnthropicLlmProvider
+from melio.integrations.llm.fake import FakeLlmProvider, PreparedReply
 from melio.kernel.clock import SystemClock
 from melio.kernel.ids import Uuid7IdGenerator
+from melio.modules import brands
+from melio.modules.ai.agent import Agent
+from melio.modules.ai.api import studio as ai_studio
+from melio.modules.ai.domain.pricing import price_of
+from melio.modules.ai.turns import TurnRunner
+from melio.modules.analytics.api import hq as analytics_hq
 from melio.modules.partners.api import hq as partners_hq
 from melio.modules.partners.api import studio as partners_studio
 
@@ -41,6 +50,22 @@ def hq_section() -> APIRouter:
     return APIRouter(prefix="/v1/hq", dependencies=[Depends(current_hq_user)], responses=_ERRORS)
 
 
+def create_llm(settings: Settings) -> AnthropicLlmProvider | FakeLlmProvider:
+    if settings.llm_provider == "anthropic":
+        price_of(settings.llm_model)  # fail now rather than after paying for a reply
+        assert settings.anthropic_api_key is not None  # noqa: S101 - checked by Settings
+        return AnthropicLlmProvider(
+            api_key=settings.anthropic_api_key.get_secret_value(), model=settings.llm_model
+        )
+    return FakeLlmProvider(
+        default=PreparedReply(
+            text="This is a free test reply. The real assistant is off, so nothing is saved "
+            "about your idea. The README explains how to turn it on."
+        ),
+        pause=0.1 if settings.environment == "local" else 0,
+    )
+
+
 async def health() -> dict[str, str]:
     return {"status": "ok"}
 
@@ -50,18 +75,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     refuse_outside_local(settings)
     configure_logging(settings.environment)
     database = Database(settings.resolved_database_url)
+    llm = create_llm(settings)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
+        await app.state.turns.close()
+        await llm.close()
         await database.dispose()
 
     app = FastAPI(title="Melio API", version="0.1.0", lifespan=lifespan)
     app.state.settings = settings
     app.state.database = database
     app.state.events = EventBus()
+    brands.register_subscribers(app.state.events)
     app.state.ids = Uuid7IdGenerator()
     app.state.clock = SystemClock()
+    app.state.llm = llm
+    app.state.turns = TurnRunner(Agent(open_context=context_opener(app.state), provider=llm))
 
     install_error_handlers(app)
     app.add_middleware(RequestLoggingMiddleware)
@@ -70,7 +101,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Modules add their requests to these two sections.
     studio, hq = studio_section(), hq_section()
     studio.include_router(partners_studio.router)
+    studio.include_router(ai_studio.router)
     hq.include_router(partners_hq.router)
+    hq.include_router(analytics_hq.router)
     app.include_router(studio)
     app.include_router(hq)
     return app

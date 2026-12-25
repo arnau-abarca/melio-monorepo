@@ -1,0 +1,11 @@
+about = "An English idea outside the main cities"
+language = "en"
+messages = [
+    "I'd love to launch Hawaiian poke bowls in Valencia, for people who train a lot and are always in a hurry.",
+]
+
+[expected]
+main_cuisine = "Hawaiian"
+secondary_cuisine = "none"
+food_format = "bowls"
+city = "Valencia"

@@ -1,5 +1,6 @@
 """Saves and loads creators (task 1.19)."""
 
+from collections.abc import Iterable
 from uuid import UUID
 
 from sqlalchemy import select
@@ -35,6 +36,10 @@ class CreatorRepository:
 
     async def get(self, creator_id: UUID) -> Creator:
         return _to_creator(await self._record(creator_id))
+
+    async def get_many(self, creator_ids: Iterable[UUID]) -> dict[UUID, Creator]:
+        query = select(CreatorRecord).where(CreatorRecord.id.in_(set(creator_ids)))
+        return {record.id: _to_creator(record) for record in await self._session.scalars(query)}
 
     async def list_newest_first(self, *, limit: int, before: UUID | None = None) -> list[Creator]:
         """IDs sort by creation time, so `before` continues after the last one seen."""

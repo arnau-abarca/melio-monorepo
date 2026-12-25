@@ -4,10 +4,11 @@ from datetime import datetime
 from typing import Annotated, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, Field, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
-from melio.kernel.cities import City, Market
+from melio.infra.schemas import CityOut, RequestModel
+from melio.kernel.cities import City
 from melio.modules.partners.domain.creator import (
     AudienceAnswer,
     Creator,
@@ -18,10 +19,6 @@ from melio.modules.partners.domain.creator import (
 )
 
 CityText = Annotated[str, Field(max_length=100, examples=["Barcelona"])]
-
-
-class RequestModel(BaseModel):
-    model_config = ConfigDict(extra="forbid")
 
 
 class SocialAccountIn(RequestModel):
@@ -104,16 +101,6 @@ class SocialAccountOut(BaseModel):
     handle: str
 
 
-class CityOut(BaseModel):
-    as_written: str
-    standard: str
-    market: Market
-
-    @classmethod
-    def from_domain(cls, city: City) -> Self:
-        return cls(as_written=city.as_written, standard=city.standard, market=city.market)
-
-
 class AudienceOut(BaseModel):
     not_sure: bool
     city: CityOut | None
@@ -122,6 +109,27 @@ class AudienceOut(BaseModel):
     def from_domain(cls, answer: AudienceAnswer) -> Self:
         city = CityOut.from_domain(answer.city) if answer.city else None
         return cls(not_sure=answer.not_sure, city=city)
+
+
+class CreatorSummaryOut(BaseModel):
+    """Who a brand belongs to, for HQ lists."""
+
+    id: UUID
+    email: str
+    social_account: SocialAccountOut
+    name: str | None
+    is_internal_tester: bool
+
+    @classmethod
+    def from_domain(cls, creator: Creator) -> Self:
+        account = creator.social_account
+        return cls(
+            id=creator.id,
+            email=creator.email,
+            social_account=SocialAccountOut(platform=account.platform, handle=account.handle),
+            name=creator.name,
+            is_internal_tester=creator.is_internal_tester,
+        )
 
 
 class HqCreatorOut(BaseModel):

@@ -1,6 +1,6 @@
 # Project Progress
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
 ## Completed
 - Reviewed the company brief and the Melio Studio, Melio Kitchen and Melio HQ product briefs.
@@ -20,11 +20,20 @@ Last updated: 2026-12-24
 - Phase 1, tasks 1.18 to 1.23: the `partners` module. HQ creates and lists creators; creators see and correct their profile, answer the audience questions and accept the privacy notice; other modules get a view for the AI without contact details (FR-1 to FR-4). All tests pass.
 - Phase 1, tasks 1.24 to 1.26: `uv run melio-sample-creator`, `backend/README.md`, and ADRs 0003 (SQLite locally) and 0004 (worker inside the application).
 - Phase 1, task 1.27: the founder created a creator and corrected their city on `/docs`.
+- Phase 1 closed: pull request #4 merged into `main` on 2026-12-24.
 - Phase 1, task 1.28: code review of pull request #4, with its seven findings fixed (simultaneous changes, bulk changes, personal data in logs, contact details typed as a city, Barcelona spellings, email checks and the privacy notice version). 177 tests pass.
+- Phase 2, tasks 2.1 to 2.4: the restaurant concept in the `brands` module (fixed lists, brand record, table, creating an empty brand and saving the concept). Draft brands follow a corrected profile city. 225 tests pass.
+- Phase 2, tasks 2.5 to 2.8: the `LlmProvider` port, the free test version, the Claude adapter (tested without network, plus one paid test of three calls for $0.0125) and the cost of each run. 254 tests pass.
+- Phase 2, tasks 2.9 to 2.12: tables for conversations, messages and AI runs; agent instructions `brand_builder_v1`; the action registry with `save_restaurant_concept`; and the context builder, with a test that contact details never reach the provider. 294 tests pass.
+- Phase 2, tasks 2.13 to 2.16: creators start, list and reopen conversations, send messages and receive the reply live (Server-Sent Events). Turns run in the background, one at a time per conversation. 335 tests pass.
+- Phase 2, tasks 2.17 to 2.20: `ConversationStarted` on the first message, last activity, history that only grows and can be resumed, conversation language, and retry after a failure. A refused message no longer blocks a conversation. 350 tests pass.
+- Phase 2, tasks 2.21 to 2.24: HQ lists all brands and opens one with its conversation and AI cost (`analytics`), quality checks in `backend/evals/` with five samples, and tests of scenarios 2 and 3. 376 tests pass. The five samples also passed with the real Claude ($0.0669).
+- Phase 2, task 2.25: the founder tried scenarios 2 and 3 with the real Claude and both work. Fine-tuning the tone is left for phase 3.
+- Phase 2, code review of pull request #5, with its six findings fixed (a false error after a complete reply, a conversation that could stay blocked after a refusal, retrying a refused message, a false error when only the run record fails, cities over 100 characters, and the quality checks with an empty key). 382 tests pass.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: phases 2 to 7.
+- Implement the AI Brand Builder backend: close phase 2 (task 2.26), then phases 3 to 7.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.

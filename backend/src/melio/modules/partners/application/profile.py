@@ -16,8 +16,22 @@ async def get_profile(ctx: Context, creator_id: UUID) -> Creator:
 async def correct_profile(ctx: Context, creator_id: UUID, changes: ProfileChanges) -> Creator:
     repository = CreatorRepository(ctx.session)
     creator = await repository.get(creator_id)
-    creator.correct(changes, ctx.clock.now())
+    now = ctx.clock.now()
+    creator.correct(changes, now)
     await repository.save(creator)
+    if changes:
+        await ctx.publish(
+            DomainEvent(
+                type="CreatorProfileCorrected",
+                record_type="creator",
+                record_id=creator_id,
+                creator_id=creator_id,
+                actor_type=ActorType.CREATOR,
+                actor_id=str(creator_id),
+                occurred_at=now,
+                details={"fields": sorted(changes)},  # which ones, never their values
+            )
+        )
     return creator
 
 

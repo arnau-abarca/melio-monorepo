@@ -1,0 +1,137 @@
+"""The socket for a conversation model (task 2.5). Nothing here belongs to a vendor.
+
+A conversation is only ever added to. Earlier messages must be sent again exactly as they
+were: the model can reject an altered history, and an unchanged one costs much less.
+"""
+
+from collections.abc import AsyncIterator, Mapping
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Any, Protocol, Self
+
+from melio.kernel.errors import DomainError
+
+
+@dataclass(frozen=True, slots=True)
+class CreatorMessage:
+    text: str
+
+
+@dataclass(frozen=True, slots=True)
+class SystemNote:
+    """Information from our own code, such as the current state of the brand.
+
+    It goes right after a creator message or action results, and it stays in the history.
+    """
+
+    text: str
+
+
+@dataclass(frozen=True, slots=True)
+class AgentReply:
+    """A reply, exactly as the provider returned it. Only the provider reads `content` and
+    `origin`."""
+
+    content: tuple[Mapping[str, Any], ...]
+    text: str = ""  # what the creator reads
+    origin: str = ""  # identifies the model, instructions and actions that produced it
+
+
+@dataclass(frozen=True, slots=True)
+class ActionResult:
+    call_id: str
+    content: str
+    is_error: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class ActionResults:
+    """The results of all the actions in the previous reply, together."""
+
+    results: tuple[ActionResult, ...]
+
+
+type HistoryItem = CreatorMessage | SystemNote | AgentReply | ActionResults
+
+
+@dataclass(frozen=True, slots=True)
+class ActionDefinition:
+    """An action the agent may ask for. `input_schema` is a JSON Schema."""
+
+    name: str
+    description: str
+    input_schema: Mapping[str, Any]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TurnRequest:
+    instructions: str
+    history: tuple[HistoryItem, ...]
+    actions: tuple[ActionDefinition, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class TextPiece:
+    text: str
+
+
+@dataclass(frozen=True, slots=True)
+class ActionCall:
+    """What the agent asks for. The input is not checked yet, so never trust it."""
+
+    id: str
+    name: str
+    input: Mapping[str, Any]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TokenUsage:
+    """Four separate counts, because each has its own price."""
+
+    input_tokens: int = 0  # new, neither saved for reuse nor reused
+    cache_write_tokens: int = 0  # new, and saved for reuse
+    cache_read_tokens: int = 0  # reused history
+    output_tokens: int = 0
+
+    def __add__(self, other: Self) -> Self:
+        return type(self)(
+            input_tokens=self.input_tokens + other.input_tokens,
+            cache_write_tokens=self.cache_write_tokens + other.cache_write_tokens,
+            cache_read_tokens=self.cache_read_tokens + other.cache_read_tokens,
+            output_tokens=self.output_tokens + other.output_tokens,
+        )
+
+
+class StopReason(StrEnum):
+    DONE = "done"
+    ACTIONS = "actions"  # waiting for the results of its actions
+    TOO_LONG = "too_long"  # cut off at the length limit
+    REFUSED = "refused"
+    OTHER = "other"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TurnResult:
+    """Always the last thing in the stream."""
+
+    reply: AgentReply
+    # Only filled in when the reason is ACTIONS: a reply that was cut off runs nothing.
+    action_calls: tuple[ActionCall, ...]
+    usage: TokenUsage
+    stop_reason: StopReason
+    model: str
+
+
+class LlmError(DomainError):
+    """The provider failed. The message is safe to show and has no provider details."""
+
+    default_code = "ai_unavailable"
+
+
+class LlmProvider(Protocol):
+    @property
+    def model(self) -> str: ...
+
+    def stream_turn(self, request: TurnRequest) -> AsyncIterator[TextPiece | TurnResult]:
+        """Pieces of text as they are written, then one `TurnResult`. Raises `LlmError`."""
+        ...

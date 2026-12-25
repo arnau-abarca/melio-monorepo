@@ -2,7 +2,7 @@
 
 The API behind Melio Studio and Melio HQ. It is for **local testing only**: there is no real login yet, so it only accepts connections from the same computer and must not hold real creators' data.
 
-It runs with free test versions of the AI providers, so you need no API keys and nothing here costs money.
+By default it runs with free test versions of the AI providers, so you need no API keys and nothing costs money.
 
 ## Install
 
@@ -43,6 +43,41 @@ uv run melio-sample-creator
 ```
 
 The boxes are emptied when you reload the page. A `401` error means the header is missing or is not a valid ID.
+
+## Try a conversation
+
+On `/docs`, as a creator (**DevCreator**):
+
+1. `POST /v1/studio/profile/privacy-acceptance` with `{"version": "v1"}`.
+2. `POST /v1/studio/conversations`, and copy the `id` at the top of the answer.
+3. `POST /v1/studio/conversations/{conversation_id}/messages` with that ID and your idea.
+
+`/docs` may show the reply only once it is complete. To watch it arrive, use a terminal:
+
+```bash
+curl -N http://127.0.0.1:8000/v1/studio/conversations/CONVERSATION_ID/messages \
+  -H "X-Dev-Creator-Id: CREATOR_ID" -H "Content-Type: application/json" \
+  -d '{"text": "Un restaurante griego-mexicano con humor"}'
+```
+
+By default the answer is a fixed test reply, which is free and saves no concept. To talk to Claude, put `MELIO_LLM_PROVIDER=anthropic` and your `ANTHROPIC_API_KEY` in `.env` and start again. **Every message then costs money**, usually one or two cents.
+
+## See it as HQ
+
+On `/docs`, as HQ (**DevHQ**):
+
+- `GET /v1/hq/brands` lists every brand, including unfinished ones.
+- `GET /v1/hq/brands/{brand_id}` opens one with its conversation and what the AI has cost.
+
+## Check the quality of the agent
+
+`evals/samples/` has sample ideas, one per file, with what the agent should understand. To try the command for free, with prepared replies:
+
+```bash
+uv run python -m evals --dry-run
+```
+
+Without `--dry-run` it asks the real Claude, using the `ANTHROPIC_API_KEY` in `.env`. **This costs money**, a few cents for the first five samples. To run only some, add their names: `uv run python -m evals vague_followers`. It prints each conversation, what was saved, what failed and the cost. It never touches your local data, and the real one never runs on GitHub.
 
 ## Settings
 

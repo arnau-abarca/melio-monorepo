@@ -1,9 +1,9 @@
 # Active Context
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
 ## Current focus
-Building the first MVP feature: the backend of the Studio AI Brand Builder (`specs/001-backend-ai-brand-builder/`). Phase 0 (AI provider trial) is complete and merged. Phase 1 (foundations and creator profiles, tasks 1.1 to 1.28) is complete: project base, shared `kernel`, database, migrations, API, login stand-in, events, module boundaries, GitHub checks and the `partners` module. The founder tried it on `/docs`. It reaches `main` through pull request #4. The next task is 2.1 (the fixed lists of cuisines, food formats and equipment).
+Building the first MVP feature: the backend of the Studio AI Brand Builder (`specs/001-backend-ai-brand-builder/`). Phase 0 (AI provider trial) is complete and merged. Phase 1 (foundations and creator profiles, tasks 1.1 to 1.28) is complete and merged: project base, shared `kernel`, database, migrations, API, login stand-in, events, module boundaries, GitHub checks and the `partners` module. The founder tried it on `/docs`. It was merged into `main` through pull request #4 on 2026-12-24. Phase 2 (conversation and restaurant concept) is in progress on branch `001-phase-2-conversation`: tasks 2.1 to 2.25 are done (the restaurant concept in the `brands` module, the connection to Claude with its free test version and cost calculation, and the pieces of the agent: conversation tables, instructions v1, allowed actions and what the AI is told; and the working conversation: requests, agent turn, live replies, turns that finish without the creator, language and retry after a failure; and the basic HQ brand list and view with AI cost, the quality checks and the tests of scenarios 2 and 3). A small paid test of the real Claude connection passed on 2026-12-24 (three calls, $0.0125). The five quality samples passed with the real Claude on 2026-12-25 ($0.0669). The founder tried scenarios 2 and 3 with the real Claude on the same day and both work; fine-tuning the tone is left for phase 3 (3.13 and 3.16). The next task is 2.26, which closes the phase.
 
 ## Current state
 - The feature spec is at `specs/001-backend-ai-brand-builder/spec.md`; it is approved.
@@ -26,7 +26,7 @@ Building the first MVP feature: the backend of the Studio AI Brand Builder (`spe
 - HQ analyzes results by hand for now. Automatic analysis may become a separate internal spec later.
 
 ## Next steps
-- Once pull request #4 is merged, start phase 2 from task 2.1 on a new branch, one task at a time, ticking each in `tasks.md` as it is finished.
+- Close phase 2 (2.26): pull request #5 is open and reviewed. The founder merges it.
 - Add the Google trial cost to ADR 0005 once Google shows it.
 - Create separate specs for the frontend and landing page (with waiting list) and for authentication; all are required before inviting creators.
 - Review the architecture proposal for consistency and resolve remaining open questions through feature-specific solution designs or ADRs.

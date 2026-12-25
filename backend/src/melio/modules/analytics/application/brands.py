@@ -1,0 +1,58 @@
+"""Brands as HQ sees them: with their creator and conversation (task 2.21).
+
+Each module is asked once per page, not once per brand.
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from uuid import UUID
+
+from melio.infra.context import Context
+from melio.modules import ai, brands, partners
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HqBrand:
+    brand: brands.Brand
+    creator: partners.Creator
+    conversation: ai.Conversation
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HqBrandPage:
+    items: list[HqBrand]
+    next_before: UUID | None  # None on the last page
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class OpenedBrand:
+    found: HqBrand
+    messages: list[ai.VisibleMessage]
+    ai_cost_micro_usd: int
+
+
+async def _with_details(ctx: Context, found: Sequence[brands.Brand]) -> list[HqBrand]:
+    creators = await partners.get_creators(ctx, [brand.creator_id for brand in found])
+    conversations = await ai.get_conversations_of_brands(ctx, [brand.id for brand in found])
+    return [
+        HqBrand(
+            brand=brand,
+            creator=creators[brand.creator_id],
+            conversation=conversations[brand.id],
+        )
+        for brand in found
+    ]
+
+
+async def list_brands(ctx: Context, *, limit: int, before: UUID | None = None) -> HqBrandPage:
+    page = await brands.list_brands_for_hq(ctx, limit=limit, before=before)
+    return HqBrandPage(items=await _with_details(ctx, page.brands), next_before=page.next_before)
+
+
+async def open_brand(ctx: Context, brand_id: UUID) -> OpenedBrand:
+    [found] = await _with_details(ctx, [await brands.get_brand_for_hq(ctx, brand_id)])
+    return OpenedBrand(
+        found=found,
+        messages=await ai.get_visible_messages(ctx, found.conversation.id),
+        ai_cost_micro_usd=await ai.get_ai_cost_micro_usd(ctx, found.conversation.id),
+    )

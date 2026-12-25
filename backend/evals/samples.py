@@ -1,0 +1,55 @@
+"""The file format of the sample ideas. Each one is a file in `samples/`."""
+
+import tomllib
+from pathlib import Path
+from typing import Annotated, Literal, Self
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+from melio.kernel.languages import Language
+from melio.modules.brands.domain.catalog import Cuisine, FoodFormat
+
+SAMPLES_DIR = Path(__file__).with_name("samples")
+
+type Text = Annotated[str, StringConstraints(min_length=1, pattern=r"\S")]
+
+
+class _Part(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)  # a misspelled field is an error
+
+
+class FirstQuestion(_Part):
+    about: Text  # for people
+    # At least one must start a word in a question of the first reply. Capitals do not matter.
+    words: tuple[Text, ...] = Field(min_length=1)
+
+
+class Expected(_Part):
+    """What should be saved at the end. "none" means nothing, and a missing field is not checked."""
+
+    main_cuisine: Cuisine | Literal["none"] | None = None
+    secondary_cuisine: Cuisine | Literal["none"] | None = None
+    food_format: FoodFormat | Literal["none"] | None = None
+    city: Text | None = None  # its standard name
+    first_question: FirstQuestion | None = None
+
+
+class Sample(_Part):
+    name: str  # the name of the file
+    about: Text
+    language: Language
+    messages: tuple[Text, ...] = Field(min_length=1)  # what the creator writes, in order
+    expected: Expected
+
+    @model_validator(mode="after")
+    def _checks_something(self) -> Self:
+        if not self.expected.model_fields_set:
+            raise ValueError("The sample expects nothing")
+        return self
+
+
+def load_samples(folder: Path = SAMPLES_DIR) -> list[Sample]:
+    return [
+        Sample.model_validate(tomllib.loads(path.read_text(encoding="utf-8")) | {"name": path.stem})
+        for path in sorted(folder.glob("*.toml"))
+    ]

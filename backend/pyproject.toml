@@ -12,6 +12,7 @@ dependencies = [
     "aiosqlite>=0.21",
     "alembic>=1.17",
     "structlog>=25.4",
+    "anthropic>=2.25",
 ]
 
 [project.scripts]
@@ -40,7 +41,7 @@ link-mode = "copy"
 [tool.ruff]
 line-length = 100
 target-version = "py314"
-src = ["src", "tests"]
+src = [".", "src", "tests"]
 
 [tool.ruff.lint]
 # E/W pycodestyle, F pyflakes, I import order, B bugbear, UP modern Python,
@@ -54,7 +55,7 @@ select = ["E", "W", "F", "I", "B", "UP", "SIM", "N", "ASYNC", "S", "RUF"]
 [tool.mypy]
 python_version = "3.14"
 mypy_path = "src"
-packages = ["melio"]
+packages = ["melio", "evals"]
 warn_unused_ignores = true
 warn_redundant_casts = true
 check_untyped_defs = true
@@ -62,7 +63,7 @@ disallow_untyped_defs = true
 
 # Architecture §6.2: strict typing on domain/ and application/
 [[tool.mypy.overrides]]
-module = ["melio.modules.*.domain.*", "melio.modules.*.application.*", "melio.kernel.*"]
+module = ["melio.modules.*.domain.*", "melio.modules.*.application.*", "melio.modules.ai.ports", "melio.modules.ai.agent", "melio.modules.ai.turns", "melio.kernel.*"]
 strict = true
 
 [tool.pytest.ini_options]
@@ -88,12 +89,15 @@ layers = [
 [[tool.importlinter.contracts]]
 name = "Shared code never depends on modules"
 type = "layers"
-layers = ["melio.dev", "melio.main", "melio.modules", "melio.infra", "melio.kernel"]
+# Adapters depend on the sockets, never the other way round: main.py plugs them in.
+layers = [
+    "melio.dev", "melio.main", "melio.integrations", "melio.modules", "melio.infra", "melio.kernel",
+]
 
 [[tool.importlinter.contracts]]
 name = "Business rules are independent of frameworks and vendors"
 type = "forbidden"
-source_modules = ["melio.kernel", "melio.modules.*.domain"]
+source_modules = ["melio.kernel", "melio.modules.*.domain", "melio.modules.ai.ports"]
 forbidden_modules = [
     "fastapi", "starlette", "sqlalchemy", "alembic", "pydantic_settings", "httpx",
     "anthropic", "google", "PIL", "docx",
@@ -129,3 +133,13 @@ name = "Other modules only use the public part of analytics"
 type = "protected"
 protected_modules = ["melio.modules.analytics.*"]
 allowed_importers = ["melio.modules.analytics", "melio.main"]
+
+[[tool.importlinter.contracts]]
+name = "Only the Claude adapter uses the Anthropic SDK"
+type = "forbidden"
+source_modules = [
+    "melio.main", "melio.dev", "melio.openapi", "melio.kernel", "melio.infra", "melio.modules",
+    "melio.integrations.llm.fake",
+]
+forbidden_modules = ["anthropic"]
+allow_indirect_imports = true

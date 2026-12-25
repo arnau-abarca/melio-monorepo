@@ -1,7 +1,7 @@
 # 001: AI Brand Builder (Backend): Tasks
 
 **Status:** Approved
-**Last updated:** 2026-12-24
+**Last updated:** 2026-12-25
 **Based on:** [plan.md](plan.md) (phases and order), [solution-design.md](solution-design.md) (how we build it) and [spec.md](spec.md) (what we build)
 **Inherits:** [Melio System Architecture: Proposal](<../../docs/system architecture/melio-architecture-proposal.md>) (v0.2)
 
@@ -254,7 +254,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [x] **1.28** Close phase 1: memory bank updated, pull request reviewed and merged.
   - Needs: 1.17, 1.23, 1.26, 1.27
   - Check: all phase 1 boxes are ticked and the CI run is green.
-  - Done 2026-12-24: code review of pull request #4 done, its seven findings fixed, and the GitHub checks are green. Ticked just before the merge, which the founder approves separately.
+  - Done 2026-12-24: code review of pull request #4 done, its seven findings fixed, and the GitHub checks are green. Merged into `main` the same day, with the founder's approval.
 
 ---
 
@@ -265,10 +265,11 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 
 ### Restaurant concept (`brands`)
 
-- [ ] **2.1** Add the fixed lists from section 6 of the spec as English values: 16 cuisines, 15 food formats and 12 pieces of equipment. `other` always needs a short description.
+- [x] **2.1** Add the fixed lists from section 6 of the spec as English values: 16 cuisines, 15 food formats and 12 pieces of equipment. `other` always needs a short description.
   - Needs: 1.15
   - Check: unit tests accept every listed value, reject unlisted values, and reject `other` without a description.
-- [ ] **2.2** Add the `Brand` domain record with its concept fields:
+  - Done 2026-12-24: `src/melio/modules/brands/domain/catalog.py`. A test compares the lists with section 6 of the spec, so the two cannot drift apart. Descriptions have at most 100 characters, and only `other` has one.
+- [x] **2.2** Add the `Brand` domain record with its concept fields:
   - owner, and status `draft`
   - main cuisine, and a secondary cuisine for fusions (it cannot repeat the main one)
   - food format, one-sentence summary, and the creator's original words
@@ -276,35 +277,46 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Rule: the brand city is used if given, otherwise the profile city, and the market is worked out from it.
   - Needs: 2.1, 1.8
   - Check: unit tests cover a fusion, the profile city being used when there is no brand city, and Valencia giving market `other`.
-- [ ] **2.3** Add the `brands_brands` table, its repository and its migration.
+  - Done 2026-12-24: `src/melio/modules/brands/domain/brand.py`. A cuisine or a food format is enough to save a concept. A new main cuisine replaces the old fusion, and anything not mentioned stays as it was. Everything the creator said is kept, oldest first, even after a change of direction.
+- [x] **2.3** Add the `brands_brands` table, its repository and its migration.
   - Needs: 2.2, 1.11
   - Check: `alembic upgrade head` and a repository test pass.
-- [ ] **2.4** Add the use cases `create_empty_brand` and `save_restaurant_concept`. The second checks values against the lists, always keeps the creator's words, updates the concept when the creator changes direction, and records `ConceptIdentified`.
+  - Done 2026-12-24: `src/melio/modules/brands/infrastructure/` and its migration. The market is saved next to the specific city so HQ can filter by it. Another creator's brand is "not found".
+- [x] **2.4** Add the use cases `create_empty_brand` and `save_restaurant_concept`. The second checks values against the lists, always keeps the creator's words, updates the concept when the creator changes direction, and records `ConceptIdentified`.
   - Needs: 2.3, 1.14, 1.23
   - Check: unit tests cover saving, changing direction, and rejecting an unlisted cuisine without saving anything.
+  - Done 2026-12-24: `src/melio/modules/brands/application/concept.py`. `ConceptIdentified` is recorded when the main cuisine is first known and at each change of direction. A draft brand that uses the profile city follows it when the creator corrects their profile, through a new event, `CreatorProfileCorrected`, which records which details changed and never their values.
 
 ### Claude connection (`ai`)
 
-- [ ] **2.5** Define the `LlmProvider` port: one streamed turn with actions, returning text pieces, action calls, the complete reply as received, token usage (including reused history) and the reason the turn stopped.
+- [x] **2.5** Define the `LlmProvider` port: one streamed turn with actions, returning text pieces, action calls, the complete reply as received, token usage (including reused history) and the reason the turn stopped.
   - Needs: 1.15
   - Check: mypy passes, and the port uses no vendor types.
-- [ ] **2.6** Add `FakeLlmProvider`: prepared replies and action calls for each test scenario, recording every request it receives.
+  - Done 2026-12-24: `src/melio/modules/ai/ports.py`. The import checks confirm that it uses no vendor code. Text arrives in pieces, followed by one final result. A reply that was cut off or refused never runs actions. Adapters live in `src/melio/integrations/` and depend on the port, never the other way round.
+- [x] **2.6** Add `FakeLlmProvider`: prepared replies and action calls for each test scenario, recording every request it receives.
   - Needs: 2.5
   - Check: a unit test plays a prepared reply and reads back the recorded request.
-- [ ] **2.7** Add `AnthropicLlmProvider` for `claude-opus-5-5`, with streaming, actions, time limits and retries, and a mapping of usage. The Anthropic SDK is imported only here.
+  - Done 2026-12-24: `src/melio/integrations/llm/fake.py`. It plays prepared replies, action calls and failures in order, and keeps every request it receives.
+- [x] **2.7** Add `AnthropicLlmProvider` for `claude-opus-5-5`, with streaming, actions, time limits and retries, and a mapping of usage. The Anthropic SDK is imported only here.
   - Needs: 2.5, 0.8
   - Check: unit tests cover the mapping using sample responses with no network. Optionally, one real smoke call costing a few cents, with your agreement.
-- [ ] **2.8** Add a price table per model (input, output and reused-history tokens) and calculate the cost of each run in millionths of a dollar (C5).
+  - Done 2026-12-24: `src/melio/integrations/llm/claude.py`, with SDK 2.25. Tests use sample responses and no network. The optional paid test was run on 2026-12-24 with your agreement: three calls for $0.0125 in total. Live text, an action and its result, and reuse of the earlier conversation all worked.
+    - It waits up to 60 seconds without news and 180 seconds in total, and tries again up to twice if Claude is busy.
+    - Errors and logs never include the provider's text, which could repeat what the creator wrote.
+    - If Claude's safety filters refuse a request, the turn ends as "refused". No other model answers instead, because only Opus 5.5 is approved.
+- [x] **2.8** Add a price table per model (input, output and reused-history tokens) and calculate the cost of each run in millionths of a dollar (C5).
   - Needs: 2.5
   - Check: unit tests check the cost of a known number of tokens.
-- [ ] **2.9** Add the `ai` records and tables:
+  - Done 2026-12-24: `src/melio/modules/ai/domain/pricing.py`. Four prices per model, because saving history for reuse also has its own price. The result matches the cost measured in phase 0. A model without a price is refused, so a cost is never missing without anyone noticing.
+- [x] **2.9** Add the `ai` records and tables:
   - `ai_conversations`: creator, brand, language, start date, internal flag copied from the creator (C4)
   - `ai_messages`: who wrote it, the content exactly as received, the order
   - `ai_runs`: model, instructions version, actions used, tokens, cost, duration, result
   - Include their migration.
   - Needs: 1.11, 1.15
   - Check: `alembic upgrade head` and repository tests pass.
-- [ ] **2.10** Write the first agent instructions, `modules/ai/prompts/brand_builder_v1.md`, with a version number:
+  - Done 2026-12-24: `ai/domain/conversation.py`, `ai/infrastructure/` and the migration `create_ai_conversations`. Messages can be added but not changed or removed, and each brand has one conversation. The start date stays empty until the first message (2.17). One run covers a whole turn, even when it takes several calls. Deleting a conversation deletes its messages and runs.
+- [x] **2.10** Write the first agent instructions, `modules/ai/prompts/brand_builder_v1.md`, with a version number:
   - the conversation flow, with the cuisine question first when it is unclear
   - at most four questions, including the city
   - Spanish, Catalan and English
@@ -314,19 +326,23 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Add a loader that returns the text and the version.
   - Needs: 1.15
   - Check: a unit test loads the text and version, and you can read the file.
-- [ ] **2.11** Add the action registry: a list of allowed actions for the agent, each with its approval level. Define `save_restaurant_concept` in `brands/ai_tools.py`. The brand an action changes is always set by our code from the conversation and never chosen by the model.
+  - Done 2026-12-24: `src/melio/modules/ai/prompts/brand_builder_v1.md` and its loader. It only covers the restaurant concept, because the full brand arrives with v2 (3.13). The version is the file name. If a creator writes in a fourth language, the agent replies in English.
+- [x] **2.11** Add the action registry: a list of allowed actions for the agent, each with its approval level. Define `save_restaurant_concept` in `brands/ai_tools.py`. The brand an action changes is always set by our code from the conversation and never chosen by the model.
   - Needs: 2.4, 2.5
   - Check: tests show the agent's action list, and that no action accepts a brand or creator ID from the model.
-- [ ] **2.12** Add the context builder: the instructions, the AI-safe creator view, the current state of the brand and what is still missing.
+  - Done 2026-12-24: `infra/agent_actions.py`, `brands/ai_tools.py` and `ai/application/actions.py`. The agent has one action. Our code sets the creator, the brand and the original words (the exact message being answered), so the model cannot choose or reword them. Mistakes are returned to the model and save nothing. An action that needs a person cannot be added to the agent. The conversation language is added in 2.19.
+- [x] **2.12** Add the context builder: the instructions, the AI-safe creator view, the current state of the brand and what is still missing.
   - Needs: 1.23, 2.10, 2.4
   - Check: a test creates a creator with a name, email and social account, runs a turn, and shows that none of them appear in the request the fake provider recorded (FR-4).
+  - Done 2026-12-24: `ai/application/agent_context.py`. The AI receives the instructions, the allowed actions, the conversation, and a note with the city, audience, concept and what is missing. A new note is only added when something has changed. The test confirms that the name, email, social account and IDs never appear in the request. If a creator types their contact details in the chat, the AI does see them (a known limit in section 10 of the design).
 
 ### Conversations
 
-- [ ] **2.13** Creator requests: `POST /v1/studio/conversations` refuses to start without an accepted privacy notice, and otherwise creates the conversation and its empty brand (FR-7). `GET /v1/studio/conversations` lists conversations. `GET /v1/studio/conversations/{id}` reopens one with its messages and brand.
+- [x] **2.13** Creator requests: `POST /v1/studio/conversations` refuses to start without an accepted privacy notice, and otherwise creates the conversation and its empty brand (FR-7). `GET /v1/studio/conversations` lists conversations. `GET /v1/studio/conversations/{id}` reopens one with its messages and brand.
   - Needs: 2.9, 2.4, 1.23
   - Check: tests show the privacy requirement works, and that another creator's conversation returns "not found".
-- [ ] **2.14** Add the agent turn (`agent.py`):
+  - Done 2026-12-24: `ai/api/studio.py` and `ai/application/conversations.py`. Without the current privacy notice the answer is 403 `privacy_notice_not_accepted`. Reopening shows only what people read: internal notes, actions and private thinking stay out.
+- [x] **2.14** Add the agent turn (`agent.py`):
   1. Add the creator's message.
   2. Call the provider.
   3. Run action calls through the registry.
@@ -335,42 +351,54 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   6. Store the replies unchanged and record the AI run.
   - Needs: 2.6, 2.8, 2.9, 2.11, 2.12
   - Check: unit tests show that a valid action saves the concept, an invalid cuisine reaches the model as an error and saves nothing, and the run records tokens and cost.
-- [ ] **2.15** `POST /v1/studio/conversations/{id}/messages` streams the reply with Server-Sent Events: text pieces, "concept saved", "done" and "error".
+  - Done 2026-12-24: `ai/agent.py`. A turn makes at most 6 calls to the model. No database transaction is open while Claude writes. A reply and the results of its actions are saved together, and cut-off, refused or empty replies are never stored, because Claude would reject the conversation from then on. The run is recorded even if the turn fails. Tokens from a call that breaks halfway are not known, so that cost is not counted.
+- [x] **2.15** `POST /v1/studio/conversations/{id}/messages` streams the reply with Server-Sent Events: text pieces, "concept saved", "done" and "error".
   - Needs: 2.13, 2.14
   - Check: an integration test reads the stream, and `curl -N` shows the text arriving piece by piece.
-- [ ] **2.16** The turn continues if the creator leaves: it runs independently of the connection. A conversation handles one turn at a time, and a second message while a turn is running gets a "conflict" error.
+  - Done 2026-12-24: the events are `text`, `concept_saved` (with the brand), `done` and `error`, and the last one is always `done` or `error`. Checked with `curl -N` on a running server with the free test AI: the words arrived 0.1 seconds apart. A wrong message, or a conversation that is not yours, gets a normal error answer before the stream starts. `MELIO_LLM_PROVIDER` now chooses between the test AI and Claude.
+- [x] **2.16** The turn continues if the creator leaves: it runs independently of the connection. A conversation handles one turn at a time, and a second message while a turn is running gets a "conflict" error.
   - Needs: 2.15
   - Check: a test disconnects after the first piece, and the concept and the full reply are still saved. A second message during a turn is rejected.
-- [ ] **2.17** Record `ConversationStarted` on the creator's **first** message, not when the conversation is created, and update the creator's last activity on every message.
+  - Done 2026-12-24: `ai/turns.py`. Tests on a real server leave after the first piece, and the concept and the full reply are still saved. A second message during a reply gets 409 `reply_in_progress` and is not saved. Reopening a conversation says whether a reply is still being written (`is_replying`). When the server stops, replies get 10 seconds to finish. Which conversations are busy is kept in memory, so this must change if Melio ever runs more than one server process.
+- [x] **2.17** Record `ConversationStarted` on the creator's **first** message, not when the conversation is created, and update the creator's last activity on every message.
   - Needs: 2.15
   - Check: tests show that the event happens once and only after the first message, and that last activity changes.
-- [ ] **2.18** History is only ever added to, never edited, and a conversation can be resumed later (FR-5).
+  - Done 2026-12-24: in `add_creator_message` (`ai/agent.py`), saved together with the message. Creating a conversation, or sending an empty message, does not start it.
+- [x] **2.18** History is only ever added to, never edited, and a conversation can be resumed later (FR-5).
   - Needs: 2.15
   - Check: a test shows that each turn's request starts with exactly the previous request's messages, and that reopening the conversation shows the full history.
-- [ ] **2.19** Record the conversation language (`es`, `ca` or `en`) reported by the agent through `save_restaurant_concept`, updated on every save (C6).
+  - Done 2026-12-24: each request starts with exactly the messages of the previous one, also after the server restarts. Claude ties its private reasoning to the instructions, actions and model in use, and can reject the conversation if they change (as they will in 3.13). So, in older replies, only that private reasoning is left out after a change; everything said stays.
+- [x] **2.19** Record the conversation language (`es`, `ca` or `en`) reported by the agent through `save_restaurant_concept`, updated on every save (C6).
   - Needs: 2.11
   - Check: tests show that a prepared Catalan reply stores `ca`, that a later save in English changes it to `en`, and that it is empty before the first save.
-- [ ] **2.20** If Claude fails: the creator's message is kept and the stream ends with a clear "error" event. `POST /v1/studio/conversations/{id}/retry` re-runs the unanswered turn and streams the reply like a normal message (C7).
+  - Done 2026-12-24: `language` is a required field of `save_restaurant_concept`, and `ai/agent.py` saves it in the conversation together with the concept. A save that fails does not change it.
+- [x] **2.20** If Claude fails: the creator's message is kept and the stream ends with a clear "error" event. `POST /v1/studio/conversations/{id}/retry` re-runs the unanswered turn and streams the reply like a normal message (C7).
   - Needs: 2.15
   - Check: a test makes the fake provider fail once, then retries and gets a reply. The creator's message appears only once. A retry when there is no unanswered message returns a conflict.
+  - Done 2026-12-24: the retry sends exactly the same question and repeats nothing. Without an unanswered message the answer is 409 `nothing_to_retry`. The `error` event and the reopened conversation say whether a retry can help (`can_retry`). Also fixed: a message refused by the safety filters of Claude is still stored and visible, but is no longer sent to Claude, so it cannot block the conversation. It cannot be retried; the creator writes it in another way.
 
 ### HQ, cost and quality
 
-- [ ] **2.21** Add a basic HQ list and brand view in `analytics`, reading only through the public functions of the other modules. `GET /v1/hq/brands` lists concept fields, city, market, status, creator and dates, including unfinished brands. `GET /v1/hq/brands/{id}` shows a brand with its conversation.
+- [x] **2.21** Add a basic HQ list and brand view in `analytics`, reading only through the public functions of the other modules. `GET /v1/hq/brands` lists concept fields, city, market, status, creator and dates, including unfinished brands. `GET /v1/hq/brands/{id}` shows a brand with its conversation.
   - Needs: 2.4, 2.9
   - Check: an integration test finds a brand that has only a concept.
-- [ ] **2.22** Show the AI cost of each conversation (the sum of its runs) in the HQ brand view.
+  - Done 2026-12-25: `src/melio/modules/analytics/`. The list goes a page at a time, newest first, and shows each brand with its creator (with contact details and the internal tester mark) and when they first wrote. Creators who opened a conversation but never wrote also appear, without that date. Opening a brand adds the creator's own words and the conversation as they read it. Recording who at HQ opens a brand is task 6.8.
+- [x] **2.22** Show the AI cost of each conversation (the sum of its runs) in the HQ brand view.
   - Needs: 2.21, 2.8
   - Check: a test with two runs shows their total.
-- [ ] **2.23** Set up quality checks in `backend/evals/`: a file format for sample ideas (language, messages, expected cuisine and format, expected first question) and a command that runs them with the real provider and prints a report with cost. These never run in CI. Add the first 5 samples: a clear idea, "I want a restaurant for my followers", "a Greek-Mexican place with funny branding", a Catalan idea and an English idea.
+  - Done 2026-12-25: `ai_cost_micro_usd` in the conversation part of the brand view, in millionths of a dollar (C5), so 1000000 is $1. Runs that failed are included, because they cost money too.
+- [x] **2.23** Set up quality checks in `backend/evals/`: a file format for sample ideas (language, messages, expected cuisine and format, expected first question) and a command that runs them with the real provider and prints a report with cost. These never run in CI. Add the first 5 samples: a clear idea, "I want a restaurant for my followers", "a Greek-Mexican place with funny branding", a Catalan idea and an English idea.
   - Needs: 2.7, 2.14
   - Check: the command runs with the fake provider in a dry-run mode, and CI does not run it.
-- [ ] **2.24** Add integration tests for scenarios 2 and 3 with the fake provider.
+  - Done 2026-12-25: `uv run python -m evals`, with `--dry-run` for the free version. Each sample is a small text file in `backend/evals/samples/` and uses its own temporary database. The report shows the conversation, what was saved, what failed and the cost. The real version refuses to run in CI; there, only the free tests of the command run. The first question is checked by looking for certain words, so read the replies too.
+- [x] **2.24** Add integration tests for scenarios 2 and 3 with the fake provider.
   - Needs: 2.16, 2.21
   - Check: both tests pass.
-- [ ] **2.25** *(you)* With the real Claude: write the Greek-Mexican idea and find the fusion in the HQ list, then write a vague idea and check the first question. Give your opinion on tone and questions, and we adjust the instructions if needed. Run the 5 samples. Cost: a few cents.
+  - Done 2026-12-25: `tests/integration/test_scenarios.py`. In scenario 2 the creator really disconnects after the first word, and HQ still finds the fusion. The replies are prepared, so in scenario 3 the test checks what leads the agent to its question; the real question is checked in 2.25.
+- [x] **2.25** *(you)* With the real Claude: write the Greek-Mexican idea and find the fusion in the HQ list, then write a vague idea and check the first question. Give your opinion on tone and questions, and we adjust the instructions if needed. Run the 5 samples. Cost: a few cents.
   - Needs: 2.23, 2.24
   - Check: you confirm that both scenarios work and are happy with the tone.
+  - Done 2026-12-25: the founder tried both ideas on `/docs` with the real Claude. HQ showed the Greek and Mexican fusion, and the first question to the vague idea was what kind of food to offer, with nothing saved. The 5 samples also passed, for $0.0669. The founder chose to leave fine-tuning the tone for later (3.13 and 3.16), so the instructions stay at v1.
 - [ ] **2.26** Close phase 2 and reach **Milestone A**: memory bank updated, pull request reviewed and merged.
   - Needs: 2.17, 2.18, 2.19, 2.20, 2.22, 2.25
   - Check: all phase 2 boxes are ticked and the CI run is green.
@@ -713,4 +741,4 @@ Add a line when a task cannot be finished or needs help, and leave its box empty
 
 | Task | Date | What is blocking it or what help is needed | Resolved |
 |---|---|---|---|
-| | | | |
+| 2.25 | 2026-12-25 | The founder's own try and opinion on tone and questions. Task 2.26 waits for it. | 2026-12-25: both scenarios work; tone left for phase 3 |
