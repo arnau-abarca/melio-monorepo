@@ -612,6 +612,143 @@
         }
       }
     },
+    "/v1/studio/brands/{brand_id}": {
+      "get": {
+        "tags": [
+          "Studio: brands"
+        ],
+        "summary": "See my brand and what is still missing",
+        "operationId": "open_brand_v1_studio_brands__brand_id__get",
+        "security": [
+          {
+            "DevCreator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "brand_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Brand Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The brand does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/studio/brands/{brand_id}/versions": {
+      "get": {
+        "tags": [
+          "Studio: brands"
+        ],
+        "summary": "See the versions of my brand",
+        "description": "Newest first: the first one is how the brand is now, and the rest are earlier ones.\nA brand that has not changed since it was created has none.",
+        "operationId": "list_versions_v1_studio_brands__brand_id__versions_get",
+        "security": [
+          {
+            "DevCreator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "brand_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Brand Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandVersionListOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The brand does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/hq/creators": {
       "post": {
         "tags": [
@@ -901,6 +1038,16 @@
   },
   "components": {
     "schemas": {
+      "ActorType": {
+        "type": "string",
+        "enum": [
+          "creator",
+          "agent",
+          "hq",
+          "system"
+        ],
+        "title": "ActorType"
+      },
       "AudienceIn": {
         "properties": {
           "city": {
@@ -952,6 +1099,261 @@
           "city"
         ],
         "title": "AudienceOut"
+      },
+      "BrandContentOut": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/BrandStatus"
+          },
+          "main_cuisine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CuisineOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "secondary_cuisine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CuisineOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only for a fusion"
+          },
+          "food_format": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FoodFormatOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CityOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "identity": {
+            "$ref": "#/components/schemas/IdentityOut"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/StrategyOut"
+          },
+          "production": {
+            "$ref": "#/components/schemas/ProductionOut"
+          },
+          "estimated_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Estimated Fields",
+            "description": "Of identity, strategy and production. The fields that the assistant estimated or proposed. The creator gave the rest."
+          },
+          "dishes": {
+            "items": {
+              "$ref": "#/components/schemas/DishOut"
+            },
+            "type": "array",
+            "title": "Dishes",
+            "description": "In the order of the menu"
+          },
+          "average_dish_price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of the dishes that have a price"
+          },
+          "desired_earnings": {
+            "$ref": "#/components/schemas/DesiredEarningsOut",
+            "description": "The answer for the whole menu"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "main_cuisine",
+          "secondary_cuisine",
+          "food_format",
+          "summary",
+          "city",
+          "identity",
+          "strategy",
+          "production",
+          "estimated_fields",
+          "dishes",
+          "average_dish_price",
+          "desired_earnings"
+        ],
+        "title": "BrandContentOut",
+        "description": "Everything in a brand, now or in an earlier version."
+      },
+      "BrandDetailOut": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/BrandStatus"
+          },
+          "main_cuisine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CuisineOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "secondary_cuisine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CuisineOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only for a fusion"
+          },
+          "food_format": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FoodFormatOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CityOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "identity": {
+            "$ref": "#/components/schemas/IdentityOut"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/StrategyOut"
+          },
+          "production": {
+            "$ref": "#/components/schemas/ProductionOut"
+          },
+          "estimated_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Estimated Fields",
+            "description": "Of identity, strategy and production. The fields that the assistant estimated or proposed. The creator gave the rest."
+          },
+          "dishes": {
+            "items": {
+              "$ref": "#/components/schemas/DishOut"
+            },
+            "type": "array",
+            "title": "Dishes",
+            "description": "In the order of the menu"
+          },
+          "average_dish_price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of the dishes that have a price"
+          },
+          "desired_earnings": {
+            "$ref": "#/components/schemas/DesiredEarningsOut",
+            "description": "The answer for the whole menu"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "The number of the current version. 0 if it is still new."
+          },
+          "missing": {
+            "$ref": "#/components/schemas/MissingOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "main_cuisine",
+          "secondary_cuisine",
+          "food_format",
+          "summary",
+          "city",
+          "identity",
+          "strategy",
+          "production",
+          "estimated_fields",
+          "dishes",
+          "average_dish_price",
+          "desired_earnings",
+          "id",
+          "created_at",
+          "version",
+          "missing"
+        ],
+        "title": "BrandDetailOut"
       },
       "BrandOut": {
         "properties": {
@@ -1051,6 +1453,50 @@
         ],
         "title": "BrandStatus"
       },
+      "BrandVersionListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BrandVersionOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "BrandVersionListOut"
+      },
+      "BrandVersionOut": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "changed_by": {
+            "$ref": "#/components/schemas/ActorType"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "brand": {
+            "$ref": "#/components/schemas/BrandContentOut",
+            "description": "The whole brand, as it was in this version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "changed_by",
+          "created_at",
+          "brand"
+        ],
+        "title": "BrandVersionOut"
+      },
       "CityOut": {
         "properties": {
           "as_written": {
@@ -1072,6 +1518,57 @@
           "market"
         ],
         "title": "CityOut"
+      },
+      "ColorOut": {
+        "properties": {
+          "hex": {
+            "type": "string",
+            "title": "Hex"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hex",
+          "name"
+        ],
+        "title": "ColorOut"
+      },
+      "ComplexityLevel": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "ComplexityLevel"
+      },
+      "ComplexityOut": {
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/ComplexityLevel"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "reason"
+        ],
+        "title": "ComplexityOut"
       },
       "ConversationDetailOut": {
         "properties": {
@@ -1380,6 +1877,188 @@
           "description"
         ],
         "title": "CuisineOut"
+      },
+      "DesiredEarningsOut": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "enum": [
+              "not_asked",
+              "not_sure",
+              "amount"
+            ],
+            "title": "Answer"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only with `amount`. It can be zero."
+          }
+        },
+        "type": "object",
+        "required": [
+          "answer",
+          "amount"
+        ],
+        "title": "DesiredEarningsOut",
+        "description": "What the creator would like to earn per dish sold. Never agreed or guaranteed."
+      },
+      "DishOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "main_ingredients": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Main Ingredients"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "price_is_indicative": {
+            "type": "boolean",
+            "title": "Price Is Indicative",
+            "description": "True until real kitchen costs are known. Always show it with the price."
+          },
+          "price_includes_vat": {
+            "type": "boolean",
+            "title": "Price Includes Vat"
+          },
+          "desired_earnings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What applies to this dish: its own amount or the one for the menu"
+          },
+          "has_own_earnings": {
+            "type": "boolean",
+            "title": "Has Own Earnings",
+            "description": "It keeps its own amount when the one for the menu changes"
+          },
+          "earnings_percentage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earnings Percentage",
+            "description": "Desired earnings as a percentage of the price, such as 12.5"
+          },
+          "estimated_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Estimated Fields",
+            "description": "The fields that the assistant estimated or proposed. The creator gave the rest."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "main_ingredients",
+          "price",
+          "price_is_indicative",
+          "price_includes_vat",
+          "desired_earnings",
+          "has_own_earnings",
+          "earnings_percentage",
+          "estimated_fields"
+        ],
+        "title": "DishOut"
+      },
+      "Equipment": {
+        "type": "string",
+        "enum": [
+          "oven",
+          "pizza oven",
+          "grill",
+          "griddle",
+          "fryer",
+          "stovetop",
+          "wok",
+          "steamer",
+          "rice cooker",
+          "blender",
+          "cold preparation area",
+          "other"
+        ],
+        "title": "Equipment"
+      },
+      "EquipmentOut": {
+        "properties": {
+          "value": {
+            "$ref": "#/components/schemas/Equipment"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "Only with `other`: what it is"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "description"
+        ],
+        "title": "EquipmentOut"
       },
       "ErrorResponse": {
         "properties": {
@@ -1876,6 +2555,95 @@
         ],
         "title": "HqCreatorOut"
       },
+      "IdentityOut": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "story": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Story"
+          },
+          "tone_of_voice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tone Of Voice"
+          },
+          "colors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ColorOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colors"
+          },
+          "typography": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Typography"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "story",
+          "tone_of_voice",
+          "colors",
+          "typography"
+        ],
+        "title": "IdentityOut"
+      },
+      "Item": {
+        "type": "string",
+        "enum": [
+          "main_cuisine",
+          "food_format",
+          "name",
+          "identity",
+          "positioning",
+          "value_proposition",
+          "menu",
+          "city",
+          "desired_earnings",
+          "logo",
+          "audience"
+        ],
+        "title": "Item",
+        "description": "Codes are part of the API: add new ones, but never rename them."
+      },
       "Language": {
         "type": "string",
         "enum": [
@@ -1940,6 +2708,72 @@
         ],
         "title": "MessageOut"
       },
+      "MissingItemOut": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/Item",
+            "description": "Never changes, so use it to decide what to show"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "In English, with the part that is missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "MissingItemOut"
+      },
+      "MissingOut": {
+        "properties": {
+          "to_accept": {
+            "items": {
+              "$ref": "#/components/schemas/MissingItemOut"
+            },
+            "type": "array",
+            "title": "To Accept",
+            "description": "What the written concept needs before the creator can accept it"
+          },
+          "to_confirm": {
+            "items": {
+              "$ref": "#/components/schemas/MissingItemOut"
+            },
+            "type": "array",
+            "title": "To Confirm",
+            "description": "Everything needed to confirm the brand, including what is in `to_accept`"
+          }
+        },
+        "type": "object",
+        "required": [
+          "to_accept",
+          "to_confirm"
+        ],
+        "title": "MissingOut"
+      },
+      "Money": {
+        "properties": {
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "amount_minor",
+          "currency"
+        ],
+        "title": "Money",
+        "description": "JSON shape: `{\"amount_minor\": 1250, \"currency\": \"EUR\"}`."
+      },
       "PrivacyAcceptanceIn": {
         "properties": {
           "version": {
@@ -2002,6 +2836,55 @@
           "accepted_at"
         ],
         "title": "PrivacyNoticeOut"
+      },
+      "ProductionOut": {
+        "properties": {
+          "equipment": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EquipmentOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment"
+          },
+          "techniques": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Techniques"
+          },
+          "complexity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComplexityOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "equipment",
+          "techniques",
+          "complexity"
+        ],
+        "title": "ProductionOut"
       },
       "ProfileChangesIn": {
         "properties": {
@@ -2169,6 +3052,50 @@
           "other"
         ],
         "title": "SocialPlatform"
+      },
+      "StrategyOut": {
+        "properties": {
+          "target_customer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Customer"
+          },
+          "positioning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Positioning"
+          },
+          "value_proposition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Proposition"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_customer",
+          "positioning",
+          "value_proposition"
+        ],
+        "title": "StrategyOut"
       }
     },
     "securitySchemes": {

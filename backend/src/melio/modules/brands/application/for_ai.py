@@ -4,7 +4,7 @@ Amounts are in euros, as in its actions.
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass, fields
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, Self
 from uuid import UUID
@@ -15,7 +15,7 @@ from melio.modules import partners
 from melio.modules.brands.domain.brand import Brand
 from melio.modules.brands.domain.catalog import Choice
 from melio.modules.brands.domain.checklist import Stage, missing_items
-from melio.modules.brands.domain.details import Color, Complexity, Detail
+from melio.modules.brands.domain.details import Color, Complexity, Detail, known_details
 from melio.modules.brands.domain.menu import Dish
 from melio.modules.brands.infrastructure.repository import BrandRepository
 
@@ -35,11 +35,10 @@ class BrandForAi:
 
     @classmethod
     def of(cls, brand: Brand, *, audience_answered: bool) -> Self:
-        details = _known(brand.identity) | _known(brand.strategy) | _known(brand.production)
         return cls(
             still_missing=missing_for_ai(brand, audience_answered=audience_answered),
             restaurant_concept=concept_for_ai(brand),
-            brand=_with_estimates(details),
+            brand=_with_estimates(known_details(brand.identity, brand.strategy, brand.production)),
             menu=[_dish(brand, dish) for dish in brand.dishes],
             desired_earnings=_menu_earnings(brand),
         )
@@ -104,13 +103,7 @@ def _dish_earnings(brand: Brand, dish: Dish) -> dict[str, Any]:
 
 
 def _dish(brand: Brand, dish: Dish) -> dict[str, Any]:
-    return _with_estimates(_known(dish)) | _dish_earnings(brand, dish)
-
-
-def _known(record: Any) -> dict[str, Detail[Any]]:
-    """The values of a record that can be estimates, without the empty ones."""
-    values = {field.name: getattr(record, field.name) for field in fields(record)}
-    return {name: value for name, value in values.items() if isinstance(value, Detail)}
+    return _with_estimates(known_details(dish)) | _dish_earnings(brand, dish)
 
 
 def _with_estimates(details: Mapping[str, Detail[Any]]) -> dict[str, Any]:

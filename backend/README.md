@@ -62,6 +62,11 @@ curl -N http://127.0.0.1:8000/v1/studio/conversations/CONVERSATION_ID/messages \
 
 By default the answer is a fixed test reply, which is free and saves no concept. To talk to Claude, put `MELIO_LLM_PROVIDER=anthropic` and your `ANTHROPIC_API_KEY` in `.env` and start again. **Every message then costs money**, usually one or two cents.
 
+To see the brand of a conversation, copy the `id` inside `brand` and use:
+
+- `GET /v1/studio/brands/{brand_id}`: the brand, its dishes and what is still missing.
+- `GET /v1/studio/brands/{brand_id}/versions`: every version, newest first.
+
 ## See it as HQ
 
 On `/docs`, as HQ (**DevHQ**):

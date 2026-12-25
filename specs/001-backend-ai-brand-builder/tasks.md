@@ -449,6 +449,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 3.6
   - Check: a test changes a dish and shows the new version, with the previous one unchanged.
   - Done 2026-12-25: `save_change` in `brands/application/versions.py` saves a brand, its new version and the event together, and migration `68a0885f7a94` adds the table. Saving the restaurant concept and correcting the profile city, which changes the creator's drafts, already use it. An empty brand has no version until its first change, and saving without changes creates none. Brands saved before this task get version 1 with their next change.
+  - Changed 2026-12-25 (founder's decision): a message that only adds to the creator's original words is saved in the brand but creates no version, because creators would see two identical ones.
 - [x] **3.8** Add the `save_brand_draft` action: it saves any part of the brand, and adds, changes or removes dishes, then returns the new version number.
   - Needs: 3.7, 2.11
   - Check: tests show a partial update, and that a ninth dish is rejected without saving.
@@ -461,9 +462,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 3.5, 3.8, 3.9
   - Check: a test shows that the action result lists the missing items, and that they shrink as fields are filled in.
   - Done 2026-12-25: `brands/application/for_ai.py`. The agent gets the checklist from 3.5 in two groups, what the written concept needs and what else is needed to confirm, plus the one-sentence summary, which does not block either stage. The note in each turn now has the whole brand, its dishes and which values are estimates. Instructions v1 only cover the restaurant concept, so the agent needs v2 (3.13) to use all this well. The logo and the audience answers are on the list, but the agent has no action to save them, which v2 must explain.
-- [ ] **3.11** Creator requests: `GET /v1/studio/brands/{id}` shows the brand, its dishes with their percentages, and what is missing. `GET /v1/studio/brands/{id}/versions` shows earlier versions.
+- [x] **3.11** Creator requests: `GET /v1/studio/brands/{id}` shows the brand, its dishes with their percentages, and what is missing. `GET /v1/studio/brands/{id}/versions` shows earlier versions.
   - Needs: 3.7, 3.4
   - Check: tests show the content, and that another creator's brand returns "not found".
+  - Done 2026-12-25: `brands/api/studio.py` and `application/view.py`. What is missing comes in two lists: to accept the written concept, and to confirm the brand. Each dish shows its price as indicative and with VAT, the amount that applies to it and the percentage. The answer also says which values the agent estimated. The list of versions has the current one first, and each one has the whole brand as it was. The logo is added in 5.12.
 - [ ] **3.12** Extend the HQ brand view with the full brand, dishes, prices, desired earnings and versions.
   - Needs: 3.7, 2.21
   - Check: an integration test shows all fields in the HQ view.

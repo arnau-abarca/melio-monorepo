@@ -31,6 +31,12 @@ def check_detail[T](
         object.__setattr__(owner, field, replace(detail, value=check(detail.value)))
 
 
+def known_details(*records: Any) -> dict[str, Detail[Any]]:
+    """The values that can be estimates, by field name and without the empty ones."""
+    values = {f.name: getattr(record, f.name) for record in records for f in fields(record)}
+    return {name: value for name, value in values.items() if isinstance(value, Detail)}
+
+
 def merged[T](current: T, update: Any) -> T:
     """`current` with what `update` brings. Empty means "nothing new", so it stays as it was.
 

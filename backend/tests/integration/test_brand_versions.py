@@ -164,6 +164,21 @@ async def test_saving_the_concept_creates_a_version(ctx: Context, brand: Brand) 
     assert (version.brand, version.actor_type) == (saved, ActorType.AGENT)
 
 
+async def test_new_words_alone_are_kept_without_a_version(ctx: Context, brand: Brand) -> None:
+    for words, city in (("Greek food", None), ("yes, perfect!", None), ("in Barcelona", "BCN")):
+        await brands.save_restaurant_concept(
+            ctx,
+            brand.id,
+            brands.ConceptInput(original_words=words, main_cuisine="Greek", city=city),
+            creator_id=brand.creator_id,
+            actor=ActorType.AGENT,
+        )
+    assert len(await versions(ctx, brand)) == len(await events(ctx)) == 1
+    saved = await brands.get_brand(ctx, brand.id, creator_id=brand.creator_id)
+    assert saved.original_words == ("Greek food", "yes, perfect!", "in Barcelona")
+    assert not saved.city_from_profile  # the same city, but now it is the brand's own
+
+
 async def test_a_corrected_profile_city_creates_a_version_of_the_drafts(
     ctx: Context, ana: Creator, brand: Brand
 ) -> None:

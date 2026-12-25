@@ -26,6 +26,7 @@ from melio.modules.ai.api import studio as ai_studio
 from melio.modules.ai.domain.pricing import price_of
 from melio.modules.ai.turns import TurnRunner
 from melio.modules.analytics.api import hq as analytics_hq
+from melio.modules.brands.api import studio as brands_studio
 from melio.modules.partners.api import hq as partners_hq
 from melio.modules.partners.api import studio as partners_studio
 
@@ -102,6 +103,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     studio, hq = studio_section(), hq_section()
     studio.include_router(partners_studio.router)
     studio.include_router(ai_studio.router)
+    studio.include_router(brands_studio.router)
     hq.include_router(partners_hq.router)
     hq.include_router(analytics_hq.router)
     app.include_router(studio)

@@ -35,6 +35,7 @@ Last updated: 2026-12-25
 - Brand rules are in `src/melio/modules/brands/domain/`: `brand.py`, `details.py` (identity, strategy, production), `menu.py` (dishes, earnings, average price) and `checklist.py` (what is still missing; its codes never change). `Detail` holds a value and whether the agent estimated it. In an update, an empty field means "nothing new".
 - In the brand tables, `estimated_fields` lists the columns that the agent estimated. A new required column needs a default in its migration for the records already saved.
 - Use cases that change a brand save it with `save_change` (`src/melio/modules/brands/application/versions.py`), never with the repository's `save`, so that no change is left without a version. Versions are stored as JSON copies of `Brand`: a new field needs a default, and renaming or removing one needs a migration, or earlier versions cannot be read.
+- In responses, `BrandContentOut` (`brands/api/schemas.py`) is the whole brand, now or in a version; `BrandOut` is the short form used in lists.
 - The agent sees a brand through `src/melio/modules/brands/application/for_ai.py`, without IDs. It refers to dishes by name and uses euros (12.5), which `ai_tools.py` turns into `Money`. Values are estimates unless the agent lists them in `stated`.
 - Prices of the AI models are in `src/melio/modules/ai/domain/pricing.py`. A new model needs a price there.
 

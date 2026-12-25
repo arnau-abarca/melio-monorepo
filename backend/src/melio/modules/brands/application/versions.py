@@ -1,5 +1,6 @@
 """Saving a change to a brand together with its new version (task 3.7, FR-19)."""
 
+from dataclasses import replace
 from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,12 +17,20 @@ async def save_change(
 ) -> BrandVersion | None:
     """Every use case that changes a brand saves it here, so no change is left without a version.
 
-    If nothing is different from what was saved, there is no new version and it returns None.
+    If nothing that people see is different, there is no new version and it returns None.
     """
     repository = BrandRepository(session)
-    if await repository.get(brand.id, creator_id=brand.creator_id) == brand:
+    saved = await repository.get(brand.id, creator_id=brand.creator_id)
+    if saved == brand:
         return None
     await repository.save(brand)
+    # The creator's words are only ever added to, so none are lost without a version
+    # (founder's decision, 2026-12-25).
+    same_view = replace(
+        saved, original_words=brand.original_words, city_from_profile=brand.city_from_profile
+    )
+    if same_view == brand:
+        return None
     version = await repository.add_version(brand, actor=actor, now=now)
     await events.publish(
         session,

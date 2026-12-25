@@ -104,7 +104,7 @@ class BrandRepository:
         return _to_version(record)
 
     async def list_versions(self, brand_id: UUID, *, creator_id: UUID) -> list[BrandVersion]:
-        """Newest first. The first one is the brand as it is now."""
+        """Newest first. The first one is how the brand is now."""
         await self._record(brand_id, creator_id)  # another creator's brand is "not found"
         query = (
             select(BrandVersionRecord)
