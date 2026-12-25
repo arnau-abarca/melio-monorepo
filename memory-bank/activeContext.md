@@ -9,7 +9,7 @@ Building the first MVP feature: the backend of the Studio AI Brand Builder (`spe
 - The feature spec is at `specs/001-backend-ai-brand-builder/spec.md`; it is approved.
 - The solution design is at `specs/001-backend-ai-brand-builder/solution-design.md`. It is approved and lists its deviations from the architecture (section 2.2) and the questions already resolved (section 13.2).
 - The implementation plan is at `specs/001-backend-ai-brand-builder/plan.md`. It is approved, with eight phases (0 to 7).
-- The task list is at `specs/001-backend-ai-brand-builder/tasks.md`. It is approved, with 140 numbered tasks (0.1 to 7.14; 3.18 was added on 2026-12-25), each with its dependencies and a check, and a log for blocked tasks. Its 12 implementation choices (C1 to C12) were reviewed one by one and approved on 2026-12-23. Notable refinements: a dedicated retry endpoint (C7), the agent may set a logo only on the creator's explicit request (C8), the brand name is required to accept a concept (C9), HQ file downloads are recorded (C11), and async database conventions (C12).
+- The task list is at `specs/001-backend-ai-brand-builder/tasks.md`. It is approved, with 141 numbered tasks (0.1 to 7.15; 3.18 and 7.15 were added on 2026-12-25), each with its dependencies and a check, and a log for blocked tasks. Its 12 implementation choices (C1 to C12) were reviewed one by one and approved on 2026-12-23. Notable refinements: a dedicated retry endpoint (C7), the agent may set a logo only on the creator's explicit request (C8), the brand name is required to accept a concept (C9), HQ file downloads are recorded (C11), and async database conventions (C12).
 - Phase 0 result: ADR 0005 at `docs/system architecture/adr/0005-initial-ai-providers.md`. Claude Opus 5.5 and Nano Banana 3 are kept; logos are PNG for now. The Google cost of the trial is still pending in the ADR.
 - The architecture proposal is at `docs/system architecture/melio-architecture-proposal.md`.
 - The architecture proposal is version 0.2 and describes a modular monolith organized by business capability.
@@ -30,6 +30,7 @@ Building the first MVP feature: the backend of the Studio AI Brand Builder (`spe
 - Audience questions (founder, 2026-12-25): the agent never asks them in the chat. It only mentions, when the brand is nearly ready, that they must be answered before confirming (task 3.13).
 
 ## Next steps
+- Before starting 3.13, wait for the founder's input on the agent instructions v2. Finer details of tone can wait for the final round, v5 (task 7.15).
 - Continue phase 3 from task 3.13 on branch `001-phase-3-complete-brand`, one task at a time, ticking each in `tasks.md` as it is finished.
 - Add the Google trial cost to ADR 0005 once Google shows it.
 - Create separate specs for the frontend and landing page (with waiting list) and for authentication; all are required before inviting creators.

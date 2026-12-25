@@ -29,7 +29,7 @@
 | [4. Files and recipes](#phase-4-files-and-recipes) | 4.1 to 4.15 | Phase 3 | |
 | [5. Logos and images](#phase-5-logos-and-images) | 5.1 to 5.16 | Phase 4, and 0.8 for images | B |
 | [6. Confirmation and Melio HQ](#phase-6-confirmation-and-melio-hq) | 6.1 to 6.14 | Phase 5 | |
-| [7. Data deletion and readiness](#phase-7-data-deletion-and-readiness) | 7.1 to 7.14 | Phase 6 | C |
+| [7. Data deletion and readiness](#phase-7-data-deletion-and-readiness) | 7.1 to 7.15 | Phase 6 | C |
 
 Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous phase is closed.
 
@@ -724,10 +724,13 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [ ] **7.7** Complete the quality checks to about 15 sample ideas in Spanish, Catalan and English: clear, vague and fusion ideas, outside the main cities, change of direction, hateful, copying another brand, hidden instructions and a recipe file. The report shows, for each sample: cuisine correct, four questions or fewer, menu complete, and rules respected, plus cost.
   - Needs: 4.12
   - Check: the dry run passes with the fake provider.
+- [ ] **7.15** *(you)* Final round of agent instructions (v5), once the whole flow works. You try it with the real Claude, from the idea to the confirmed brand, and note what you would change: tone, questions, order, and how the brand is presented. We turn your notes into v5, add a quality sample for each important change, and you try it again. Added on 2026-12-25 at the founder's request. It goes before 7.8, so that the paid comparison tests the final instructions. Cost: about $1 to $2 per full conversation, plus about $0.40 with images.
+  - Needs: 6.14
+  - Check: you approve how the agent behaves, the version number increases, runs record v5, and the dry run passes with the new samples.
 - [ ] **7.8** *(you)* Approve the spend, then run the full quality check with Claude Opus 5.5 and Claude Sonnet 5.5. Cost: up to about $20 with Opus and about $10 with Sonnet.
-  - Needs: 7.7
+  - Needs: 7.7, 7.15
   - Check: both reports exist and are shared with you.
-- [ ] **7.9** *(you)* Choose the Claude model based on quality and cost. We set it as the default in the settings and add the decision to ADR 0005.
+- [ ] **7.9** *(you)* Choose the Claude model based on quality and cost. We set it as the default in the settings and add the decision to ADR 0005. If the model changes, do a short check that instructions v5 still work well with it.
   - Needs: 7.8
   - Check: the default setting and ADR 0005 match the decision.
 
