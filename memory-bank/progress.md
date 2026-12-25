@@ -30,10 +30,11 @@ Last updated: 2026-12-25
 - Phase 2, tasks 2.21 to 2.24: HQ lists all brands and opens one with its conversation and AI cost (`analytics`), quality checks in `backend/evals/` with five samples, and tests of scenarios 2 and 3. 376 tests pass. The five samples also passed with the real Claude ($0.0669).
 - Phase 2, task 2.25: the founder tried scenarios 2 and 3 with the real Claude and both work. Fine-tuning the tone is left for phase 3.
 - Phase 2, code review of pull request #5, with its six findings fixed (a false error after a complete reply, a conversation that could stay blocked after a refusal, retrying a refused message, a false error when only the run record fails, cities over 100 characters, and the quality checks with an empty key). 382 tests pass.
+- Phase 2 closed: pull request #5 merged into `main` on 2026-12-25. Milestone A reached: a creator's message becomes demand data that HQ can use.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: close phase 2 (task 2.26), then phases 3 to 7.
+- Implement the AI Brand Builder backend: phases 3 to 7, starting with task 3.1.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.

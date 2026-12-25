@@ -25,7 +25,7 @@
 | [0. AI provider trial](#phase-0-ai-provider-trial) | 0.1 to 0.9 | API accounts | |
 | [1. Foundations and creator profiles](#phase-1-foundations-and-creator-profiles) | 1.1 to 1.28 | Nothing | |
 | [2. Conversation and restaurant concept](#phase-2-conversation-and-restaurant-concept) | 2.1 to 2.26 | Phase 1, and 0.8 for Claude | A |
-| [3. Complete brand](#phase-3-complete-brand) | 3.1 to 3.17 | Phase 2 | |
+| [3. Complete brand](#phase-3-complete-brand) | 3.1 to 3.18 | Phase 2 | |
 | [4. Files and recipes](#phase-4-files-and-recipes) | 4.1 to 4.15 | Phase 3 | |
 | [5. Logos and images](#phase-5-logos-and-images) | 5.1 to 5.16 | Phase 4, and 0.8 for images | B |
 | [6. Confirmation and Melio HQ](#phase-6-confirmation-and-melio-hq) | 6.1 to 6.14 | Phase 5 | |
@@ -399,9 +399,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 2.23, 2.24
   - Check: you confirm that both scenarios work and are happy with the tone.
   - Done 2026-12-25: the founder tried both ideas on `/docs` with the real Claude. HQ showed the Greek and Mexican fusion, and the first question to the vague idea was what kind of food to offer, with nothing saved. The 5 samples also passed, for $0.0669. The founder chose to leave fine-tuning the tone for later (3.13 and 3.16), so the instructions stay at v1.
-- [ ] **2.26** Close phase 2 and reach **Milestone A**: memory bank updated, pull request reviewed and merged.
+- [x] **2.26** Close phase 2 and reach **Milestone A**: memory bank updated, pull request reviewed and merged.
   - Needs: 2.17, 2.18, 2.19, 2.20, 2.22, 2.25
   - Check: all phase 2 boxes are ticked and the CI run is green.
+  - Done 2026-12-25: code review of pull request #5 done, its six findings fixed, and the GitHub checks are green. Merged into `main` the same day by the founder. Milestone A reached.
 
 ---
 
@@ -475,8 +476,11 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [ ] **3.16** *(you)* Review several brands generated with the real Claude, and we improve the instructions together. Cost: about $1 to $2 per full conversation.
   - Needs: 3.14, 3.15
   - Check: you approve the quality of the brands.
+- [ ] **3.18** Do not offer a retry when the reply is already complete. Sometimes Claude says everything before saving the concept and adds nothing after. If that conversation is reopened, `can_retry` is true although nothing failed, and retrying makes another paid call. Record that the turn ended well, so that it can be told apart from one that failed after saving. Added on 2026-12-25 from the review of pull request #5.
+  - Needs: 2.20
+  - Check: tests show that after such a reply `can_retry` is false and a retry returns a conflict, and that a turn that failed after saving the concept can still be retried.
 - [ ] **3.17** Close phase 3: memory bank updated, pull request reviewed and merged.
-  - Needs: 3.12, 3.16
+  - Needs: 3.12, 3.16, 3.18
   - Check: all phase 3 boxes are ticked and the CI run is green.
 
 ---
