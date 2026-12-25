@@ -9,6 +9,7 @@ from uuid import UUID
 from melio.kernel.languages import Language
 from melio.modules.ai.ports import (
     ActionResults,
+    AgentReply,
     CreatorMessage,
     HistoryItem,
     SystemNote,
@@ -50,18 +51,33 @@ def usable_history(messages: Iterable[StoredMessage]) -> list[HistoryItem]:
     Otherwise it would be refused again with every later message, and the conversation would
     be stuck. People can still read it. No reply came after it, so nothing the model has
     written depends on it.
+
+    The cause can also be an earlier message that is still waiting because its reply failed. So
+    a second refusal without a reply in between leaves out everything that is waiting.
     """
     usable: list[HistoryItem] = []
+    waiting_from = 0  # where the messages without a complete reply begin
+    refused_before = False
     for message in messages:
-        if not isinstance(message.item, RefusalMark):
-            usable.append(message.item)
+        item = message.item
+        if isinstance(item, RefusalMark):
+            newest = max(i for i, old in enumerate(usable) if isinstance(old, CreatorMessage))
+            del usable[waiting_from if refused_before else newest :]
+            refused_before = True
             continue
-        refused = max(i for i, item in enumerate(usable) if isinstance(item, CreatorMessage))
-        del usable[refused:]
+        if isinstance(item, CreatorMessage) and (not usable or isinstance(usable[-1], AgentReply)):
+            waiting_from, refused_before = len(usable), False
+        usable.append(item)
     return usable
 
 
-def is_unanswered(history: Sequence[HistoryItem]) -> bool:
+def is_unanswered(messages: Sequence[StoredMessage]) -> bool:
+    """Whether answering again makes sense. Not after a refusal, even if an earlier message is
+    also waiting: the creator writes again, and both are then answered together.
+    """
+    if messages and isinstance(messages[-1].item, RefusalMark):
+        return False
+    history = usable_history(messages)
     last = next((item for item in reversed(history) if not isinstance(item, SystemNote)), None)
     # Action results come last when the turn failed after saving the concept.
     return isinstance(last, CreatorMessage | ActionResults)

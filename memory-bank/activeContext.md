@@ -26,7 +26,7 @@ Building the first MVP feature: the backend of the Studio AI Brand Builder (`spe
 - HQ analyzes results by hand for now. Automatic analysis may become a separate internal spec later.
 
 ## Next steps
-- Close phase 2 (2.26) with a pull request from branch `001-phase-2-conversation`.
+- Close phase 2 (2.26): pull request #5 is open and reviewed. The founder merges it.
 - Add the Google trial cost to ADR 0005 once Google shows it.
 - Create separate specs for the frontend and landing page (with waiting list) and for authentication; all are required before inviting creators.
 - Review the architecture proposal for consistency and resolve remaining open questions through feature-specific solution designs or ADRs.

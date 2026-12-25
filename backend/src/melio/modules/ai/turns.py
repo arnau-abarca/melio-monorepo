@@ -100,7 +100,7 @@ class TurnRunner:
                 else:
                     events.put_nowait(event)
         except Exception as error:
-            # For example, the run could not be recorded.
+            # `answer` handles its own failures, so this should never happen.
             logger.error("turn_crashed", error=type(error).__name__)
         finally:
             # Free it before saying that it ended: the next message may arrive at once.

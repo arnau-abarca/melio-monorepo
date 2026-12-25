@@ -8,7 +8,7 @@ that the model accepts, whatever fails.
 import time
 import traceback
 from collections.abc import AsyncIterator, Sequence
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from uuid import UUID
 
 import structlog
@@ -127,7 +127,7 @@ async def prepare_retry(ctx: Context, conversation_id: UUID, *, creator_id: UUID
     """Checks that there is a message to answer again (C7). Nothing is added."""
     repository = ConversationRepository(ctx.session)
     await repository.get(conversation_id, creator_id=creator_id)
-    if not is_unanswered(usable_history(await repository.messages(conversation_id))):
+    if not is_unanswered(await repository.messages(conversation_id)):
         raise ConflictError("There is no unanswered message to retry", code="nothing_to_retry")
     await partners.record_creator_activity(ctx, creator_id)
 
@@ -231,6 +231,10 @@ class Agent:
             elif result.stop_reason is StopReason.DONE and result.reply.text.strip():
                 await self._save(conversation_id, [result.reply])
                 return
+            elif result.stop_reason is StopReason.DONE and _has_readable_reply(history):
+                # It said everything before the action and has nothing to add. The empty reply
+                # is not stored, because the model would reject it.
+                return
             else:
                 # Not stored: the model rejects a history with a cut-off or empty reply.
                 if result.stop_reason is StopReason.REFUSED:
@@ -284,6 +288,13 @@ class Agent:
             )
 
     async def _record_run(self, conversation_id: UUID, tally: _Tally, duration_ms: int) -> None:
+        """If it fails, the turn still ends as it did: the creator may already have the reply."""
+        try:
+            await self._add_run(conversation_id, tally, duration_ms)
+        except Exception as error:
+            logger.error("run_not_recorded", error=type(error).__name__, usage=asdict(tally.usage))
+
+    async def _add_run(self, conversation_id: UUID, tally: _Tally, duration_ms: int) -> None:
         async with self.open_context() as ctx:
             await ConversationRepository(ctx.session).add_run(
                 AiRun(
@@ -299,6 +310,16 @@ class Agent:
                     created_at=ctx.clock.now(),
                 )
             )
+
+
+def _has_readable_reply(history: Sequence[HistoryItem]) -> bool:
+    """Whether the creator can already read something in answer to their last message."""
+    for item in reversed(history):
+        if isinstance(item, CreatorMessage):
+            return False
+        if isinstance(item, AgentReply) and item.text.strip():
+            return True
+    return False
 
 
 def _words_to_answer(history: Sequence[HistoryItem]) -> str:

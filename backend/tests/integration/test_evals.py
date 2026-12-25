@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
 from evals import __main__ as command
 from evals import runner
@@ -55,6 +55,9 @@ def test_the_real_checks_never_run_in_ci(
     assert "never run in CI" in capsys.readouterr().err
     monkeypatch.delenv("CI")
     assert command.main([], settings) == 2  # no key
+    # `ANTHROPIC_API_KEY=`, as in a copy of `.env.example`
+    empty = settings.model_copy(update={"anthropic_api_key": SecretStr("")})
+    assert command.main([], empty) == 2
     assert command.main(["--dry-run", "unknown"], settings) == 2
 
 

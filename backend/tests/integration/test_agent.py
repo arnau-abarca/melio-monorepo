@@ -17,7 +17,7 @@ from melio.infra.settings import Settings
 from melio.integrations.llm.fake import FakeLlmProvider, PreparedReply
 from melio.kernel.cities import City
 from melio.kernel.clock import FixedClock
-from melio.kernel.errors import NotFoundError, ValidationFailedError
+from melio.kernel.errors import ConflictError, NotFoundError, ValidationFailedError
 from melio.main import create_app
 from melio.modules import brands
 from melio.modules.ai import (
@@ -39,6 +39,7 @@ from melio.modules.ai.agent import (
     TurnEvent,
     TurnFailed,
     add_creator_message,
+    prepare_retry,
 )
 from melio.modules.ai.application.agent_context import build_request
 from melio.modules.ai.application.conversations import open_conversation, start_conversation
@@ -233,6 +234,37 @@ async def test_a_failure_after_the_action_keeps_the_concept(chat: Chat) -> None:
     # Answering again continues from the saved action.
     assert (await chat.answer(PreparedReply(text="Fet")))[-1] == TurnDone()
     assert isinstance(chat.fake.requests[-1].history[-1], ActionResults)
+
+
+async def test_an_empty_ending_after_a_readable_reply_is_not_a_failure(chat: Chat) -> None:
+    """The model may write everything before the action and add nothing after it."""
+    await chat.write("grec")
+    before = PreparedReply(text="Fet! Quin nom?", actions=(("save_restaurant_concept", GREEK),))
+    events = await chat.answer(before, PreparedReply(text=""))
+    assert text_of(events) == "Fet! Quin nom?"
+    assert events[-1] == TurnDone()
+    assert isinstance((await chat.history())[-1], ActionResults)  # the empty reply is not stored
+    [run] = await chat.runs()
+    assert run.result is RunResult.COMPLETED
+
+    await chat.write("Opa")
+    assert (await chat.answer(PreparedReply(text="M'agrada")))[-1] == TurnDone()
+
+
+async def test_an_empty_retry_after_a_readable_reply_is_not_a_failure(chat: Chat) -> None:
+    await chat.write("grec")
+    before = PreparedReply(text="Fet! Quin nom?", actions=(("save_restaurant_concept", GREEK),))
+    assert isinstance((await chat.answer(before, LlmError("Busy")))[-1], TurnFailed)
+    assert await chat.answer(PreparedReply(text="")) == [TurnDone()]
+
+
+async def test_a_city_that_is_too_long_reaches_the_model_as_an_error(chat: Chat) -> None:
+    await chat.write("grec")
+    await chat.answer(save(main_cuisine="Greek", city="Vic " * 40), PreparedReply(text="Hmm"))
+    results = chat.fake.requests[1].history[-1]
+    assert isinstance(results, ActionResults)
+    assert json.loads(results.results[0].content)["code"] == "city_too_long"
+    assert (await chat.brand()).main_cuisine is None
 
 
 async def test_writing_again_after_a_failure(chat: Chat) -> None:
@@ -443,3 +475,58 @@ async def test_a_refusal_after_the_action_keeps_the_concept(chat: Chat) -> None:
     assert message == CreatorMessage("A Vic")
     assert isinstance(note, SystemNote)
     assert "Greek" in note.text  # but the assistant knows what was saved
+
+
+async def test_a_refused_message_cannot_be_retried_even_after_a_failure(
+    chat: Chat, open_context: OpenContext
+) -> None:
+    await chat.write("Un grec")
+    await chat.answer(LlmError("Busy"))
+    await chat.write("something refused")
+    await chat.answer(REFUSED)
+    c = chat.conversation
+    async with open_context() as ctx:
+        opened = await open_conversation(ctx, c.id, creator_id=c.creator_id)
+        assert opened.is_unanswered is False
+        # A retry would answer the first message as if it were the refused one.
+        with pytest.raises(ConflictError):
+            await prepare_retry(ctx, c.id, creator_id=c.creator_id)
+    # The first message is still answered together with the next one.
+    await chat.write("A Vic")
+    await chat.answer(PreparedReply(text="Fet"))
+    sent = chat.fake.requests[-1].history
+    assert sent[:2] == (CreatorMessage("Un grec"), CreatorMessage("A Vic"))
+
+
+async def test_an_unanswered_message_cannot_block_the_conversation(chat: Chat) -> None:
+    """The first message is what the filters refuse, but its own reply failed before that."""
+    await chat.write("Un grec")
+    await chat.answer(PreparedReply(text="Bona idea"))
+    answered = chat.fake.requests[-1].history
+    await chat.write("something refused")
+    await chat.answer(LlmError("Busy"))
+    for text in ("Hola?", "Hi ets?"):  # refused only because of the message before
+        await chat.write(text)
+        await chat.answer(REFUSED)
+    await chat.write("A Vic")
+    assert (await chat.answer(PreparedReply(text="Fet")))[-1] == TurnDone()
+    sent = chat.fake.requests[-1].history
+    assert CreatorMessage("something refused") not in sent
+    assert sent[: len(answered)] == answered
+    assert CreatorMessage("A Vic") in sent
+
+
+async def test_a_reply_is_not_a_failure_if_only_its_record_fails(
+    chat: Chat, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def crash(*_: Any, **__: Any) -> None:
+        raise RuntimeError("secret words of the creator")
+
+    await chat.write("grec")
+    monkeypatch.setattr(ConversationRepository, "add_run", crash)
+    with capture_logs() as logs:
+        events = await chat.answer(PreparedReply(text="Fet"))
+    assert events == [TextPiece("Fet"), TurnDone()]
+    assert (logs[-1]["event"], logs[-1]["error"]) == ("run_not_recorded", "RuntimeError")
+    assert "secret" not in repr(logs)
+    assert (await chat.history())[-1] == AgentReply(({"type": "text", "text": "Fet"},), text="Fet")

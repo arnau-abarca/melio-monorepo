@@ -119,13 +119,17 @@ class Brand:
                 "summary",
             )  # fmt: skip
 
+        city = update.city
+        if city is not None and max(len(city.as_written), len(city.standard)) > 100:
+            raise _invalid("city_too_long", "The city has at most 100 characters", "city")
+
         before = (self.main_cuisine, self.secondary_cuisine, self.food_format)
         self.main_cuisine, self.secondary_cuisine, self.food_format = main, secondary, food_format
         self.summary = summary
         if words not in self.original_words:
             self.original_words = (*self.original_words, words)
-        if update.city is not None:
-            self.city, self.city_from_profile = update.city, False
+        if city is not None:
+            self.city, self.city_from_profile = city, False
         return before != (main, secondary, food_format)
 
     def follow_profile_city(self, profile_city: City | None) -> None:

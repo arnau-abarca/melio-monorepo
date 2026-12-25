@@ -11,7 +11,6 @@ from melio.modules.ai.domain.conversation import (
     Conversation,
     StoredMessage,
     is_unanswered,
-    usable_history,
 )
 from melio.modules.ai.infrastructure.repository import ConversationRepository
 from melio.modules.ai.ports import AgentReply, CreatorMessage
@@ -76,7 +75,7 @@ async def open_conversation(
     return OpenedConversation(
         found=ConversationWithBrand(conversation, brand),
         messages=visible_messages(messages),
-        is_unanswered=is_unanswered(usable_history(messages)),
+        is_unanswered=is_unanswered(messages),
     )
 
 

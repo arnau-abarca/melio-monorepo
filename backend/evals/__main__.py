@@ -36,7 +36,7 @@ def main(arguments: Sequence[str] | None = None, settings: Settings | None = Non
     else:
         if os.environ.get("CI"):
             return _refuse("The real checks cost money, so they never run in CI. Use --dry-run")
-        if settings.anthropic_api_key is None:
+        if not settings.anthropic_api_key:  # also empty, as in a copy of .env.example
             return _refuse("Put your ANTHROPIC_API_KEY in backend/.env, or use --dry-run")
         provider, model = "anthropic", settings.llm_model
         print(f"Asking {model} about {len(chosen)} samples. This costs money.", file=sys.stderr)
