@@ -476,9 +476,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [ ] **3.16** *(you)* Review several brands generated with the real Claude, and we improve the instructions together. Cost: about $1 to $2 per full conversation.
   - Needs: 3.14, 3.15
   - Check: you approve the quality of the brands.
-- [ ] **3.18** Do not offer a retry when the reply is already complete. Sometimes Claude says everything before saving the concept and adds nothing after. If that conversation is reopened, `can_retry` is true although nothing failed, and retrying makes another paid call. Record that the turn ended well, so that it can be told apart from one that failed after saving. Added on 2026-12-25 from the review of pull request #5.
+- [x] **3.18** Do not offer a retry when the reply is already complete. Sometimes Claude says everything before saving the concept and adds nothing after. If that conversation is reopened, `can_retry` is true although nothing failed, and retrying makes another paid call. Record that the turn ended well, so that it can be told apart from one that failed after saving. Added on 2026-12-25 from the review of pull request #5.
   - Needs: 2.20
   - Check: tests show that after such a reply `can_retry` is false and a retry returns a conflict, and that a turn that failed after saving the concept can still be retried.
+  - Done 2026-12-25: an internal mark is stored after such a reply, like the one for refused messages. People and Claude never see it, and it needs no migration. It also keeps the answered exchange if Claude later refuses two messages in a row. Conversations from before this change keep the old behavior.
 - [ ] **3.17** Close phase 3: memory bank updated, pull request reviewed and merged.
   - Needs: 3.12, 3.16, 3.18
   - Check: all phase 3 boxes are ticked and the CI run is green.

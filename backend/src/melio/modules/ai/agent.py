@@ -23,6 +23,7 @@ from melio.modules.ai.application.actions import ActionRegistry, brand_builder_a
 from melio.modules.ai.application.agent_context import build_request, note_if_changed
 from melio.modules.ai.domain.conversation import (
     AiRun,
+    CompleteMark,
     Conversation,
     RefusalMark,
     RunResult,
@@ -234,6 +235,7 @@ class Agent:
             elif result.stop_reason is StopReason.DONE and _has_readable_reply(history):
                 # It said everything before the action and has nothing to add. The empty reply
                 # is not stored, because the model would reject it.
+                await self._save(conversation_id, [CompleteMark()])
                 return
             else:
                 # Not stored: the model rejects a history with a cut-off or empty reply.

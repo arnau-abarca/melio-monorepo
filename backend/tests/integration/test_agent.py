@@ -45,6 +45,7 @@ from melio.modules.ai.application.agent_context import build_request
 from melio.modules.ai.application.conversations import open_conversation, start_conversation
 from melio.modules.ai.domain.conversation import (
     AiRun,
+    CompleteMark,
     Conversation,
     RefusalMark,
     RunResult,
@@ -121,6 +122,15 @@ class Chat:
 @pytest.fixture
 def chat(open_context: OpenContext, conversation: Conversation) -> Chat:
     return Chat(open_context, conversation)
+
+
+async def assert_no_retry(chat: Chat) -> None:
+    c = chat.conversation
+    async with chat.open_context() as ctx:
+        assert (await open_conversation(ctx, c.id, creator_id=c.creator_id)).is_unanswered is False
+        with pytest.raises(ConflictError) as error:
+            await prepare_retry(ctx, c.id, creator_id=c.creator_id)
+    assert error.value.code == "nothing_to_retry"
 
 
 def text_of(events: list[TurnEvent]) -> str:
@@ -243,19 +253,46 @@ async def test_an_empty_ending_after_a_readable_reply_is_not_a_failure(chat: Cha
     events = await chat.answer(before, PreparedReply(text=""))
     assert text_of(events) == "Fet! Quin nom?"
     assert events[-1] == TurnDone()
-    assert isinstance((await chat.history())[-1], ActionResults)  # the empty reply is not stored
+    *_, results, mark = await chat.history()  # the empty reply is not stored
+    assert isinstance(results, ActionResults)
+    assert mark == CompleteMark()
+    await assert_no_retry(chat)
     [run] = await chat.runs()
     assert run.result is RunResult.COMPLETED
 
     await chat.write("Opa")
     assert (await chat.answer(PreparedReply(text="M'agrada")))[-1] == TurnDone()
+    sent = chat.fake.requests[-1].history
+    assert sent[: len(chat.fake.requests[1].history)] == chat.fake.requests[1].history
+    assert CreatorMessage("Opa") in sent
 
 
 async def test_an_empty_retry_after_a_readable_reply_is_not_a_failure(chat: Chat) -> None:
     await chat.write("grec")
     before = PreparedReply(text="Fet! Quin nom?", actions=(("save_restaurant_concept", GREEK),))
     assert isinstance((await chat.answer(before, LlmError("Busy")))[-1], TurnFailed)
+    # It failed after saving the concept, so it can be retried.
+    c = chat.conversation
+    async with chat.open_context() as ctx:
+        assert (await open_conversation(ctx, c.id, creator_id=c.creator_id)).is_unanswered is True
+        await prepare_retry(ctx, c.id, creator_id=c.creator_id)
     assert await chat.answer(PreparedReply(text="")) == [TurnDone()]
+    await assert_no_retry(chat)
+
+
+async def test_refusals_do_not_forget_a_reply_with_an_empty_ending(chat: Chat) -> None:
+    await chat.write("grec")
+    before = PreparedReply(text="Fet! Quin nom?", actions=(("save_restaurant_concept", GREEK),))
+    await chat.answer(before, PreparedReply(text=""))
+    answered = chat.fake.requests[-1].history
+    for text in ("something refused", "refused again"):
+        await chat.write(text)
+        await chat.answer(REFUSED)
+    await chat.write("Opa")
+    await chat.answer(PreparedReply(text="M'agrada"))
+    sent = chat.fake.requests[-1].history
+    assert sent[: len(answered)] == answered
+    assert [i.text for i in sent if isinstance(i, CreatorMessage)] == ["grec", "Opa"]
 
 
 async def test_a_city_that_is_too_long_reaches_the_model_as_an_error(chat: Chat) -> None:
