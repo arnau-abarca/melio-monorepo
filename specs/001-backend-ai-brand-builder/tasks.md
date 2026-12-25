@@ -466,9 +466,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 3.7, 3.4
   - Check: tests show the content, and that another creator's brand returns "not found".
   - Done 2026-12-25: `brands/api/studio.py` and `application/view.py`. What is missing comes in two lists: to accept the written concept, and to confirm the brand. Each dish shows its price as indicative and with VAT, the amount that applies to it and the percentage. The answer also says which values the agent estimated. The list of versions has the current one first, and each one has the whole brand as it was. The logo is added in 5.12.
-- [ ] **3.12** Extend the HQ brand view with the full brand, dishes, prices, desired earnings and versions.
+- [x] **3.12** Extend the HQ brand view with the full brand, dishes, prices, desired earnings and versions.
   - Needs: 3.7, 2.21
   - Check: an integration test shows all fields in the HQ view.
+  - Done 2026-12-25: `GET /v1/hq/brands/{id}` has the whole brand, its dishes and what is missing, exactly as the creator sees them, plus all its versions, newest first. The list of brands stays short; filters arrive in 6.4.
 - [ ] **3.13** Write agent instructions v2:
   - the written concept presentation
   - prices labeled as indicative and including VAT

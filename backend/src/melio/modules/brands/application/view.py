@@ -1,4 +1,4 @@
-"""A creator opens their brand and its versions (task 3.11, FR-19 and FR-21)."""
+"""Opening a brand and its versions (tasks 3.11 and 3.12, FR-19 and FR-21)."""
 
 from dataclasses import dataclass
 from uuid import UUID
@@ -20,12 +20,16 @@ class BrandView:
 
 
 async def open_brand(ctx: Context, brand_id: UUID, *, creator_id: UUID) -> BrandView:
-    repository = BrandRepository(ctx.session)
-    brand = await repository.get(brand_id, creator_id=creator_id)
-    answered = await partners.has_answered_audience(ctx, creator_id)
+    return await view_of(
+        ctx, await BrandRepository(ctx.session).get(brand_id, creator_id=creator_id)
+    )
+
+
+async def view_of(ctx: Context, brand: Brand) -> BrandView:
+    answered = await partners.has_answered_audience(ctx, brand.creator_id)
     return BrandView(
         brand=brand,
-        version=await repository.last_version_number(brand_id),
+        version=await BrandRepository(ctx.session).last_version_number(brand.id),
         to_accept=missing_items(brand, Stage.WRITTEN_CONCEPT),
         to_confirm=missing_items(brand, Stage.CONFIRMATION, audience_answered=answered),
     )

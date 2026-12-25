@@ -72,7 +72,7 @@ To see the brand of a conversation, copy the `id` inside `brand` and use:
 On `/docs`, as HQ (**DevHQ**):
 
 - `GET /v1/hq/brands` lists every brand, including unfinished ones.
-- `GET /v1/hq/brands/{brand_id}` opens one with its conversation and what the AI has cost.
+- `GET /v1/hq/brands/{brand_id}` opens one with its dishes, versions, conversation and what the AI has cost.
 
 ## Check the quality of the agent
 

@@ -972,7 +972,7 @@
         "tags": [
           "HQ: brands"
         ],
-        "summary": "Open a brand with its conversation",
+        "summary": "Open a brand with its versions and conversation",
         "operationId": "open_brand_v1_hq_brands__brand_id__get",
         "security": [
           {
@@ -2146,11 +2146,6 @@
       },
       "HqBrandDetailOut": {
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
           "status": {
             "$ref": "#/components/schemas/BrandStatus"
           },
@@ -2206,6 +2201,64 @@
               }
             ]
           },
+          "identity": {
+            "$ref": "#/components/schemas/IdentityOut"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/StrategyOut"
+          },
+          "production": {
+            "$ref": "#/components/schemas/ProductionOut"
+          },
+          "estimated_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Estimated Fields",
+            "description": "Of identity, strategy and production. The fields that the assistant estimated or proposed. The creator gave the rest."
+          },
+          "dishes": {
+            "items": {
+              "$ref": "#/components/schemas/DishOut"
+            },
+            "type": "array",
+            "title": "Dishes",
+            "description": "In the order of the menu"
+          },
+          "average_dish_price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of the dishes that have a price"
+          },
+          "desired_earnings": {
+            "$ref": "#/components/schemas/DesiredEarningsOut",
+            "description": "The answer for the whole menu"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "The number of the current version. 0 if it is still new."
+          },
+          "missing": {
+            "$ref": "#/components/schemas/MissingOut"
+          },
           "missing_from_concept": {
             "items": {
               "type": "string"
@@ -2213,11 +2266,6 @@
             "type": "array",
             "title": "Missing From Concept",
             "description": "What the restaurant concept still needs, most important first"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
           },
           "creator": {
             "$ref": "#/components/schemas/CreatorSummaryOut"
@@ -2243,27 +2291,46 @@
             "title": "Original Words",
             "description": "What the creator said about the concept, in their own words, oldest first"
           },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/BrandVersionOut"
+            },
+            "type": "array",
+            "title": "Versions",
+            "description": "Newest first: the first one is how the brand is now"
+          },
           "conversation": {
             "$ref": "#/components/schemas/HqConversationOut"
           }
         },
         "type": "object",
         "required": [
-          "id",
           "status",
           "main_cuisine",
           "secondary_cuisine",
           "food_format",
           "summary",
           "city",
-          "missing_from_concept",
+          "identity",
+          "strategy",
+          "production",
+          "estimated_fields",
+          "dishes",
+          "average_dish_price",
+          "desired_earnings",
+          "id",
           "created_at",
+          "version",
+          "missing",
+          "missing_from_concept",
           "creator",
           "conversation_started_at",
           "original_words",
+          "versions",
           "conversation"
         ],
-        "title": "HqBrandDetailOut"
+        "title": "HqBrandDetailOut",
+        "description": "What the list shows, the whole brand as the creator sees it, and more."
       },
       "HqBrandOut": {
         "properties": {

@@ -4,7 +4,7 @@ Public functions for other modules are exported here.
 """
 
 from melio.modules.brands.ai_tools import AGENT_ACTIONS
-from melio.modules.brands.api.schemas import BrandOut
+from melio.modules.brands.api.schemas import BrandDetailOut, BrandOut, BrandVersionOut
 from melio.modules.brands.application.concept import (
     ConceptInput,
     create_empty_brand,
@@ -23,16 +23,23 @@ from melio.modules.brands.application.hq import (
     BrandPage,
     get_brand_for_hq,
     list_brands_for_hq,
+    open_brand_for_hq,
 )
+from melio.modules.brands.application.view import BrandView, list_versions
 from melio.modules.brands.domain.brand import Brand
+from melio.modules.brands.domain.version import BrandVersion
 
 __all__ = [
     "AGENT_ACTIONS",
     "Brand",
+    "BrandDetailOut",
     "BrandDraft",
     "BrandForAi",
     "BrandOut",
     "BrandPage",
+    "BrandVersion",
+    "BrandVersionOut",
+    "BrandView",
     "ConceptInput",
     "create_empty_brand",
     "get_brand",
@@ -40,6 +47,8 @@ __all__ = [
     "get_brand_for_hq",
     "list_brands",
     "list_brands_for_hq",
+    "list_versions",
+    "open_brand_for_hq",
     "register_subscribers",
     "save_brand_draft",
     "save_restaurant_concept",

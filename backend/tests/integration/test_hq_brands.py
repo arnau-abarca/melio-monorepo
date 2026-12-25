@@ -1,4 +1,4 @@
-"""HQ lists brands and opens one with its conversation (tasks 2.21 and 2.22)."""
+"""HQ lists brands and opens one with everything about it (tasks 2.21, 2.22 and 3.12)."""
 
 from typing import Any
 from uuid import UUID, uuid7
@@ -91,9 +91,96 @@ async def test_a_creator_who_never_wrote(client: httpx.AsyncClient) -> None:
     assert (brand["main_cuisine"], brand["conversation_started_at"]) == (None, None)
     opened = (await client.get(f"{BRANDS}/{brand['id']}", headers=HQ)).json()
     assert opened["original_words"] == []
+    assert (opened["dishes"], opened["versions"], opened["version"]) == ([], [], 0)
     assert opened["conversation"]["id"] == conversation["id"]
     assert opened["conversation"]["messages"] == []
     assert opened["conversation"]["ai_cost_micro_usd"] == 0
+
+
+async def test_the_whole_brand_with_its_versions(
+    client: httpx.AsyncClient, llm: FakeLlmProvider
+) -> None:
+    ana = await new_creator(client)
+    conversation = await start(client, ana)
+    dishes = [
+        {"name": "Gyro taco", "main_ingredients": ["pork"], "price": 12.5, "stated": ["name"]},
+        {"name": "Bowl", "description": "With feta", "price": 10},
+    ]
+    draft = {
+        "name": "Opa Güey",
+        "story": "Two grandmothers meet.",
+        "tone_of_voice": "Cheeky",
+        "colors": [{"hex": "#FF6600"}],
+        "typography": "Rounded",
+        "target_customer": "Students",
+        "positioning": "Fun and quick",
+        "value_proposition": "Two cuisines in one",
+        "equipment": [{"value": "fryer"}],
+        "techniques": ["frying"],
+        "complexity": {"level": "medium", "reason": "Two sauces"},
+        "stated": ["name"],
+        "add_dishes": dishes,
+    }
+    change = {"change_dishes": [{"dish": "Gyro taco", "price": 15}]}
+    llm.prepare(
+        PreparedReply(
+            actions=(
+                ("save_restaurant_concept", CONCEPT),
+                ("save_brand_draft", draft),
+                ("set_desired_earnings", {"amount": 1.5}),
+                ("set_desired_earnings", {"amount": 2, "dish": "Bowl"}),
+                ("save_brand_draft", change),
+            )
+        ),
+        PreparedReply(text="Fet!"),
+    )
+    await write(client, ana, conversation, "Fes-ho tot")
+
+    brand_id = conversation["brand"]["id"]
+    opened = (await client.get(f"{BRANDS}/{brand_id}", headers=HQ)).json()
+    assert opened["identity"] == {
+        "name": "Opa Güey",
+        "story": "Two grandmothers meet.",
+        "tone_of_voice": "Cheeky",
+        "colors": [{"hex": "#FF6600", "name": None}],
+        "typography": "Rounded",
+    }
+    assert opened["strategy"] == {
+        "target_customer": "Students",
+        "positioning": "Fun and quick",
+        "value_proposition": "Two cuisines in one",
+    }
+    assert opened["production"] == {
+        "equipment": [{"value": "fryer", "description": None}],
+        "techniques": ["frying"],
+        "complexity": {"level": "medium", "reason": "Two sauces"},
+    }
+    assert "name" not in opened["estimated_fields"]
+    assert "story" in opened["estimated_fields"]
+
+    def euros(cents: int) -> dict[str, Any]:
+        return {"amount_minor": cents, "currency": "EUR"}
+
+    taco, bowl = opened["dishes"]
+    assert (taco["price"], taco["desired_earnings"], taco["earnings_percentage"]) == (
+        euros(1500), euros(150), 10.0,
+    )  # fmt: skip
+    assert (bowl["description"], bowl["desired_earnings"], bowl["has_own_earnings"]) == (
+        "With feta", euros(200), True,
+    )  # fmt: skip
+    assert opened["average_dish_price"] == euros(1250)
+    assert opened["desired_earnings"] == {"answer": "amount", "amount": euros(150)}
+
+    versions = opened["versions"]
+    assert [v["number"] for v in versions] == [5, 4, 3, 2, 1]
+    assert opened["version"] == 5
+    assert [v["brand"]["dishes"][0]["price"] for v in versions[:2]] == [euros(1500), euros(1250)]
+
+    # The same brand, missing items and versions as the creator sees.
+    mine = (await client.get(f"/v1/studio/brands/{brand_id}", headers=ana)).json()
+    assert opened | mine == opened
+    history = (await client.get(f"/v1/studio/brands/{brand_id}/versions", headers=ana)).json()
+    assert versions == history["items"]
 
 
 async def test_all_creators_a_page_at_a_time(client: httpx.AsyncClient) -> None:
