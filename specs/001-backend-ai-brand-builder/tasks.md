@@ -395,10 +395,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 2.16, 2.21
   - Check: both tests pass.
   - Done 2026-12-25: `tests/integration/test_scenarios.py`. In scenario 2 the creator really disconnects after the first word, and HQ still finds the fusion. The replies are prepared, so in scenario 3 the test checks what leads the agent to its question; the real question is checked in 2.25.
-- [ ] **2.25** *(you)* With the real Claude: write the Greek-Mexican idea and find the fusion in the HQ list, then write a vague idea and check the first question. Give your opinion on tone and questions, and we adjust the instructions if needed. Run the 5 samples. Cost: a few cents.
+- [x] **2.25** *(you)* With the real Claude: write the Greek-Mexican idea and find the fusion in the HQ list, then write a vague idea and check the first question. Give your opinion on tone and questions, and we adjust the instructions if needed. Run the 5 samples. Cost: a few cents.
   - Needs: 2.23, 2.24
   - Check: you confirm that both scenarios work and are happy with the tone.
-  - In progress 2026-12-25: the 5 samples were run once with the real Claude and all passed, for $0.0669. Still needed from you: try both ideas yourself and give your opinion on the tone.
+  - Done 2026-12-25: the founder tried both ideas on `/docs` with the real Claude. HQ showed the Greek and Mexican fusion, and the first question to the vague idea was what kind of food to offer, with nothing saved. The 5 samples also passed, for $0.0669. The founder chose to leave fine-tuning the tone for later (3.13 and 3.16), so the instructions stay at v1.
 - [ ] **2.26** Close phase 2 and reach **Milestone A**: memory bank updated, pull request reviewed and merged.
   - Needs: 2.17, 2.18, 2.19, 2.20, 2.22, 2.25
   - Check: all phase 2 boxes are ticked and the CI run is green.
@@ -741,4 +741,4 @@ Add a line when a task cannot be finished or needs help, and leave its box empty
 
 | Task | Date | What is blocking it or what help is needed | Resolved |
 |---|---|---|---|
-| 2.25 | 2026-12-25 | The founder's own try and opinion on tone and questions. Task 2.26 waits for it. | |
+| 2.25 | 2026-12-25 | The founder's own try and opinion on tone and questions. Task 2.26 waits for it. | 2026-12-25: both scenarios work; tone left for phase 3 |
