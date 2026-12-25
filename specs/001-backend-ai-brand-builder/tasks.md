@@ -435,14 +435,16 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 3.2
   - Check: unit tests cover a normal menu and a menu with no prices.
   - Done 2026-12-25: dishes without a price are left out of the average, which is rounded to the nearest cent.
-- [ ] **3.5** Add the missing-items checklist as a single function. It returns stable codes and readable labels for two stages:
+- [x] **3.5** Add the missing-items checklist as a single function. It returns stable codes and readable labels for two stages:
   - "written concept" (FR-16, plus the brand name, C9)
   - "confirmation" (FR-27): name, main cuisine, food format, identity, positioning, value proposition, a priced menu of 4 to 8 dishes, logo, city, desired earnings answered, and audience answered
   - Needs: 3.3
   - Check: one unit test per item, each showing it is reported as missing and then disappears once it is filled in.
-- [ ] **3.6** Add the migration for the new brand fields and the `brands_dishes` table.
+  - Done 2026-12-25: `missing_items` in `brands/domain/checklist.py`. The label says which part is missing, such as "Identity: colors, typography" or "Menu: dishes to add: 1". Identity needs its story, tone of voice, colors and typography. An amount for every single dish also counts as desired earnings answered. The target customer, equipment and complexity are not required, because FR-16 and FR-27 do not list them. The brand has a `logo_file_id`, which stays empty until 5.12. The agent and the API use the checklist from 3.10 and 3.11; until then they keep the shorter list from phase 2.
+- [x] **3.6** Add the migration for the new brand fields and the `brands_dishes` table.
   - Needs: 3.1, 3.2, 3.3
   - Check: `alembic upgrade head` and `alembic check` pass.
+  - Done 2026-12-25: migration `21ea7c5bc581`. Brands are now saved and read with all their details, dishes, desired earnings and logo. Each record keeps a list of the fields the agent estimated. Brands saved before this change are kept, which a test covers.
 - [ ] **3.7** Add brand versions: after every change, save a complete copy in `brands_versions` with an increasing number and the actor, and record `BrandVersionCreated` (FR-19).
   - Needs: 3.6
   - Check: a test changes a dish and shows the new version, with the previous one unchanged.

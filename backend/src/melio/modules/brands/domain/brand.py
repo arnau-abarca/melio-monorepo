@@ -71,6 +71,7 @@ class Brand:
     production: Production = field(default_factory=Production)
     dishes: tuple[Dish, ...] = ()  # in the order of the menu
     desired_earnings: DesiredEarnings | None = None  # None: not asked yet
+    logo_file_id: UUID | None = None  # chosen by the creator (task 5.12)
     created_at: datetime
 
     @classmethod
