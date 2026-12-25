@@ -35,10 +35,12 @@ Last updated: 2026-12-25
 - Phase 3, tasks 3.1 to 3.4: rules for identity, strategy, production, dishes, desired earnings and the average price, in the `brands` domain. 432 tests pass.
 - Phase 3, task 3.5: one checklist of what a brand still needs, to accept the written concept and to confirm the brand. The agent and the API start using it in 3.10 and 3.11. 450 tests pass.
 - Phase 3, task 3.6: the brand details, dishes, desired earnings and logo are saved in the database (`brands_brands` and the new `brands_dishes`). 458 tests pass.
+- Phase 3, task 3.7: every change to a brand keeps a complete copy with a number and who made it (`brands_versions`), and records `BrandVersionCreated`. 467 tests pass.
+- Phase 3, tasks 3.8 to 3.10: the agent can fill in and change the whole brand and its dishes (`save_brand_draft`) and record desired earnings (`set_desired_earnings`). After every action and in every turn it is told what is still missing. 498 tests pass.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: phase 3 from task 3.7, then phases 4 to 7.
+- Implement the AI Brand Builder backend: phase 3 from task 3.11, then phases 4 to 7.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.

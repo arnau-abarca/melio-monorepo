@@ -11,8 +11,8 @@ from melio.kernel.cities import City, Market
 from melio.kernel.errors import ConflictError, NotFoundError
 from melio.kernel.money import Money
 from melio.modules.brands.domain.catalog import Choice, Cuisine, FoodFormat
-from melio.modules.brands.domain.checks import invalid, merged
-from melio.modules.brands.domain.details import Identity, Production, Strategy
+from melio.modules.brands.domain.checks import invalid
+from melio.modules.brands.domain.details import Identity, Production, Strategy, merged
 from melio.modules.brands.domain.menu import (
     MAX_DISHES,
     MIN_DISHES,
@@ -192,6 +192,18 @@ class Brand:
             if dish.id == dish_id:
                 return dish
         raise NotFoundError("This dish is not in the menu", code="dish_not_found")
+
+    def dish_named(self, name: str) -> Dish:
+        """Capital letters and extra spaces do not matter."""
+        wanted = " ".join(name.split()).casefold()
+        for dish in self.dishes:
+            if dish.name.value.casefold() == wanted:
+                return dish
+        raise NotFoundError(
+            "No dish in the menu has this name",
+            code="dish_not_found",
+            details={"dish": name, "menu": [dish.name.value for dish in self.dishes]},
+        )
 
     def set_desired_earnings(self, answer: DesiredEarnings) -> bool:
         """For the whole menu. Dishes with their own amount keep it (FR-20)."""

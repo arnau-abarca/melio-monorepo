@@ -1,7 +1,6 @@
 """The report that the command prints."""
 
 from collections.abc import Sequence
-from dataclasses import asdict
 
 from evals.runner import Outcome
 
@@ -28,7 +27,7 @@ def _sample(outcome: Outcome) -> list[str]:
         author = "Creator" if message.from_creator else "Agent"
         lines.append(f"  {author}: " + message.text.replace("\n", "\n    "))
     if outcome.saved is not None:
-        saved = {k: v for k, v in asdict(outcome.saved).items() if k != "still_missing" and v}
+        saved = {k: v for k, v in outcome.saved.items() if v}
         lines += ["", "  Saved: " + (", ".join(f"{k}: {v}" for k, v in saved.items()) or "nothing")]
     for check in outcome.checks:
         if check.passed:

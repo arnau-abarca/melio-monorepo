@@ -445,18 +445,22 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 3.1, 3.2, 3.3
   - Check: `alembic upgrade head` and `alembic check` pass.
   - Done 2026-12-25: migration `21ea7c5bc581`. Brands are now saved and read with all their details, dishes, desired earnings and logo. Each record keeps a list of the fields the agent estimated. Brands saved before this change are kept, which a test covers.
-- [ ] **3.7** Add brand versions: after every change, save a complete copy in `brands_versions` with an increasing number and the actor, and record `BrandVersionCreated` (FR-19).
+- [x] **3.7** Add brand versions: after every change, save a complete copy in `brands_versions` with an increasing number and the actor, and record `BrandVersionCreated` (FR-19).
   - Needs: 3.6
   - Check: a test changes a dish and shows the new version, with the previous one unchanged.
-- [ ] **3.8** Add the `save_brand_draft` action: it saves any part of the brand, and adds, changes or removes dishes, then returns the new version number.
+  - Done 2026-12-25: `save_change` in `brands/application/versions.py` saves a brand, its new version and the event together, and migration `68a0885f7a94` adds the table. Saving the restaurant concept and correcting the profile city, which changes the creator's drafts, already use it. An empty brand has no version until its first change, and saving without changes creates none. Brands saved before this task get version 1 with their next change.
+- [x] **3.8** Add the `save_brand_draft` action: it saves any part of the brand, and adds, changes or removes dishes, then returns the new version number.
   - Needs: 3.7, 2.11
   - Check: tests show a partial update, and that a ninth dish is rejected without saving.
-- [ ] **3.9** Add the `set_desired_earnings` action: an amount or "not sure", for the menu or one dish.
+  - Done 2026-12-25: `save_brand_draft` in `brands/application/draft.py`. It saves everything in the call or nothing. The agent refers to dishes by name, never by ID, and writes prices in euros. Each value is saved as the agent's estimate unless it says that the creator gave or approved it, and a value the creator gave stays theirs if the agent sends it again. The cuisine, format, summary and city stay in `save_restaurant_concept`. The logo is added in 5.12.
+- [x] **3.9** Add the `set_desired_earnings` action: an amount or "not sure", for the menu or one dish.
   - Needs: 3.7, 2.11
   - Check: tests cover the menu amount, a single dish, and "not sure".
-- [ ] **3.10** After every action, return what is still missing to the agent, and include it in the context of each turn (FR-8).
+  - Done 2026-12-25: `set_desired_earnings`, in the same file. It returns the amount for each dish and its percentage of the price (FR-21). "Not sure" about a single dish removes its own amount, so the one for the menu applies (founder's decision, 2026-12-25).
+- [x] **3.10** After every action, return what is still missing to the agent, and include it in the context of each turn (FR-8).
   - Needs: 3.5, 3.8, 3.9
   - Check: a test shows that the action result lists the missing items, and that they shrink as fields are filled in.
+  - Done 2026-12-25: `brands/application/for_ai.py`. The agent gets the checklist from 3.5 in two groups, what the written concept needs and what else is needed to confirm, plus the one-sentence summary, which does not block either stage. The note in each turn now has the whole brand, its dishes and which values are estimates. Instructions v1 only cover the restaurant concept, so the agent needs v2 (3.13) to use all this well. The logo and the audience answers are on the list, but the agent has no action to save them, which v2 must explain.
 - [ ] **3.11** Creator requests: `GET /v1/studio/brands/{id}` shows the brand, its dishes with their percentages, and what is missing. `GET /v1/studio/brands/{id}/versions` shows earlier versions.
   - Needs: 3.7, 3.4
   - Check: tests show the content, and that another creator's brand returns "not found".
@@ -469,13 +473,15 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - the desired earnings question
   - when the creator changes the amount for the menu and some dishes have their own, those dishes keep it. If it is not clear whether the creator means them too, the agent asks before changing them (founder's decision, 2026-12-25)
   - when the desired earnings are higher than the price of a dish, the agent clearly points it out and asks whether the creator wants to change the amount. If they do not, it is kept (founder's decision, 2026-12-25)
+  - when the creator brings up a second, separate brand, the agent does not save it over the current one. It explains that each conversation builds one brand, suggests starting a new conversation for the other idea, and carries on with the current one. If it is not clear whether the new idea replaces the current one, joins it as a fusion or is a separate brand, the agent asks before saving (founder's decision, 2026-12-25)
+  - never asking the two audience questions (follower range and main audience city) in the chat. When the brand is nearly ready, the agent says that there are two quick audience questions to answer before confirming (founder's decision, 2026-12-25)
   - never asking about equipment
   - no promises of launch, partner or income
   - no claims about name availability, allergens or health
   - declining hateful, illegal or impersonating concepts
   - Needs: 3.10
   - Check: the version number increases, and runs record v2.
-- [ ] **3.14** Add quality samples for complete menus and the rules: a hateful concept, a request to copy an existing brand, and a request for guaranteed income. The checks cover 4 to 8 dishes, all priced, prices labeled indicative, and no promises.
+- [ ] **3.14** Add quality samples for complete menus and the rules: a hateful concept, a request to copy an existing brand, a request for guaranteed income, and a second, separate brand in the same conversation. The checks cover 4 to 8 dishes, all priced, prices labeled indicative, no promises, and the first brand's concept kept when a second one comes up.
   - Needs: 3.13, 2.23
   - Check: the dry run passes with the fake provider.
 - [ ] **3.15** Add integration tests for scenario 6 (change a dish and its price, and see both versions) and for the stored amounts in scenario 7 (€1.50 for the menu and €2 for one dish).

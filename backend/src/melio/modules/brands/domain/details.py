@@ -5,9 +5,10 @@ An empty field is not known yet. In an update it means "nothing new".
 
 import re
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 from enum import StrEnum
 from functools import partial
+from typing import Any
 
 from melio.modules.brands.domain.catalog import Choice, Equipment
 from melio.modules.brands.domain.checks import checked_list, checked_text, invalid
@@ -28,6 +29,19 @@ def check_detail[T](
     """Replaces a field of a frozen record with its checked value."""
     if detail is not None:
         object.__setattr__(owner, field, replace(detail, value=check(detail.value)))
+
+
+def merged[T](current: T, update: Any) -> T:
+    """`current` with what `update` brings. Empty means "nothing new", so it stays as it was.
+
+    What the creator said stays theirs if the agent sends the same value again as an estimate.
+    """
+    changes = {}
+    for field in fields(update):
+        old, new = getattr(current, field.name), getattr(update, field.name)
+        if new is not None and old != replace(new, is_estimate=False):
+            changes[field.name] = new
+    return replace(current, **changes)  # type: ignore[type-var]
 
 
 @dataclass(frozen=True, slots=True)

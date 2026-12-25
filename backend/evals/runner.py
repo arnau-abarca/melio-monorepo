@@ -6,7 +6,7 @@ Every sample gets its own temporary database, so nothing touches the local data.
 import asyncio
 import re
 import shutil
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
@@ -43,7 +43,7 @@ class Outcome:
     sample: Sample
     checks: list[Check] = field(default_factory=list)
     messages: list[ai.VisibleMessage] = field(default_factory=list)
-    saved: brands.BrandForAi | None = None
+    saved: Mapping[str, str | None] | None = None  # the restaurant concept
     cost_micro_usd: int = 0
 
     @property
@@ -102,7 +102,7 @@ async def _run_sample(sample: Sample, settings: Settings) -> Outcome:
             conversation = (await ai.get_conversations_of_brands(ctx, [brand.id]))[brand.id]
             outcome.messages = await ai.get_visible_messages(ctx, started.id)
             outcome.cost_micro_usd = await ai.get_ai_cost_micro_usd(ctx, started.id)
-        outcome.saved = brands.BrandForAi.of(brand)
+        outcome.saved = brands.BrandForAi.of(brand, audience_answered=False).restaurant_concept
         outcome.checks = [
             Check("replies", "all", failure or "all", failure is None),
             *_check_concept(sample, brand, conversation),

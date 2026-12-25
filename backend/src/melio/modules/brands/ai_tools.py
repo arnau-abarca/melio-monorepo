@@ -1,25 +1,45 @@
-"""The brand actions offered to the AI agent (task 2.11).
+"""The brand actions offered to the AI agent (tasks 2.11 and 3.8 to 3.10).
 
 They use the same use cases as people do. The creator's own words come from our code, so
 the model can never reword them (FR-11).
 """
 
 from collections.abc import Mapping
-from dataclasses import asdict
-from typing import Any
+from decimal import Decimal
+from typing import Annotated, Any, Self
 
-from pydantic import Field
+from pydantic import Field, WithJsonSchema, model_validator
 
 from melio.infra.agent_actions import ActionInput, ActionScope, AgentAction, ApprovalLevel
 from melio.infra.context import Context
 from melio.kernel.events import ActorType
 from melio.kernel.languages import Language
-from melio.modules.brands.application.concept import (
-    BrandForAi,
-    ConceptInput,
-    save_restaurant_concept,
+from melio.kernel.money import Money
+from melio.modules import partners
+from melio.modules.brands.application.concept import ConceptInput, save_restaurant_concept
+from melio.modules.brands.application.draft import (
+    BrandDraft,
+    save_brand_draft,
+    set_desired_earnings,
 )
-from melio.modules.brands.domain.catalog import Cuisine, FoodFormat
+from melio.modules.brands.application.for_ai import (
+    concept_for_ai,
+    earnings_for_ai,
+    missing_for_ai,
+)
+from melio.modules.brands.domain.brand import Brand
+from melio.modules.brands.domain.catalog import Choice, Cuisine, Equipment, FoodFormat
+from melio.modules.brands.domain.details import (
+    Color,
+    Complexity,
+    ComplexityLevel,
+    Detail,
+    Identity,
+    Production,
+    Strategy,
+)
+from melio.modules.brands.domain.menu import CURRENCY, DesiredEarnings, Dish, DishUpdate
+from melio.modules.brands.infrastructure.repository import BrandRepository
 
 _OTHER = "Only with `other`: what it is, in a few words, such as Peruvian."
 
@@ -64,7 +84,213 @@ async def _save_restaurant_concept(
     brand = await save_restaurant_concept(
         ctx, scope.brand_id, concept, creator_id=scope.creator_id, actor=ActorType.AGENT
     )
-    return {"saved": True, "concept": asdict(BrandForAi.of(brand))}
+    return await _saved(ctx, brand, concept=concept_for_ai(brand))
+
+
+# Euros, because that is how people and the model write prices. Exact: never a float.
+Euros = Annotated[Decimal, Field(decimal_places=2), WithJsonSchema({"type": "number"})]
+
+
+def _money(euros: Decimal) -> Money:
+    return Money(amount_minor=int(euros * 100), currency=CURRENCY)
+
+
+class _MarkedInput(ActionInput):
+    """Values that may come from the creator or from the agent. Unmarked ones are estimates."""
+
+    stated: list[str] = Field(
+        default_factory=list,
+        description="The names of the fields in this same object that the creator gave or "
+        "clearly approved. Anything you worked out or proposed stays out, and is saved as "
+        "your estimate.",
+    )
+
+    @model_validator(mode="after")
+    def _only_what_is_sent(self) -> Self:
+        sent = {name for name, value in self if value is not None} - {"stated"}
+        if unknown := sorted(set(self.stated) - sent):
+            raise ValueError(f"stated names fields that are not sent here: {', '.join(unknown)}")
+        return self
+
+    def detail[T](self, field: str, value: T | None) -> Detail[T] | None:
+        return Detail(value, is_estimate=field not in self.stated) if value is not None else None
+
+
+class ColorInput(ActionInput):
+    hex: str = Field(description="Such as #FF6600.")
+    name: str | None = Field(None, description="Such as burnt orange.")
+
+
+class EquipmentInput(ActionInput):
+    value: Equipment
+    description: str | None = Field(
+        None, description="Only with `other`: what it is, in a few words, such as smoker."
+    )
+
+
+class ComplexityInput(ActionInput):
+    level: ComplexityLevel
+    reason: str = Field(description="Why, in one or two sentences.")
+
+
+class _DishInput(_MarkedInput):
+    description: str | None = Field(None, description="One or two sentences.")
+    main_ingredients: list[str] | None = Field(None, description="The complete list.")
+    price: Euros | None = Field(None, description="In euros, VAT included, such as 12.5.")
+
+    def details(self) -> dict[str, Any]:
+        ingredients = tuple(self.main_ingredients) if self.main_ingredients is not None else None
+        price = _money(self.price) if self.price is not None else None
+        return {
+            "description": self.detail("description", self.description),
+            "main_ingredients": self.detail("main_ingredients", ingredients),
+            "price": self.detail("price", price),
+        }
+
+
+class NewDishInput(_DishInput):
+    name: str
+
+
+class ChangedDishInput(_DishInput):
+    dish: str = Field(description="The name it has now.")
+    new_name: str | None = Field(None, description="Only to rename it.")
+
+
+class SaveBrandDraftInput(_MarkedInput):
+    name: str | None = Field(None, description="The name of the restaurant.")
+    story: str | None = Field(None, description="Up to 2000 characters.")
+    tone_of_voice: str | None = None
+    colors: list[ColorInput] | None = Field(
+        None, description="1 to 6 colors. Replaces the saved list."
+    )
+    typography: str | None = None
+    target_customer: str | None = None
+    positioning: str | None = None
+    value_proposition: str | None = None
+    equipment: list[EquipmentInput] | None = Field(
+        None,
+        description="What a kitchen needs to cook the whole menu. Work it out yourself, and "
+        "never ask. Replaces the saved list.",
+    )
+    techniques: list[str] | None = Field(
+        None, description="Cooking techniques for the whole menu. Replaces the saved list."
+    )
+    complexity: ComplexityInput | None = Field(
+        None, description="How hard the whole menu is to produce."
+    )
+    remove_dishes: list[str] = Field(
+        default_factory=list, description="Names of dishes to take off the menu."
+    )
+    change_dishes: list[ChangedDishInput] = Field(
+        default_factory=list, description="Dishes already on the menu, with only what changes."
+    )
+    add_dishes: list[NewDishInput] = Field(
+        default_factory=list, description="New dishes. A menu has 4 to 8, all different."
+    )
+
+
+def _draft(ctx: Context, given: SaveBrandDraftInput) -> BrandDraft:
+    colors = equipment = complexity = None
+    if given.colors is not None:
+        colors = tuple(Color(color.hex, color.name) for color in given.colors)
+    if given.equipment is not None:
+        equipment = tuple(Choice(item.value, item.description) for item in given.equipment)
+    if given.complexity is not None:
+        complexity = Complexity(given.complexity.level, given.complexity.reason)
+    techniques = tuple(given.techniques) if given.techniques is not None else None
+    return BrandDraft(
+        identity=Identity(
+            name=given.detail("name", given.name),
+            story=given.detail("story", given.story),
+            tone_of_voice=given.detail("tone_of_voice", given.tone_of_voice),
+            colors=given.detail("colors", colors),
+            typography=given.detail("typography", given.typography),
+        ),
+        strategy=Strategy(
+            target_customer=given.detail("target_customer", given.target_customer),
+            positioning=given.detail("positioning", given.positioning),
+            value_proposition=given.detail("value_proposition", given.value_proposition),
+        ),
+        production=Production(
+            equipment=given.detail("equipment", equipment),
+            techniques=given.detail("techniques", techniques),
+            complexity=given.detail("complexity", complexity),
+        ),
+        remove_dishes=tuple(given.remove_dishes),
+        change_dishes=tuple(
+            (dish.dish, DishUpdate(name=dish.detail("new_name", dish.new_name), **dish.details()))
+            for dish in given.change_dishes
+        ),
+        add_dishes=tuple(
+            Dish(
+                id=ctx.ids.new_id(),
+                name=Detail(dish.name, is_estimate="name" not in dish.stated),
+                **dish.details(),
+            )
+            for dish in given.add_dishes
+        ),
+    )
+
+
+async def _save_brand_draft(
+    ctx: Context, scope: ActionScope, given: SaveBrandDraftInput
+) -> Mapping[str, Any]:
+    brand = await save_brand_draft(
+        ctx,
+        scope.brand_id,
+        _draft(ctx, given),
+        creator_id=scope.creator_id,
+        actor=ActorType.AGENT,
+    )
+    return await _saved(ctx, brand, desired_earnings=earnings_for_ai(brand))
+
+
+class SetDesiredEarningsInput(ActionInput):
+    amount: Euros | None = Field(
+        None,
+        description="Euros per dish sold, such as 1.5. Exactly what the creator said, never "
+        "your suggestion. 0 is a valid answer.",
+    )
+    not_sure: bool = Field(
+        False, description="True, without an amount, if the creator does not know."
+    )
+    dish: str | None = Field(
+        None,
+        description="The name of a dish, only if the answer is for that dish alone. Leave it "
+        "out for the whole menu.",
+    )
+
+    @model_validator(mode="after")
+    def _one_answer(self) -> Self:
+        if (self.amount is None) is not self.not_sure:
+            raise ValueError("Send either an amount or not_sure, and not both")
+        return self
+
+
+async def _set_desired_earnings(
+    ctx: Context, scope: ActionScope, given: SetDesiredEarningsInput
+) -> Mapping[str, Any]:
+    brand = await set_desired_earnings(
+        ctx,
+        scope.brand_id,
+        DesiredEarnings(_money(given.amount) if given.amount is not None else None),
+        dish_name=given.dish,
+        creator_id=scope.creator_id,
+        actor=ActorType.AGENT,
+    )
+    return await _saved(ctx, brand, desired_earnings=earnings_for_ai(brand))
+
+
+async def _saved(ctx: Context, brand: Brand, **shown: Any) -> dict[str, Any]:
+    """Every action ends by saying what is still missing (FR-8)."""
+    audience_answered = await partners.has_answered_audience(ctx, brand.creator_id)
+    return {
+        "saved": True,
+        "version": await BrandRepository(ctx.session).last_version_number(brand.id),
+        **shown,
+        "still_missing": missing_for_ai(brand, audience_answered=audience_answered),
+    }
 
 
 AGENT_ACTIONS: tuple[AgentAction[Any], ...] = (
@@ -79,5 +305,31 @@ AGENT_ACTIONS: tuple[AgentAction[Any], ...] = (
         input_type=SaveRestaurantConceptInput,
         approval=ApprovalLevel.AUTO,
         run=_save_restaurant_concept,
+    ),
+    AgentAction(
+        name="save_brand_draft",
+        description=(
+            "Saves any part of the brand: identity, strategy, production and dishes. Send only "
+            "what is new or changes; what you leave out keeps its saved value. It saves "
+            "everything or, if something is wrong, nothing. The cuisine, food format, summary "
+            "and city go in `save_restaurant_concept`. It returns the version "
+            "number, the prices and desired earnings, and what is still missing."
+        ),
+        input_type=SaveBrandDraftInput,
+        approval=ApprovalLevel.AUTO,
+        run=_save_brand_draft,
+    ),
+    AgentAction(
+        name="set_desired_earnings",
+        description=(
+            "Saves how much the creator would like to earn per dish sold: an amount or that "
+            "they are not sure. It applies to the whole menu, except dishes with their own "
+            "amount, which keep it. For one dish, send its name; there, `not_sure` removes its "
+            "own amount and the one for the menu applies again. It returns the amount for each "
+            "dish, the percentage of its price and what is still missing."
+        ),
+        input_type=SetDesiredEarningsInput,
+        approval=ApprovalLevel.AUTO,
+        run=_set_desired_earnings,
     ),
 )

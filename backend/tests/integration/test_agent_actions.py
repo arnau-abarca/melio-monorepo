@@ -17,7 +17,7 @@ from melio.modules import brands
 from melio.modules.ai import ActionCall, ActionResult
 from melio.modules.ai.application.actions import ActionRegistry, brand_builder_actions
 from melio.modules.brands.domain.brand import Brand
-from melio.modules.brands.domain.catalog import Cuisine, FoodFormat
+from melio.modules.brands.domain.catalog import Cuisine, Equipment, FoodFormat
 from melio.modules.brands.infrastructure.repository import BrandRepository
 from melio.modules.partners.domain.creator import Creator
 
@@ -52,8 +52,9 @@ def field_names(schema: Any) -> set[str]:
 
 
 def test_the_agent_has_exactly_these_actions() -> None:
-    assert [a.name for a in brand_builder_actions.definitions] == ["save_restaurant_concept"]
-    assert [a.approval for a in brands.AGENT_ACTIONS] == [ApprovalLevel.AUTO]
+    names = ["save_restaurant_concept", "save_brand_draft", "set_desired_earnings"]
+    assert [a.name for a in brand_builder_actions.definitions] == names
+    assert {a.approval for a in brands.AGENT_ACTIONS} == {ApprovalLevel.AUTO}
 
 
 def test_no_action_accepts_a_brand_or_creator_from_the_model() -> None:
@@ -65,10 +66,11 @@ def test_no_action_accepts_a_brand_or_creator_from_the_model() -> None:
 
 
 def test_the_model_is_given_the_lists() -> None:
-    [action] = brand_builder_actions.definitions
-    lists = action.input_schema["$defs"]
+    concept, draft, *_ = brand_builder_actions.definitions
+    lists = concept.input_schema["$defs"]
     assert lists["Cuisine"]["enum"] == [c.value for c in Cuisine]
     assert lists["FoodFormat"]["enum"] == [f.value for f in FoodFormat]
+    assert draft.input_schema["$defs"]["Equipment"]["enum"] == [e.value for e in Equipment]
 
 
 async def test_saves_the_concept_and_says_what_is_missing(ctx: Context, scope: ActionScope) -> None:
@@ -78,15 +80,20 @@ async def test_saves_the_concept_and_says_what_is_missing(ctx: Context, scope: A
     assert not result.is_error
     assert content == {
         "saved": True,
+        "version": 1,
         "concept": {
             "main_cuisine": "Greek",
             "secondary_cuisine": "Mexican",
             "food_format": None,
             "summary": None,
             "city": "Vic",
-            "still_missing": ["food_format", "summary"],
         },
+        "still_missing": content["still_missing"],
     }
+    missing = content["still_missing"]
+    assert "main_cuisine" not in missing["written_concept"]
+    assert {"food_format", "summary"} <= set(missing["written_concept"])
+    assert "city" not in missing["confirmation"]
     brand = await stored(ctx, scope)
     assert brand.is_fusion
     assert brand.city is not None
@@ -163,7 +170,7 @@ async def test_an_action_that_fails_halfway_is_undone(ctx: Context, scope: Actio
 
 
 def test_the_agent_cannot_be_given_what_only_a_person_may_do() -> None:
-    [save] = brands.AGENT_ACTIONS
+    save = brands.AGENT_ACTIONS[0]
     with pytest.raises(ValueError, match="needs a person"):
         ActionRegistry([replace(save, approval=ApprovalLevel.REQUIRES_APPROVAL)])
     with pytest.raises(ValueError, match="two actions"):

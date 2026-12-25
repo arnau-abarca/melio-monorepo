@@ -22,9 +22,10 @@ def _checked_amount(amount: Money, field: str, *, lowest: int) -> Money:
     if amount.currency != CURRENCY:
         raise invalid("wrong_currency", "Amounts are in euros", field)
     if not lowest <= amount.amount_minor <= MAX_AMOUNT.amount_minor:
+        lowest_euros, highest_euros = lowest / 100, MAX_AMOUNT.amount_minor / 100
         raise invalid(
             "amount_out_of_range",
-            f"The amount must be between {lowest} and {MAX_AMOUNT.amount_minor} cents",
+            f"The amount must be between €{lowest_euros:.2f} and €{highest_euros:.2f}",
             field,
         )
     return amount

@@ -1,9 +1,9 @@
-"""Database tables of the brands module (tasks 2.3 and 3.6)."""
+"""Database tables of the brands module (tasks 2.3, 3.6 and 3.7)."""
 
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import JSON, ForeignKey, String
+from sqlalchemy import JSON, ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from melio.infra.database import Base, RecordMixin
@@ -76,3 +76,17 @@ class DishRecord(RecordMixin, Base):
     # Only if this dish has its own amount. Otherwise the one for the menu applies.
     own_earnings_minor: Mapped[int | None]
     own_earnings_currency: Mapped[str | None] = mapped_column(String(3))
+
+
+class BrandVersionRecord(RecordMixin, Base):
+    """Only ever added, never changed."""
+
+    __tablename__ = "brands_versions"
+    # Its index also finds the versions of a brand.
+    __table_args__ = (UniqueConstraint("brand_id", "number"),)
+
+    brand_id: Mapped[UUID] = mapped_column(ForeignKey("brands_brands.id", ondelete="CASCADE"))
+    number: Mapped[int]
+    actor_type: Mapped[str] = mapped_column(String(20))
+    # The whole brand with its dishes, so later changes to the other tables do not affect it.
+    content: Mapped[dict[str, Any]] = mapped_column(JSON)

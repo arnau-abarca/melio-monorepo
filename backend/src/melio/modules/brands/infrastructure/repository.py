@@ -1,15 +1,18 @@
-"""Saves and loads brands with their dishes (tasks 2.3 and 3.6)."""
+"""Saves and loads brands with their dishes and versions (tasks 2.3, 3.6 and 3.7)."""
 
+from datetime import datetime
 from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from pydantic import TypeAdapter
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from melio.kernel.cities import City
 from melio.kernel.errors import NotFoundError
+from melio.kernel.events import ActorType
 from melio.kernel.money import Money
 from melio.modules.brands.domain.brand import Brand, BrandStatus
 from melio.modules.brands.domain.catalog import Choice, Cuisine, Equipment, FoodFormat
@@ -23,9 +26,17 @@ from melio.modules.brands.domain.details import (
     Strategy,
 )
 from melio.modules.brands.domain.menu import DesiredEarnings, Dish
-from melio.modules.brands.infrastructure.tables import BrandRecord, DishRecord
+from melio.modules.brands.domain.version import BrandVersion
+from melio.modules.brands.infrastructure.tables import (
+    BrandRecord,
+    BrandVersionRecord,
+    DishRecord,
+)
 
 _WITH_DISHES = selectinload(BrandRecord.dishes)
+# Turns a whole brand into JSON and back. Versions already saved must stay readable: a new
+# field of the brand needs a default, and renaming or removing one needs a migration.
+_COPY = TypeAdapter(Brand)
 
 
 class BrandRepository:
@@ -39,6 +50,7 @@ class BrandRepository:
         await self._session.flush()
 
     async def save(self, brand: Brand) -> None:
+        """Without a version. Use cases call `save_change` in `application/versions.py`."""
         _fill(await self._record(brand.id, brand.creator_id), brand)
         await self._session.flush()
 
@@ -71,6 +83,36 @@ class BrandRepository:
         )
         return [_to_brand(record) for record in await self._session.scalars(query)]
 
+    async def last_version_number(self, brand_id: UUID) -> int:
+        """0 if the brand has not changed since it was created."""
+        query = select(func.max(BrandVersionRecord.number)).where(
+            BrandVersionRecord.brand_id == brand_id
+        )
+        return await self._session.scalar(query) or 0
+
+    async def add_version(self, brand: Brand, *, actor: ActorType, now: datetime) -> BrandVersion:
+        """A copy of the brand as it is now, with the next number."""
+        record = BrandVersionRecord(
+            brand_id=brand.id,
+            number=await self.last_version_number(brand.id) + 1,
+            actor_type=actor.value,
+            content=_COPY.dump_python(brand, mode="json"),
+            created_at=now,
+        )
+        self._session.add(record)
+        await self._session.flush()
+        return _to_version(record)
+
+    async def list_versions(self, brand_id: UUID, *, creator_id: UUID) -> list[BrandVersion]:
+        """Newest first. The first one is the brand as it is now."""
+        await self._record(brand_id, creator_id)  # another creator's brand is "not found"
+        query = (
+            select(BrandVersionRecord)
+            .where(BrandVersionRecord.brand_id == brand_id)
+            .order_by(BrandVersionRecord.number.desc())
+        )
+        return [_to_version(record) for record in await self._session.scalars(query)]
+
     async def _record(self, brand_id: UUID, creator_id: UUID) -> BrandRecord:
         record = await self._session.get(BrandRecord, brand_id, options=[_WITH_DISHES])
         if record is None or record.creator_id != creator_id:
@@ -80,6 +122,15 @@ class BrandRepository:
 
 def _not_found() -> NotFoundError:
     return NotFoundError("This brand does not exist", code="brand_not_found")
+
+
+def _to_version(record: BrandVersionRecord) -> BrandVersion:
+    return BrandVersion(
+        number=record.number,
+        brand=_COPY.validate_python(record.content),
+        actor_type=ActorType(record.actor_type),
+        created_at=record.created_at,
+    )
 
 
 def _fill(record: BrandRecord, brand: Brand) -> None:

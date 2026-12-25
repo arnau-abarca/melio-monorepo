@@ -1,8 +1,5 @@
 """Small checks that the brand rules share."""
 
-from dataclasses import fields, replace
-from typing import Any
-
 from melio.kernel.errors import ValidationFailedError
 
 
@@ -30,10 +27,3 @@ def checked_list(items: tuple[str, ...], field: str, *, limit: int) -> tuple[str
     if len(tidy) > limit:
         raise invalid("list_too_long", f"{field} has at most {limit} items", field)
     return tuple(tidy.values())
-
-
-def merged[T](current: T, update: Any) -> T:
-    """`current` with what `update` brings. Empty means "nothing new", so it stays as it was."""
-    new = {f.name: getattr(update, f.name) for f in fields(update)}
-    changes = {name: value for name, value in new.items() if value is not None}
-    return replace(current, **changes)  # type: ignore[type-var]

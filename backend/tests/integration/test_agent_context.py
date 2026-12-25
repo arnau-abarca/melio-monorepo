@@ -17,8 +17,19 @@ from melio.modules.ai.application.actions import brand_builder_actions
 from melio.modules.ai.application.agent_context import build_request, note_if_changed
 from melio.modules.ai.domain.conversation import Conversation
 from melio.modules.ai.prompts import load_instructions
+from melio.modules.brands.domain.catalog import Choice, Equipment
+from melio.modules.brands.domain.details import (
+    Color,
+    Complexity,
+    ComplexityLevel,
+    Identity,
+    Production,
+)
+from melio.modules.brands.domain.menu import DesiredEarnings, Dish
 from melio.modules.partners.application.profile import correct_profile
-from melio.modules.partners.domain.creator import Creator
+from melio.modules.partners.domain.creator import AudienceAnswer, Creator, FollowerRange
+from tests.unit.test_brand_details import estimated, said
+from tests.unit.test_menu import euros
 
 
 @pytest.fixture
@@ -67,14 +78,20 @@ async def test_contact_details_never_reach_the_provider(
 async def test_the_note_says_what_is_known_and_missing(
     ctx: Context, conversation: Conversation
 ) -> None:
-    assert known(await note_if_changed(ctx, conversation, [])) == {
+    note = known(await note_if_changed(ctx, conversation, []))
+    assert list(note["still_missing"]["written_concept"]) == [
+        "main_cuisine", "food_format", "name", "identity", "positioning", "value_proposition",
+        "menu", "summary",
+    ]  # fmt: skip
+    assert list(note["still_missing"]["confirmation"]) == ["desired_earnings", "logo", "audience"]
+    assert note == {
         "creator_profile": {
             "city": "Barcelona",
             "follower_range": None,
             "main_audience_city": None,
             "main_audience_not_sure": False,
         },
-        "still_missing": ["main_cuisine", "food_format", "summary"],
+        "still_missing": note["still_missing"],
         "restaurant_concept": {
             "main_cuisine": None,
             "secondary_cuisine": None,
@@ -82,7 +99,81 @@ async def test_the_note_says_what_is_known_and_missing(
             "summary": None,
             "city": "Barcelona",
         },
+        "brand": {},
+        "menu": [],
+        "desired_earnings": "not asked",
     }
+
+
+async def test_the_note_has_the_whole_brand(ctx: Context, conversation: Conversation) -> None:
+    async def save(draft: brands.BrandDraft) -> brands.Brand:
+        return await brands.save_brand_draft(
+            ctx, conversation.brand_id, draft,
+            creator_id=conversation.creator_id, actor=ActorType.AGENT,
+        )  # fmt: skip
+
+    smoker = Choice(Equipment.OTHER, "Smoker")
+    taco = Dish(
+        id=uuid7(),
+        name=said("Gyro taco"),
+        main_ingredients=estimated(("pork", "yoghurt")),
+        price=estimated(euros(1250)),
+    )
+    await save(
+        brands.BrandDraft(
+            identity=Identity(
+                name=said("Opa"), colors=estimated((Color("#FF6600", "Orange"), Color("#000000")))
+            ),
+            production=Production(
+                equipment=estimated((Choice(Equipment.FRYER), smoker)),
+                complexity=estimated(Complexity(ComplexityLevel.LOW, "Few steps")),
+            ),
+            add_dishes=(taco,),
+        )
+    )
+    await brands.set_desired_earnings(
+        ctx, conversation.brand_id, DesiredEarnings(euros(150)),
+        creator_id=conversation.creator_id, actor=ActorType.AGENT,
+    )  # fmt: skip
+    note = known(await note_if_changed(ctx, conversation, []))
+    assert note["brand"] == {
+        "name": "Opa",
+        "colors": ["#FF6600 Orange", "#000000"],
+        "equipment": ["fryer", "other: Smoker"],
+        "complexity": "low: Few steps",
+        "your_estimates": ["colors", "equipment", "complexity"],
+    }
+    assert note["menu"] == [
+        {
+            "name": "Gyro taco",
+            "main_ingredients": ["pork", "yoghurt"],
+            "price": 12.5,
+            "your_estimates": ["main_ingredients", "price"],
+            "desired_earnings": 1.5,
+            "percentage_of_price": 12.0,
+        }
+    ]
+    assert note["desired_earnings"] == 1.5
+    missing = note["still_missing"]
+    assert missing["written_concept"]["identity"] == "Identity: story, tone of voice, typography"
+    assert missing["written_concept"]["menu"] == "Menu: dishes to add: 3"
+    assert str(taco.id) not in str(note)
+
+
+async def test_the_audience_is_missing_until_both_answers_are_there(
+    ctx: Context, conversation: Conversation
+) -> None:
+    async def missing() -> bool:
+        note = known(await note_if_changed(ctx, conversation, []))
+        return "audience" in note["still_missing"]["confirmation"]
+
+    await correct_profile(
+        ctx, conversation.creator_id, {"follower_range": FollowerRange.FROM_1K_TO_5K}
+    )
+    assert await missing()
+    not_sure = AudienceAnswer(city=None)
+    await correct_profile(ctx, conversation.creator_id, {"main_audience": not_sure})
+    assert not await missing()
 
 
 async def test_a_new_note_only_when_something_changed(

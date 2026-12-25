@@ -59,7 +59,11 @@ async def test_scenario_2_a_fusion_from_someone_who_leaves(
         "Love it.",
         "What would you sell?",
     ]
-    assert (await event_types(database))[-2:] == ["ConversationStarted", "ConceptIdentified"]
+    assert (await event_types(database))[-3:] == [
+        "ConversationStarted",
+        "BrandVersionCreated",
+        "ConceptIdentified",
+    ]
 
 
 async def test_scenario_3_a_vague_idea(
@@ -83,7 +87,7 @@ async def test_scenario_3_a_vague_idea(
     assert message == CreatorMessage(idea)
     assert isinstance(note, SystemNote)
     known = json.loads(note.text.split("\n", 1)[1])
-    assert known["still_missing"][0] == "main_cuisine"
+    assert next(iter(known["still_missing"]["written_concept"])) == "main_cuisine"
 
     # HQ sees the conversation, without a made-up concept.
     [brand] = (await client.get(BRANDS, headers=HQ)).json()["items"]
