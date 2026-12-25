@@ -411,26 +411,30 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 **Goal:** the agent turns the concept into a full brand that the creator can change.
 **Covers:** FR-16 to FR-22. Scenario 6, plus the stored amounts in scenario 7.
 
-- [ ] **3.1** Add the remaining brand fields:
+- [x] **3.1** Add the remaining brand fields:
   - identity: name, story, tone of voice, colors, typography
   - strategy: target customer, positioning, value proposition
   - production: equipment from the list, techniques, and complexity (`low`, `medium` or `high`) with a reason
   - a marker on each value the agent estimated
   - Needs: 2.2
   - Check: unit tests cover equipment from the list only, and complexity always having a reason.
-- [ ] **3.2** Add the `Dish` record: name, description, main ingredients, and price as `Money` in euros including VAT, marked as indicative. A menu has at most 8 dishes. Fewer than 4 is allowed in a draft but counts as missing.
+  - Done 2026-12-25: `brands/domain/details.py`. Each value says whether it is an estimate of the agent or something the creator said. What an update does not mention stays as it was. Texts have a maximum length, and a brand has at most 6 colors.
+- [x] **3.2** Add the `Dish` record: name, description, main ingredients, and price as `Money` in euros including VAT, marked as indicative. A menu has at most 8 dishes. Fewer than 4 is allowed in a draft but counts as missing.
   - Needs: 3.1, 1.6
   - Check: unit tests show that a ninth dish and a negative price are rejected.
-- [ ] **3.3** Add desired earnings (FR-20 to FR-22):
+  - Done 2026-12-25: `brands/domain/menu.py`. A price must be above zero and at most €200 (founder's decision), which catches amounts sent 100 times too big, such as €800 for an €8 burger. The same maximum applies to desired earnings. Two dishes in a menu cannot have the same name. Dishes can be added, changed and removed, and a confirmed brand refuses all three.
+- [x] **3.3** Add desired earnings (FR-20 to FR-22):
   - a menu-wide state: not asked, "not sure", or an amount
   - an optional amount for a single dish
   - the effective amount for each dish
   - the percentage of the price, always calculated and never stored
   - Needs: 3.2
   - Check: unit tests set €1.50 for the menu and €2 for one dish, change a price and show the amount kept with the percentage updated, and cover "not sure".
-- [ ] **3.4** Calculate the average dish price from the current prices. A brand with no priced dishes shows none.
+  - Done 2026-12-25: in the same file. A dish with its own amount keeps it when the amount for the menu changes, until the creator removes it. €0 is a valid answer, different from "not sure". The percentage has one decimal.
+- [x] **3.4** Calculate the average dish price from the current prices. A brand with no priced dishes shows none.
   - Needs: 3.2
   - Check: unit tests cover a normal menu and a menu with no prices.
+  - Done 2026-12-25: dishes without a price are left out of the average, which is rounded to the nearest cent.
 - [ ] **3.5** Add the missing-items checklist as a single function. It returns stable codes and readable labels for two stages:
   - "written concept" (FR-16, plus the brand name, C9)
   - "confirmation" (FR-27): name, main cuisine, food format, identity, positioning, value proposition, a priced menu of 4 to 8 dishes, logo, city, desired earnings answered, and audience answered
@@ -461,6 +465,8 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - the written concept presentation
   - prices labeled as indicative and including VAT
   - the desired earnings question
+  - when the creator changes the amount for the menu and some dishes have their own, those dishes keep it. If it is not clear whether the creator means them too, the agent asks before changing them (founder's decision, 2026-12-25)
+  - when the desired earnings are higher than the price of a dish, the agent clearly points it out and asks whether the creator wants to change the amount. If they do not, it is kept (founder's decision, 2026-12-25)
   - never asking about equipment
   - no promises of launch, partner or income
   - no claims about name availability, allergens or health

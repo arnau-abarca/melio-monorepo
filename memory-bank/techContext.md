@@ -32,7 +32,8 @@ Last updated: 2026-12-25
 - `MELIO_LLM_PROVIDER` chooses between the free test AI (`fake`, the default) and Claude (`anthropic`, paid).
 - Functions that read every creator's data are named `..._for_hq` or live in `application/hq.py`. Only `analytics` and HQ requests may use them, never a creator's request.
 - Quality checks: `uv run python -m evals --dry-run` is free; without `--dry-run` it uses the real Claude and costs money. Samples are in `backend/evals/samples/`. Run them after changing the agent instructions.
-- Prices are in `src/melio/modules/ai/domain/pricing.py`. A new model needs a price there.
+- Brand rules are in `src/melio/modules/brands/domain/`: `brand.py`, `details.py` (identity, strategy, production) and `menu.py` (dishes, earnings, average price). `Detail` holds a value and whether the agent estimated it. In an update, an empty field means "nothing new".
+- Prices of the AI models are in `src/melio/modules/ai/domain/pricing.py`. A new model needs a price there.
 
 ## Local development
 - `uv` is installed per user in `~/.local/bin`; add it to `PATH` if a terminal cannot find it.

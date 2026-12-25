@@ -1,14 +1,27 @@
-"""The brand and its restaurant concept (task 2.2, FR-9 to FR-12)."""
+"""The brand: its restaurant concept (task 2.2), details and menu (tasks 3.1 to 3.4)."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime
+from decimal import Decimal
 from enum import StrEnum
 from typing import Self
 from uuid import UUID
 
 from melio.kernel.cities import City, Market
-from melio.kernel.errors import ConflictError, ValidationFailedError
+from melio.kernel.errors import ConflictError, NotFoundError
+from melio.kernel.money import Money
 from melio.modules.brands.domain.catalog import Choice, Cuisine, FoodFormat
+from melio.modules.brands.domain.checks import invalid, merged
+from melio.modules.brands.domain.details import Identity, Production, Strategy
+from melio.modules.brands.domain.menu import (
+    MAX_DISHES,
+    MIN_DISHES,
+    DesiredEarnings,
+    Dish,
+    DishUpdate,
+    average_price,
+    percentage_of_price,
+)
 
 
 class BrandStatus(StrEnum):
@@ -32,10 +45,6 @@ class ConceptUpdate:
     city: City | None = None
 
 
-def _invalid(code: str, message: str, field: str) -> ValidationFailedError:
-    return ValidationFailedError(message, code=code, details={"field": field})
-
-
 def _same(one: Choice[Cuisine], two: Choice[Cuisine]) -> bool:
     # Two different "other" cuisines can still be a fusion.
     return one.value is two.value and (
@@ -57,6 +66,11 @@ class Brand:
     # The city given for the brand or, if there is none, the one in the creator's profile.
     city: City | None = None
     city_from_profile: bool = True
+    identity: Identity = field(default_factory=Identity)
+    strategy: Strategy = field(default_factory=Strategy)
+    production: Production = field(default_factory=Production)
+    dishes: tuple[Dish, ...] = ()  # in the order of the menu
+    desired_earnings: DesiredEarnings | None = None  # None: not asked yet
     created_at: datetime
 
     @classmethod
@@ -90,7 +104,7 @@ class Brand:
         self._check_editable()
         words = update.original_words.strip()
         if not words:
-            raise _invalid(
+            raise invalid(
                 "original_words_required", "The creator's words are required", "original_words"
             )
         main = update.main_cuisine or self.main_cuisine
@@ -99,29 +113,27 @@ class Brand:
             secondary = self.secondary_cuisine
         food_format = update.food_format or self.food_format
         if main is None and secondary is not None:
-            raise _invalid(
+            raise invalid(
                 "main_cuisine_required", "A fusion needs a main cuisine first", "main_cuisine"
             )
         if main is not None and secondary is not None and _same(main, secondary):
-            raise _invalid(
+            raise invalid(
                 "cuisine_repeated",
                 "The secondary cuisine cannot repeat the main one",
                 "secondary_cuisine",
             )
         if main is None and food_format is None:
-            raise _invalid(
-                "concept_unknown", "A cuisine or a food format is needed", "main_cuisine"
-            )
+            raise invalid("concept_unknown", "A cuisine or a food format is needed", "main_cuisine")
         summary = " ".join((update.summary or "").split()) or self.summary
         if summary is not None and len(summary) > 300:
-            raise _invalid(
+            raise invalid(
                 "summary_too_long", "The summary must be one sentence, up to 300 characters",
                 "summary",
             )  # fmt: skip
 
         city = update.city
         if city is not None and max(len(city.as_written), len(city.standard)) > 100:
-            raise _invalid("city_too_long", "The city has at most 100 characters", "city")
+            raise invalid("city_too_long", "The city has at most 100 characters", "city")
 
         before = (self.main_cuisine, self.secondary_cuisine, self.food_format)
         self.main_cuisine, self.secondary_cuisine, self.food_format = main, secondary, food_format
@@ -131,6 +143,89 @@ class Brand:
         if city is not None:
             self.city, self.city_from_profile = city, False
         return before != (main, secondary, food_format)
+
+    def update_details(
+        self,
+        *,
+        identity: Identity | None = None,
+        strategy: Strategy | None = None,
+        production: Production | None = None,
+    ) -> bool:
+        """Returns whether anything changed. What an update leaves out stays as it was."""
+        self._check_editable()
+        before = (self.identity, self.strategy, self.production)
+        self.identity = merged(self.identity, identity) if identity else self.identity
+        self.strategy = merged(self.strategy, strategy) if strategy else self.strategy
+        self.production = merged(self.production, production) if production else self.production
+        return before != (self.identity, self.strategy, self.production)
+
+    @property
+    def missing_dishes(self) -> int:
+        """How many the menu still needs."""
+        return max(0, MIN_DISHES - len(self.dishes))
+
+    @property
+    def average_dish_price(self) -> Money | None:
+        """Never typed in or stored by itself. None if no dish has a price."""
+        return average_price(self.dishes)
+
+    def add_dish(self, dish: Dish) -> None:
+        self._check_editable()
+        if len(self.dishes) >= MAX_DISHES:
+            raise invalid("menu_full", f"A menu has at most {MAX_DISHES} dishes", "dishes")
+        self._check_dish_name(dish)
+        self.dishes = (*self.dishes, dish)
+
+    def change_dish(self, dish_id: UUID, update: DishUpdate) -> bool:
+        """Returns whether anything changed."""
+        current = self.dish(dish_id)
+        return self._replace_dish(merged(current, update))
+
+    def remove_dish(self, dish_id: UUID) -> None:
+        self._check_editable()
+        removed = self.dish(dish_id)
+        self.dishes = tuple(dish for dish in self.dishes if dish is not removed)
+
+    def dish(self, dish_id: UUID) -> Dish:
+        for dish in self.dishes:
+            if dish.id == dish_id:
+                return dish
+        raise NotFoundError("This dish is not in the menu", code="dish_not_found")
+
+    def set_desired_earnings(self, answer: DesiredEarnings) -> bool:
+        """For the whole menu. Dishes with their own amount keep it (FR-20)."""
+        self._check_editable()
+        changed = answer != self.desired_earnings
+        self.desired_earnings = answer
+        return changed
+
+    def set_dish_earnings(self, dish_id: UUID, amount: Money | None) -> bool:
+        """For one dish. Without an amount, the one for the menu applies again."""
+        return self._replace_dish(replace(self.dish(dish_id), own_earnings=amount))
+
+    def earnings_for(self, dish: Dish) -> Money | None:
+        """What applies to a dish: its own amount or, if it has none, the one for the menu."""
+        if dish.own_earnings is not None:
+            return dish.own_earnings
+        return self.desired_earnings.amount if self.desired_earnings else None
+
+    def earnings_percentage(self, dish: Dish) -> Decimal | None:
+        """Of the current price (FR-21)."""
+        return percentage_of_price(self.earnings_for(dish), dish)
+
+    def _replace_dish(self, new: Dish) -> bool:
+        self._check_editable()
+        self._check_dish_name(new)
+        before = self.dishes
+        self.dishes = tuple(new if dish.id == new.id else dish for dish in before)
+        return before != self.dishes
+
+    def _check_dish_name(self, new: Dish) -> None:
+        name = new.name.value.casefold()
+        if any(d.id != new.id and d.name.value.casefold() == name for d in self.dishes):
+            raise invalid(
+                "dish_repeated", "The menu already has a dish with this name", "dish_name"
+            )
 
     def follow_profile_city(self, profile_city: City | None) -> None:
         """The creator corrected their profile. A city given for the brand itself wins."""

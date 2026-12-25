@@ -32,10 +32,11 @@ Last updated: 2026-12-25
 - Phase 2, code review of pull request #5, with its six findings fixed (a false error after a complete reply, a conversation that could stay blocked after a refusal, retrying a refused message, a false error when only the run record fails, cities over 100 characters, and the quality checks with an empty key). 382 tests pass.
 - Phase 2 closed: pull request #5 merged into `main` on 2026-12-25. Milestone A reached: a creator's message becomes demand data that HQ can use.
 - Phase 3, task 3.18: a retry is no longer offered when the reply was already complete. 383 tests pass.
+- Phase 3, tasks 3.1 to 3.4: rules for identity, strategy, production, dishes, desired earnings and the average price, in the `brands` domain. They are not in the database yet (3.6). 432 tests pass.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: phase 3 from task 3.1, then phases 4 to 7.
+- Implement the AI Brand Builder backend: phase 3 from task 3.5, then phases 4 to 7.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.
