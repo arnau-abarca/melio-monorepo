@@ -41,7 +41,7 @@ link-mode = "copy"
 [tool.ruff]
 line-length = 100
 target-version = "py314"
-src = ["src", "tests"]
+src = [".", "src", "tests"]
 
 [tool.ruff.lint]
 # E/W pycodestyle, F pyflakes, I import order, B bugbear, UP modern Python,
@@ -55,7 +55,7 @@ select = ["E", "W", "F", "I", "B", "UP", "SIM", "N", "ASYNC", "S", "RUF"]
 [tool.mypy]
 python_version = "3.14"
 mypy_path = "src"
-packages = ["melio"]
+packages = ["melio", "evals"]
 warn_unused_ignores = true
 warn_redundant_casts = true
 check_untyped_defs = true

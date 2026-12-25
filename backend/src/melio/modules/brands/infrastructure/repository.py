@@ -31,6 +31,20 @@ class BrandRepository:
         """Another creator's brand is "not found", so nobody learns that it exists."""
         return _to_brand(await self._record(brand_id, creator_id))
 
+    async def get_for_hq(self, brand_id: UUID) -> Brand:
+        """Whoever it belongs to. Never use it in a creator's request."""
+        record = await self._session.get(BrandRecord, brand_id)
+        if record is None:
+            raise _not_found()
+        return _to_brand(record)
+
+    async def list_newest_first(self, *, limit: int, before: UUID | None = None) -> list[Brand]:
+        """Every creator's. IDs sort by creation time, so `before` continues after the last one."""
+        query = select(BrandRecord).order_by(BrandRecord.id.desc()).limit(limit)
+        if before is not None:
+            query = query.where(BrandRecord.id < before)
+        return [_to_brand(record) for record in await self._session.scalars(query)]
+
     async def list_for_creator(self, creator_id: UUID) -> list[Brand]:
         query = (
             select(BrandRecord)
@@ -42,8 +56,12 @@ class BrandRepository:
     async def _record(self, brand_id: UUID, creator_id: UUID) -> BrandRecord:
         record = await self._session.get(BrandRecord, brand_id)
         if record is None or record.creator_id != creator_id:
-            raise NotFoundError("This brand does not exist", code="brand_not_found")
+            raise _not_found()
         return record
+
+
+def _not_found() -> NotFoundError:
+    return NotFoundError("This brand does not exist", code="brand_not_found")
 
 
 def _fill(record: BrandRecord, brand: Brand) -> None:

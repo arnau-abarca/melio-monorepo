@@ -63,6 +63,14 @@ class ConversationRepository:
         )
         return [_to_conversation(record) for record in await self._session.scalars(query)]
 
+    async def of_brands(self, brand_ids: Iterable[UUID]) -> dict[UUID, Conversation]:
+        """By brand, whoever they belong to. Never use it in a creator's request."""
+        query = select(ConversationRecord).where(ConversationRecord.brand_id.in_(set(brand_ids)))
+        return {
+            record.brand_id: _to_conversation(record)
+            for record in await self._session.scalars(query)
+        }
+
     async def add_messages(
         self, conversation_id: UUID, items: Iterable[StoredItem], now: datetime
     ) -> None:
@@ -126,6 +134,14 @@ class ConversationRepository:
             .order_by(RunRecord.id)
         )
         return [_to_run(record) for record in await self._session.scalars(query)]
+
+    async def total_cost_micro_usd(self, conversation_id: UUID) -> int:
+        total = await self._session.scalar(
+            select(func.sum(RunRecord.cost_micro_usd)).where(
+                RunRecord.conversation_id == conversation_id
+            )
+        )
+        return int(total or 0)
 
     async def _record(self, conversation_id: UUID, creator_id: UUID) -> ConversationRecord:
         record = await self._session.get(ConversationRecord, conversation_id)

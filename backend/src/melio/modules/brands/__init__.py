@@ -15,6 +15,11 @@ from melio.modules.brands.application.concept import (
     register_subscribers,
     save_restaurant_concept,
 )
+from melio.modules.brands.application.hq import (
+    BrandPage,
+    get_brand_for_hq,
+    list_brands_for_hq,
+)
 from melio.modules.brands.domain.brand import Brand
 
 __all__ = [
@@ -22,11 +27,14 @@ __all__ = [
     "Brand",
     "BrandForAi",
     "BrandOut",
+    "BrandPage",
     "ConceptInput",
     "create_empty_brand",
     "get_brand",
     "get_brand_for_ai",
+    "get_brand_for_hq",
     "list_brands",
+    "list_brands_for_hq",
     "register_subscribers",
     "save_restaurant_concept",
 ]

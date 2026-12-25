@@ -3,6 +3,7 @@
 The migrations run once per test run, and each test gets its own copy of the empty result.
 """
 
+import asyncio
 import shutil
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
@@ -10,14 +11,17 @@ from pathlib import Path
 
 import httpx
 import pytest
+import uvicorn
 from fastapi import FastAPI
 
 from melio.infra.context import Context
 from melio.infra.database import Database
 from melio.infra.settings import Settings
+from melio.integrations.llm.fake import FakeLlmProvider
 from melio.kernel.cities import City
 from melio.kernel.clock import FixedClock
 from melio.main import create_app, migrate
+from melio.modules.ai import TextPiece, TurnRequest, TurnResult
 from melio.modules.partners.application.creators import NewCreator, create_creator
 from melio.modules.partners.domain.creator import Creator, SocialAccount, SocialPlatform
 
@@ -90,3 +94,34 @@ async def ana(ctx: Context) -> Creator:
         city=City.from_text("BCN"),
     )
     return await create_creator(ctx, new, hq_user="marta")
+
+
+@pytest.fixture
+def gate(app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> asyncio.Event:
+    """The assistant stops after its first word until the gate opens."""
+    gate = asyncio.Event()
+    play = FakeLlmProvider.stream_turn
+
+    async def stream_turn(
+        self: FakeLlmProvider, request: TurnRequest
+    ) -> AsyncIterator[TextPiece | TurnResult]:
+        async for item in play(self, request):
+            yield item
+            await gate.wait()
+
+    monkeypatch.setattr(FakeLlmProvider, "stream_turn", stream_turn)
+    return gate
+
+
+@pytest.fixture
+async def live(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
+    server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="error", lifespan="off"))
+    serving = asyncio.create_task(server.serve())
+    async with asyncio.timeout(5):
+        while not server.started:  # noqa: ASYNC110 - Uvicorn has no event for this
+            await asyncio.sleep(0.01)
+    port = server.servers[0].sockets[0].getsockname()[1]
+    async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}", timeout=5) as client:
+        yield client
+    server.should_exit = True
+    await serving

@@ -1,0 +1,11 @@
+about = "A clear idea in Spanish: nothing needs to be asked about the food"
+language = "es"
+messages = [
+    "Quiero montar una marca de hamburguesas smash americanas en Barcelona, con salsas caseras y precios asequibles.",
+]
+
+[expected]
+main_cuisine = "American"
+secondary_cuisine = "none"
+food_format = "burgers"
+city = "Barcelona"

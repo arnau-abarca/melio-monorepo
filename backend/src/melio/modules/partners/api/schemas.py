@@ -111,6 +111,27 @@ class AudienceOut(BaseModel):
         return cls(not_sure=answer.not_sure, city=city)
 
 
+class CreatorSummaryOut(BaseModel):
+    """Who a brand belongs to, for HQ lists."""
+
+    id: UUID
+    email: str
+    social_account: SocialAccountOut
+    name: str | None
+    is_internal_tester: bool
+
+    @classmethod
+    def from_domain(cls, creator: Creator) -> Self:
+        account = creator.social_account
+        return cls(
+            id=creator.id,
+            email=creator.email,
+            social_account=SocialAccountOut(platform=account.platform, handle=account.handle),
+            name=creator.name,
+            is_internal_tester=creator.is_internal_tester,
+        )
+
+
 class HqCreatorOut(BaseModel):
     id: UUID
     email: str

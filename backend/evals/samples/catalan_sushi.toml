@@ -1,0 +1,16 @@
+about = "A Catalan idea without a city, which the agent has to ask for"
+language = "ca"
+messages = [
+    "M'agradaria fer menjar japonès, sobretot sushi, amb un toc divertit.",
+    "A Vic!",
+]
+
+[expected]
+main_cuisine = "Japanese"
+secondary_cuisine = "none"
+food_format = "sushi"
+city = "Vic"
+
+[expected.first_question]
+about = "the city"
+words = ["ciutat", "poble", "on "]

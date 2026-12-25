@@ -1,0 +1,8 @@
+about = "Scenario 2: a fusion, from someone who writes once and leaves"
+language = "en"
+messages = ["a Greek-Mexican place with funny branding"]
+
+# The format and the first question are left out: several would be right.
+[expected]
+main_cuisine = "Greek"
+secondary_cuisine = "Mexican"

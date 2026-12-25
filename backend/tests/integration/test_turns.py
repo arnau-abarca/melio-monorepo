@@ -4,18 +4,16 @@ These use a real server, because leaving halfway needs a real connection.
 """
 
 import asyncio
-from collections.abc import AsyncIterator
 from typing import Any
 from uuid import UUID
 
 import httpx
 import pytest
-import uvicorn
 from fastapi import FastAPI
 
-from melio.integrations.llm.fake import FakeLlmProvider, PreparedReply
+from melio.integrations.llm.fake import PreparedReply
 from melio.kernel.errors import ConflictError
-from melio.modules.ai import TextPiece, TurnRequest, TurnResult
+from melio.modules.ai import TextPiece
 from melio.modules.ai.agent import TurnDone, TurnFailed
 from melio.modules.ai.turns import TurnRunner
 from tests.integration.test_studio_conversations import CONVERSATIONS, new_creator
@@ -28,37 +26,6 @@ CONCEPT = {
     "city": "Vic",
 }
 SAVE = PreparedReply(text="Un moment.", actions=(("save_restaurant_concept", CONCEPT),))
-
-
-@pytest.fixture
-def gate(app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> asyncio.Event:
-    """The assistant stops after its first word until the gate opens."""
-    gate = asyncio.Event()
-    play = FakeLlmProvider.stream_turn
-
-    async def stream_turn(
-        self: FakeLlmProvider, request: TurnRequest
-    ) -> AsyncIterator[TextPiece | TurnResult]:
-        async for item in play(self, request):
-            yield item
-            await gate.wait()
-
-    monkeypatch.setattr(FakeLlmProvider, "stream_turn", stream_turn)
-    return gate
-
-
-@pytest.fixture
-async def live(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
-    server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="error", lifespan="off"))
-    serving = asyncio.create_task(server.serve())
-    async with asyncio.timeout(5):
-        while not server.started:  # noqa: ASYNC110 - Uvicorn has no event for this
-            await asyncio.sleep(0.01)
-    port = server.servers[0].sockets[0].getsockname()[1]
-    async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}", timeout=5) as client:
-        yield client
-    server.should_exit = True
-    await serving
 
 
 async def start(client: httpx.AsyncClient, creator: dict[str, str]) -> str:

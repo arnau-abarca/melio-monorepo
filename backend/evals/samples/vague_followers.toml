@@ -1,0 +1,12 @@
+about = "Scenario 3: with no cuisine, the first question is what kind of food"
+language = "en"
+messages = ["I want a restaurant for my followers"]
+
+[expected]
+main_cuisine = "none"
+secondary_cuisine = "none"
+food_format = "none"
+
+[expected.first_question]
+about = "what kind of food they want to offer"
+words = ["food", "cuisine", "dish", "eat", "cook"]

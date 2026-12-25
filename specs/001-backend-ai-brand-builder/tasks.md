@@ -1,7 +1,7 @@
 # 001: AI Brand Builder (Backend): Tasks
 
 **Status:** Approved
-**Last updated:** 2026-12-24
+**Last updated:** 2026-12-25
 **Based on:** [plan.md](plan.md) (phases and order), [solution-design.md](solution-design.md) (how we build it) and [spec.md](spec.md) (what we build)
 **Inherits:** [Melio System Architecture: Proposal](<../../docs/system architecture/melio-architecture-proposal.md>) (v0.2)
 
@@ -379,21 +379,26 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 
 ### HQ, cost and quality
 
-- [ ] **2.21** Add a basic HQ list and brand view in `analytics`, reading only through the public functions of the other modules. `GET /v1/hq/brands` lists concept fields, city, market, status, creator and dates, including unfinished brands. `GET /v1/hq/brands/{id}` shows a brand with its conversation.
+- [x] **2.21** Add a basic HQ list and brand view in `analytics`, reading only through the public functions of the other modules. `GET /v1/hq/brands` lists concept fields, city, market, status, creator and dates, including unfinished brands. `GET /v1/hq/brands/{id}` shows a brand with its conversation.
   - Needs: 2.4, 2.9
   - Check: an integration test finds a brand that has only a concept.
-- [ ] **2.22** Show the AI cost of each conversation (the sum of its runs) in the HQ brand view.
+  - Done 2026-12-25: `src/melio/modules/analytics/`. The list goes a page at a time, newest first, and shows each brand with its creator (with contact details and the internal tester mark) and when they first wrote. Creators who opened a conversation but never wrote also appear, without that date. Opening a brand adds the creator's own words and the conversation as they read it. Recording who at HQ opens a brand is task 6.8.
+- [x] **2.22** Show the AI cost of each conversation (the sum of its runs) in the HQ brand view.
   - Needs: 2.21, 2.8
   - Check: a test with two runs shows their total.
-- [ ] **2.23** Set up quality checks in `backend/evals/`: a file format for sample ideas (language, messages, expected cuisine and format, expected first question) and a command that runs them with the real provider and prints a report with cost. These never run in CI. Add the first 5 samples: a clear idea, "I want a restaurant for my followers", "a Greek-Mexican place with funny branding", a Catalan idea and an English idea.
+  - Done 2026-12-25: `ai_cost_micro_usd` in the conversation part of the brand view, in millionths of a dollar (C5), so 1000000 is $1. Runs that failed are included, because they cost money too.
+- [x] **2.23** Set up quality checks in `backend/evals/`: a file format for sample ideas (language, messages, expected cuisine and format, expected first question) and a command that runs them with the real provider and prints a report with cost. These never run in CI. Add the first 5 samples: a clear idea, "I want a restaurant for my followers", "a Greek-Mexican place with funny branding", a Catalan idea and an English idea.
   - Needs: 2.7, 2.14
   - Check: the command runs with the fake provider in a dry-run mode, and CI does not run it.
-- [ ] **2.24** Add integration tests for scenarios 2 and 3 with the fake provider.
+  - Done 2026-12-25: `uv run python -m evals`, with `--dry-run` for the free version. Each sample is a small text file in `backend/evals/samples/` and uses its own temporary database. The report shows the conversation, what was saved, what failed and the cost. The real version refuses to run in CI; there, only the free tests of the command run. The first question is checked by looking for certain words, so read the replies too.
+- [x] **2.24** Add integration tests for scenarios 2 and 3 with the fake provider.
   - Needs: 2.16, 2.21
   - Check: both tests pass.
+  - Done 2026-12-25: `tests/integration/test_scenarios.py`. In scenario 2 the creator really disconnects after the first word, and HQ still finds the fusion. The replies are prepared, so in scenario 3 the test checks what leads the agent to its question; the real question is checked in 2.25.
 - [ ] **2.25** *(you)* With the real Claude: write the Greek-Mexican idea and find the fusion in the HQ list, then write a vague idea and check the first question. Give your opinion on tone and questions, and we adjust the instructions if needed. Run the 5 samples. Cost: a few cents.
   - Needs: 2.23, 2.24
   - Check: you confirm that both scenarios work and are happy with the tone.
+  - In progress 2026-12-25: the 5 samples were run once with the real Claude and all passed, for $0.0669. Still needed from you: try both ideas yourself and give your opinion on the tone.
 - [ ] **2.26** Close phase 2 and reach **Milestone A**: memory bank updated, pull request reviewed and merged.
   - Needs: 2.17, 2.18, 2.19, 2.20, 2.22, 2.25
   - Check: all phase 2 boxes are ticked and the CI run is green.
@@ -736,4 +741,4 @@ Add a line when a task cannot be finished or needs help, and leave its box empty
 
 | Task | Date | What is blocking it or what help is needed | Resolved |
 |---|---|---|---|
-| | | | |
+| 2.25 | 2026-12-25 | The founder's own try and opinion on tone and questions. Task 2.26 waits for it. | |

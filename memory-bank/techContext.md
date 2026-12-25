@@ -1,6 +1,6 @@
 # Technical Context
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
 ## Foundational architecture
 - Shared backend for Studio, Kitchen and HQ; organize modules by business capability, not by product.
@@ -30,6 +30,8 @@ Last updated: 2026-12-24
 - The agent's turn is in `src/melio/modules/ai/agent.py`, and `turns.py` runs it in the background. Busy conversations are kept in memory, so this only works with one server process. Never store a cut-off or empty reply: Claude would reject the conversation from then on.
 - Claude ties its private thinking to the instructions, actions and model in use. The Claude adapter marks each reply with its `origin` and leaves out older thinking when any of them changes, so new instructions do not break earlier conversations.
 - `MELIO_LLM_PROVIDER` chooses between the free test AI (`fake`, the default) and Claude (`anthropic`, paid).
+- Functions that read every creator's data are named `..._for_hq` or live in `application/hq.py`. Only `analytics` and HQ requests may use them, never a creator's request.
+- Quality checks: `uv run python -m evals --dry-run` is free; without `--dry-run` it uses the real Claude and costs money. Samples are in `backend/evals/samples/`. Run them after changing the agent instructions.
 - Prices are in `src/melio/modules/ai/domain/pricing.py`. A new model needs a price there.
 
 ## Local development
