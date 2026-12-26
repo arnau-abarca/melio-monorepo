@@ -499,9 +499,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Check: the dry run passes with the fake provider.
   - Done 2026-12-26: five new samples in `evals/samples/` (a complete brand in Catalan and the four rules), ten in total. Four samples check a complete menu, in the three languages. Every sample also checks that nothing is promised. The checks on what the agent writes (`evals/text_checks.py`) look for words, so a person still has to read the conversations. The report now shows the name and the menu that were saved.
   - Extended 2026-12-26: three long samples (desired earnings, changes to the menu, and a creator who is not convinced), 13 in total. There are new checks for desired earnings, single dishes and internal notes. The report shows everything saved, including equipment, complexity, estimates and the version after each message. Second run with the real Claude, only the long samples and `catalan_sushi` three times, for $0.70: all correct, except for a false alarm of the price label check, now fixed.
-- [ ] **3.15** Add integration tests for scenario 6 (change a dish and its price, and see both versions) and for the stored amounts in scenario 7 (€1.50 for the menu and €2 for one dish).
+- [x] **3.15** Add integration tests for scenario 6 (change a dish and its price, and see both versions) and for the stored amounts in scenario 7 (€1.50 for the menu and €2 for one dish).
   - Needs: 3.11
   - Check: both tests pass.
+  - Done 2026-12-26: in `tests/integration/test_scenarios.py`. Both go from the conversation to what the creator and HQ see. Scenario 7 also changes a price, and shows that the amount stays and only the percentage changes. Its export is checked in 6.6.
 - [ ] **3.16** *(you)* Review several brands generated with the real Claude, and we improve the instructions together. Cost: about $1 to $2 per full conversation.
   - Needs: 3.14, 3.15
   - Check: you approve the quality of the brands.

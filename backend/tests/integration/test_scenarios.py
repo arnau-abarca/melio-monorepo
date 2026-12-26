@@ -16,6 +16,8 @@ from melio.infra.events import EventRecord
 from melio.integrations.llm.fake import PreparedReply
 from melio.modules.ai import CreatorMessage, SystemNote
 from tests.integration.test_hq_brands import BRANDS
+from tests.integration.test_hq_brands import start as start_brand
+from tests.integration.test_studio_brands import act, euros, get
 from tests.integration.test_studio_conversations import HQ, new_creator
 from tests.integration.test_studio_messages import read_events
 from tests.integration.test_turns import finished, leave_after_the_first_piece, start
@@ -96,3 +98,90 @@ async def test_scenario_3_a_vague_idea(
     opened = (await client.get(f"{BRANDS}/{brand['id']}", headers=HQ)).json()
     assert [m["text"] for m in opened["conversation"]["messages"]] == [idea, question]
     assert "ConceptIdentified" not in await event_types(database)
+
+
+MENU = {
+    "name": "Forn Canalla",
+    "add_dishes": [
+        {"name": "Margherita", "price": 10},
+        {"name": "Diavola", "price": 12.5},
+        {"name": "Quattro formaggi", "price": 13},
+        {"name": "Calzone", "price": 12},
+    ],
+}
+
+
+async def test_scenario_6_a_dish_and_its_price_change(
+    app: FastAPI, client: httpx.AsyncClient
+) -> None:
+    """The new version is shown and the earlier one is kept."""
+    ana = await new_creator(client)
+    conversation = await start_brand(client, ana)
+    brand_id = conversation["brand"]["id"]
+    await act(app, client, ana, conversation, ("save_brand_draft", MENU))
+    before = await get(client, ana, brand_id)
+
+    change = {"dish": "Diavola", "new_name": "Diavola with honey", "price": 14, "stated": ["price"]}
+    await act(app, client, ana, conversation, ("save_brand_draft", {"change_dishes": [change]}))
+
+    now = await get(client, ana, brand_id)
+    assert (before["version"], now["version"]) == (1, 2)
+    old, new = before["dishes"][1], now["dishes"][1]
+    assert (old["name"], old["price"]) == ("Diavola", euros(1250))
+    assert (new["name"], new["price"]) == ("Diavola with honey", euros(1400))
+    assert new["id"] == old["id"]
+    assert "price" not in new["estimated_fields"]  # the creator chose it
+    # Nothing else on the menu moved, and the average follows the new price.
+    assert [d for d in now["dishes"] if d != new] == [d for d in before["dishes"] if d != old]
+    assert before["average_dish_price"] == euros(1188)
+    assert now["average_dish_price"] == euros(1225)
+
+    # The creator and HQ both see the two versions, each one as it was.
+    versions = (await get(client, ana, f"{brand_id}/versions"))["items"]
+    assert [version["number"] for version in versions] == [2, 1]
+    assert [version["brand"]["dishes"] for version in versions] == [now["dishes"], before["dishes"]]
+    in_hq = (await client.get(f"{BRANDS}/{brand_id}", headers=HQ)).json()
+    assert in_hq["dishes"] == now["dishes"]
+    assert in_hq["versions"] == versions
+
+
+async def test_scenario_7_desired_earnings_for_the_menu_and_one_dish(
+    app: FastAPI, client: httpx.AsyncClient
+) -> None:
+    """€1.50 per dish and €2 for one of them. The HQ export is checked in task 6.6."""
+    ana = await new_creator(client)
+    conversation = await start_brand(client, ana)
+    brand_id = conversation["brand"]["id"]
+    await act(app, client, ana, conversation, ("save_brand_draft", MENU))
+    await act(app, client, ana, conversation, ("set_desired_earnings", {"amount": 1.5}))
+    only_one = {"amount": 2, "dish": "Margherita"}
+    await act(app, client, ana, conversation, ("set_desired_earnings", only_one))
+
+    async def earnings() -> list[tuple[str, int, bool, float]]:
+        """As the creator sees them, after checking that HQ sees the same."""
+        brand = await get(client, ana, brand_id)
+        in_hq = (await client.get(f"{BRANDS}/{brand_id}", headers=HQ)).json()
+        for seen in (brand, in_hq):
+            assert seen["desired_earnings"] == {"answer": "amount", "amount": euros(150)}
+        assert in_hq["dishes"] == brand["dishes"]
+        return [
+            (
+                dish["name"],
+                dish["desired_earnings"]["amount_minor"],
+                dish["has_own_earnings"],
+                dish["earnings_percentage"],
+            )
+            for dish in brand["dishes"]
+        ]
+
+    others = [
+        ("Diavola", 150, False, 12.0),
+        ("Quattro formaggi", 150, False, 11.5),
+        ("Calzone", 150, False, 12.5),
+    ]
+    assert await earnings() == [("Margherita", 200, True, 20.0), *others]
+
+    # A new price keeps the amount, and only the percentage changes (FR-21).
+    change = {"change_dishes": [{"dish": "Margherita", "price": 8}]}
+    await act(app, client, ana, conversation, ("save_brand_draft", change))
+    assert await earnings() == [("Margherita", 200, True, 25.0), *others]
