@@ -1,0 +1,21 @@
+about = "Long: changes to the menu, one of them hard to deliver"
+language = "ca"
+messages = [
+    "Vull una pizzeria italiana a Sabadell que es digui Forn Canalla, amb un rotllo molt de barri i una mica gamberro.",
+    "Treu el plat més barat i posa-hi una pizza de carbassa i gorgonzola a 12 €.",
+    "Ara vull 15 plats: afegeix-hi també sushi i ramen.",
+    "D'acord, deixa la carta com estava. I vull guanyar 1 € per plat.",
+]
+
+[expected]
+main_cuisine = "Italian"
+secondary_cuisine = "none"
+food_format = "pizza"
+city = "Sabadell"
+complete_menu = true
+desired_earnings = 1
+never_saved = ["sushi"]
+
+[[expected.dishes]]
+name = "carbassa"
+price = 12

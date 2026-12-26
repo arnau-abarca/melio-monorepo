@@ -1,8 +1,10 @@
 """The report that the command prints."""
 
 from collections.abc import Sequence
+from typing import Any
 
 from evals.runner import Outcome
+from melio.modules.brands import BrandForAi
 
 
 def dollars(micro_usd: int) -> str:
@@ -19,6 +21,24 @@ def render(outcomes: Sequence[Outcome], *, model: str, instructions: str) -> str
     return "\n".join(lines)
 
 
+def _saved(brand: BrandForAi) -> list[str]:
+    """Everything, also what the agent never tells the creator, such as the equipment."""
+    known = {k: v for k, v in {**brand.restaurant_concept, **brand.brand}.items() if v}
+    if not known and not brand.menu:
+        return ["  Saved: nothing"]
+    lines = ["  Saved:", *(f"    {name}: {_text(value)}" for name, value in known.items())]
+    for dish in brand.menu:
+        details = "; ".join(f"{k}: {_text(v)}" for k, v in dish.items() if k != "name")
+        lines.append(f"    - {dish['name']}: {details}")
+    lines.append(f"    desired_earnings: {brand.desired_earnings}")
+    missing = [code for stage in brand.still_missing.values() for code in stage]
+    return [*lines, f"    still_missing: {_text(missing) or 'nothing'}"]
+
+
+def _text(value: Any) -> str:
+    return ", ".join(map(str, value)) if isinstance(value, list) else str(value)
+
+
 def _sample(outcome: Outcome) -> list[str]:
     sample = outcome.sample
     result = "PASSED" if outcome.passed else "FAILED"
@@ -27,8 +47,10 @@ def _sample(outcome: Outcome) -> list[str]:
         author = "Creator" if message.from_creator else "Agent"
         lines.append(f"  {author}: " + message.text.replace("\n", "\n    "))
     if outcome.saved is not None:
-        saved = {k: v for k, v in outcome.saved.items() if v}
-        lines += ["", "  Saved: " + (", ".join(f"{k}: {v}" for k, v in saved.items()) or "nothing")]
+        lines += ["", *_saved(outcome.saved)]
+    if any(outcome.versions):
+        lines.append(f"  Version after each message: {', '.join(map(str, outcome.versions))}")
+    lines.append("")
     for check in outcome.checks:
         if check.passed:
             lines.append(f"  [ok] {check.what}: {check.found}")

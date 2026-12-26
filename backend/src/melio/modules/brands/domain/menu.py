@@ -12,6 +12,7 @@ from melio.modules.brands.domain.details import Detail, check_detail
 
 MIN_DISHES = 4  # fewer are fine in a draft, but some are still missing
 MAX_DISHES = 8
+MAX_INGREDIENTS = 40  # a dish that combines others lists all of theirs, sauces included
 CURRENCY = "EUR"
 # €200: above any real delivery dish, and low enough to catch amounts sent 100 times too big,
 # such as €800 for an €8 burger.
@@ -64,7 +65,7 @@ class Dish:
         )  # fmt: skip
         check_detail(
             self, "main_ingredients", self.main_ingredients,
-            lambda v: checked_list(v, "main_ingredients", limit=20),
+            lambda v: checked_list(v, "main_ingredients", limit=MAX_INGREDIENTS),
         )  # fmt: skip
         check_detail(self, "price", self.price, lambda v: _checked_amount(v, "price", lowest=1))
         if self.own_earnings is not None:

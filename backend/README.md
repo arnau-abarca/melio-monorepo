@@ -82,7 +82,7 @@ On `/docs`, as HQ (**DevHQ**):
 uv run python -m evals --dry-run
 ```
 
-Without `--dry-run` it asks the real Claude, using the `ANTHROPIC_API_KEY` in `.env`. **This costs money**, probably between $0.50 and $1 for all the samples. To run only some, add their names: `uv run python -m evals vague_followers`. It prints each conversation, what was saved, what failed and the cost. The checks on what the agent writes, such as promises, only look for certain words, so read the conversations too. It never touches your local data, and the real one never runs on GitHub.
+Without `--dry-run` it asks the real Claude, using the `ANTHROPIC_API_KEY` in `.env`. **This costs money**, about $1.30 for all the samples. The three `long_` ones cost about $0.20 each. To run only some, add their names: `uv run python -m evals vague_followers`. It prints each conversation, everything that was saved (also what creators are not told, such as the equipment), what failed and the cost. The checks on what the agent writes, such as promises, only look for certain words, so read the conversations too. It never touches your local data, and the real one never runs on GitHub.
 
 ## Settings
 

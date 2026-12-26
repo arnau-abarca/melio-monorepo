@@ -232,3 +232,14 @@ def test_a_dish_that_is_not_in_the_menu() -> None:
     ):
         with pytest.raises(NotFoundError):
             change()
+
+
+def test_a_dish_has_at_most_40_ingredients() -> None:
+    def with_ingredients(count: int) -> Dish:
+        names = tuple(f"ingredient {number}" for number in range(count))
+        return Dish(id=uuid7(), name=said("Box"), main_ingredients=estimated(names))
+
+    assert with_ingredients(40).main_ingredients is not None
+    with pytest.raises(ValidationFailedError) as error:
+        with_ingredients(41)
+    assert error.value.code == "list_too_long"
