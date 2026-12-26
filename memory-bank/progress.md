@@ -42,10 +42,12 @@ Last updated: 2026-12-26
 - Phase 3, task 3.13: agent instructions `brand_builder_v2`, which cover the whole written brand, the menu and the desired earnings. 517 tests pass.
 - Phase 3, task 3.14: 13 quality samples, with checks for complete menus, price labels, desired earnings, promises, internal notes and what must never be saved. 555 tests pass. Three runs with the real Claude ($0.62, $0.70 and $0.26) led to improvements in instructions v2.
 - Phase 3, task 3.15: tests of scenario 6 (a dish and its price change, with both versions) and of the stored amounts of scenario 7, for the creator and HQ. 557 tests pass.
+- Phase 3, task 3.16 in progress: `uv run python -m evals.chat` has a conversation with the real Claude in the terminal. The founder has reviewed the first of three brands ($0.38).
+- Phase 3, task 3.19: four improvements to instructions v2 after that review. Not tried with the real Claude yet.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: phase 3 from task 3.16, then phases 4 to 7.
+- Implement the AI Brand Builder backend: phase 3 from task 3.16 (with 3.20), then phases 4 to 7.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.

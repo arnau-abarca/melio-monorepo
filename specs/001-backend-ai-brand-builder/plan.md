@@ -161,7 +161,7 @@ Two things start in phase 2 and not at the end, because they cannot be recovered
 - The action to accept a concept, available only to the creator
 - The background worker, which generates images while the conversation continues
 - The connection to the image provider, and a free test version
-- Three logo options, one main image and one image per dish
+- Three logo options, one main image, one packaging image and one image per dish
 - Choosing a logo, using an uploaded one, and retrying failed images
 - The limit of 40 images per conversation
 

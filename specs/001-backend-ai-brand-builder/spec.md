@@ -54,6 +54,7 @@ A backend service with an AI agent that turns a creator's restaurant idea into a
 ### Brand concept
 
 - **FR-16.** The written concept includes cuisine, food format, identity, positioning, value proposition, a preliminary menu of 4 to 8 dishes, and prices.
+- **FR-16b.** The agent presents the visual identity (colors, typography and a logo idea) and a packaging idea during the conversation, and the creator can change them. Packaging stays simple enough for any partner restaurant, such as stickers or sleeves on standard containers. A missing packaging idea does not stop the creator from accepting the concept or confirming the brand. *(Added on 2026-12-26 at the founder's request.)*
 - **FR-17.** The agent rates production complexity as low, medium or high, with a reason, and records the equipment needed from the list in section 6. Creators are not asked about equipment.
 - **FR-18.** Prices are in euros, include VAT and are labeled as indicative until real kitchen costs are known.
 - **FR-19.** Creators can change any part of the concept. Earlier versions are kept.
@@ -66,7 +67,7 @@ A backend service with an AI agent that turns a creator's restaurant idea into a
 
 ### Logos and images
 
-- **FR-23.** The system generates three logo options, one main brand image and one image per dish, once the creator accepts the written concept.
+- **FR-23.** The system generates three logo options, one main brand image, one packaging image and one image per dish, once the creator accepts the written concept.
 - **FR-24.** An uploaded logo is used instead of generating new ones, unless the creator asks for alternatives.
 - **FR-25.** Each conversation is limited to 40 generated images.
 - **FR-26.** A failed image can be retried and never blocks the conversation.
@@ -94,7 +95,7 @@ A backend service with an AI agent that turns a creator's restaurant idea into a
 |---|---|
 | Creator | Email, social account, name (optional), city, follower range, main audience city |
 | Restaurant concept | Main cuisine, secondary cuisine, food format, one-sentence summary, creator's original description |
-| Brand | Name, story, tone of voice, colors, typography, logo, images |
+| Brand | Name, story, tone of voice, colors, typography, logo idea, packaging idea, logo, images |
 | Strategy | Target customer, positioning, value proposition |
 | Menu | Dishes, descriptions, recipes, main ingredients, indicative prices, desired earnings per dish |
 | Production | Equipment, techniques, complexity |

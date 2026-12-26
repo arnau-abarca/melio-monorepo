@@ -506,10 +506,34 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [ ] **3.16** *(you)* Review several brands generated with the real Claude, and we improve the instructions together. Cost: about $1 to $2 per full conversation.
   - Needs: 3.14, 3.15
   - Check: you approve the quality of the brands.
+  - Prepared 2026-12-26: `uv run python -m evals.chat` has a conversation with the real Claude in the terminal, shows the cost and saves the transcript in `backend/data/evals/`.
+  - Notes from the founder's review, to settle before closing this task:
+    - **Reminder, the wait before a full proposal** (about 36 seconds without a word). The founder accepts it if the agent first tells the creator that it has everything it needs to prepare the brand (2026-12-26). Done in 3.19.
+    - The founder wants the visual identity and the packaging suggested during the conversation (2026-12-26). Agreed: the conversation in 3.20, and one packaging image in phase 5 (5.4, 5.7 and 5.8). The spec has been updated.
+    - **Progress:** 1 of 3 brands reviewed. Two more, with other concepts, to try the changes of 3.19.
+    - **For the founder to decide:**
+      - whether the agent may name similar businesses when creators bring their own name, as with "Casa Manolita". Suggestion: only general advice
+      - whether it should point out ingredients that people would not expect. All the bravas of the first brand have chicken stock, so they are not vegetarian, and the chat did not say so. Suggestion: yes
+      - whether to keep the conversation saved at Claude for longer. After a pause of almost seven minutes, nothing could be reused and a short reply cost $0.13 instead of about $0.02. Suggestion: check Anthropic's current options and prices first
 - [x] **3.18** Do not offer a retry when the reply is already complete. Sometimes Claude says everything before saving the concept and adds nothing after. If that conversation is reopened, `can_retry` is true although nothing failed, and retrying makes another paid call. Record that the turn ended well, so that it can be told apart from one that failed after saving. Added on 2026-12-25 from the review of pull request #5.
   - Needs: 2.20
   - Check: tests show that after such a reply `can_retry` is false and a retry returns a conflict, and that a turn that failed after saving the concept can still be retried.
   - Done 2026-12-25: an internal mark is stored after such a reply, like the one for refused messages. People and Claude never see it, and it needs no migration. It also keeps the answered exchange if Claude later refuses two messages in a row. Conversations from before this change keep the old behavior.
+- [x] **3.19** Improve instructions v2 with the founder's conversation about the first brand ("Ruta Brava", $0.38). Added on 2026-12-26 at the founder's request.
+  - before preparing a full proposal, the agent says that it has everything it needs, because the wait is about 36 seconds
+  - it does not exaggerate what creators say about themselves. It had said that the creator had been around the bars of Barcelona
+  - the idea and the menu do not contradict each other, such as "only bravas" with croquettes on the menu
+  - if the creator has already said how many followers they have, the agent remembers it and says that they only need to confirm it outside the chat. It has no action to save it
+  - Needs: 3.13
+  - Check: the free checks pass, and the founder sees the four changes in the next two brands (3.16).
+  - Done 2026-12-26: four changes in `brand_builder_v2.md`. **Not tried with the real Claude yet.**
+- [ ] **3.20** Suggest the visual identity and the packaging during the conversation (FR-16b). Added on 2026-12-26 at the founder's request. After the founder's next two brands and before phase 5, whose images are made from these ideas.
+  - save a logo idea and a packaging idea in the brand, its versions, and what the creator, HQ and the agent see. Neither is required to accept or confirm. Today the agent gives good ideas for both if asked, but they are not saved
+  - after the name, the agent asks for the creator's personal touch, such as what their perfect bravas are like, and updates the menu with the answer
+  - it then presents the colors, the lettering, a logo idea and a packaging idea, and asks what the creator would change and whether there is a brand or place whose style they love. Only after that does it ask about desired earnings
+  - the packaging is simple enough for any restaurant, such as stickers or sleeves on standard containers
+  - Needs: 3.16, 3.19
+  - Check: tests show both ideas saved, in the versions and in HQ, and the samples cover the new steps.
 - [ ] **3.17** Close phase 3: memory bank updated, pull request reviewed and merged.
   - Needs: 3.12, 3.16, 3.18
   - Check: all phase 3 boxes are ticked and the CI run is green.
@@ -594,7 +618,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [ ] **5.3** **Only if ADR 0005 chose SVG logos:** clean SVG logos before storing them, removing scripts, event handlers and external links.
   - Needs: 5.2
   - Check: a unit test with a harmful SVG stores a clean version. If PNG was chosen, tick this box with a note: "not needed, PNG chosen".
-- [ ] **5.4** Add image jobs and the `ai_image_jobs` table: brand, conversation, type (`logo`, `main` or `dish`), dish, status (`pending`, `running`, `succeeded` or `failed`), attempts, cost, resulting file and error. Include its migration.
+- [ ] **5.4** Add image jobs and the `ai_image_jobs` table: brand, conversation, type (`logo`, `main`, `packaging` or `dish`), dish, status (`pending`, `running`, `succeeded` or `failed`), attempts, cost, resulting file and error. Include its migration.
   - Needs: 1.11, 2.9
   - Check: `alembic upgrade head` and a repository test pass.
 - [ ] **5.5** Add the background worker: it starts with the API, picks up pending jobs from the database, runs a few at a time, and picks up jobs left unfinished after a restart. `worker.py` can also run on its own, which prepares the alignment in D2.
@@ -603,11 +627,11 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [ ] **5.6** `POST /v1/studio/brands/{id}/accept-concept`: creator only, since the agent has no such action. It is refused, with the missing list, if the written concept is incomplete (C9). Otherwise it records `ConceptAccepted`.
   - Needs: 3.5, 5.4
   - Check: tests cover acceptance, refusal with the missing list, and that the agent's action list has no accept action.
-- [ ] **5.7** On acceptance, create the jobs: three logos (skipped if the brand already has an uploaded logo), one main image and one image per dish.
+- [ ] **5.7** On acceptance, create the jobs: three logos (skipped if the brand already has an uploaded logo), one main image, one packaging image and one image per dish. The packaging image is skipped if the brand has no packaging idea (FR-23, added on 2026-12-26).
   - Needs: 5.6
   - Check: tests count the jobs with and without an uploaded logo.
 - [ ] **5.8** Run each job:
-  - build the image request from the brand (name, identity, colors, typography, dish), with no contact details
+  - build the image request from the brand (name, identity, colors, typography, logo idea, packaging idea, dish), with no contact details
   - store the result as a file owned by the creator
   - record `ImageGenerated` or `ImageFailed`
   - add the cost to the conversation

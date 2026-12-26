@@ -255,7 +255,7 @@ Messages sent to Claude are only ever added, never edited or removed. Claude Opu
 ### 7.4 Images
 
 1. The creator accepts the written concept.
-2. The system creates the jobs: three logos, one main image and one per dish. Logos are skipped if the creator uploaded one.
+2. The system creates the jobs: three logos, one main image, one packaging image and one per dish. Logos are skipped if the creator uploaded one.
 3. The worker generates them while the creator keeps chatting.
 4. If one fails, it is marked as failed and the creator can retry it.
 

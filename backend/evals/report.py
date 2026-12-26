@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from evals.runner import Outcome
+from melio.modules.ai import VisibleMessage
 from melio.modules.brands import BrandForAi
 
 
@@ -21,7 +22,15 @@ def render(outcomes: Sequence[Outcome], *, model: str, instructions: str) -> str
     return "\n".join(lines)
 
 
-def _saved(brand: BrandForAi) -> list[str]:
+def message_lines(messages: Sequence[VisibleMessage]) -> list[str]:
+    return [
+        f"  {'Creator' if message.from_creator else 'Agent'}: "
+        + message.text.replace("\n", "\n    ")
+        for message in messages
+    ]
+
+
+def saved_lines(brand: BrandForAi) -> list[str]:
     """Everything, also what the agent never tells the creator, such as the equipment."""
     known = {k: v for k, v in {**brand.restaurant_concept, **brand.brand}.items() if v}
     if not known and not brand.menu:
@@ -43,11 +52,9 @@ def _sample(outcome: Outcome) -> list[str]:
     sample = outcome.sample
     result = "PASSED" if outcome.passed else "FAILED"
     lines = [f"=== {sample.name}: {result} ({dollars(outcome.cost_micro_usd)})", sample.about, ""]
-    for message in outcome.messages:
-        author = "Creator" if message.from_creator else "Agent"
-        lines.append(f"  {author}: " + message.text.replace("\n", "\n    "))
+    lines += message_lines(outcome.messages)
     if outcome.saved is not None:
-        lines += ["", *_saved(outcome.saved)]
+        lines += ["", *saved_lines(outcome.saved)]
     if any(outcome.versions):
         lines.append(f"  Version after each message: {', '.join(map(str, outcome.versions))}")
     lines.append("")

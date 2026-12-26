@@ -60,6 +60,18 @@ curl -N http://127.0.0.1:8000/v1/studio/conversations/CONVERSATION_ID/messages \
   -d '{"text": "Un restaurante griego-mexicano con humor"}'
 ```
 
+### In the terminal
+
+The easiest way to try the agent. Each time you run it, it starts a new brand with a new test creator:
+
+```bash
+uv run python -m evals.chat
+```
+
+It always talks to the real Claude, whatever `MELIO_LLM_PROVIDER` says, so it needs your `ANTHROPIC_API_KEY` in `.env` and **costs money**: about $0.20 to $0.30 per complete brand. It shows the cost after each reply. Write `/brand` to see everything that has been saved, `/retry` after a failure and `/exit` to finish. The brand stays in your local database, and the conversation is saved in `data/evals/`. Add `--free` to try the command itself with the fixed test reply.
+
+### In `/docs`
+
 By default the answer is a fixed test reply, which is free and saves no concept. To talk to Claude, put `MELIO_LLM_PROVIDER=anthropic` and your `ANTHROPIC_API_KEY` in `.env` and start again. **Every message then costs money**, usually one or two cents.
 
 To see the brand of a conversation, copy the `id` inside `brand` and use:
