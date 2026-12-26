@@ -24,7 +24,7 @@ from melio.main import create_app
 from melio.modules import ai, brands
 from melio.modules.ai.agent import TurnEvent, TurnFailed
 from melio.modules.ai.application.conversations import start_conversation
-from melio.modules.ai.prompts import CURRENT_VERSION
+from melio.modules.ai.prompts import CURRENT_VERSION, versions
 from melio.modules.ai.turns import TurnRunner
 from melio.modules.partners.application.profile import accept_privacy_notice
 
@@ -83,7 +83,8 @@ class Chat:
             messages = await ai.get_visible_messages(ctx, self._conversation_id)
         if not messages:
             return None
-        title = f"Model: {self._app.state.llm.model}. Instructions: {CURRENT_VERSION}."
+        instructions = self._settings.agent_instructions
+        title = f"Model: {self._app.state.llm.model}. Instructions: {instructions}."
         cost = f"Cost: {dollars(await self.cost())}. Brand: {self.brand_id}"
         lines = [title, cost, "", *message_lines(messages), "", *await self.saved()]
         return "\n".join(lines) + "\n"
@@ -101,12 +102,24 @@ def main(arguments: Sequence[str] | None = None, settings: Settings | None = Non
     parser.add_argument(
         "--free", action="store_true", help="a fixed test reply instead of the real Claude"
     )
-    free = parser.parse_args(arguments).free
+    parser.add_argument(
+        "--instructions",
+        choices=versions(),
+        default=CURRENT_VERSION,
+        help="version of the agent instructions, to compare them (default: the current one)",
+    )
+    given = parser.parse_args(arguments)
+    free = given.free
     settings = settings or get_settings()
     if not free and not settings.anthropic_api_key:
         print("Put your ANTHROPIC_API_KEY in backend/.env, or use --free", file=sys.stderr)
         return 2
-    settings = settings.model_copy(update={"llm_provider": "fake" if free else "anthropic"})
+    settings = settings.model_copy(
+        update={
+            "llm_provider": "fake" if free else "anthropic",
+            "agent_instructions": given.instructions,
+        }
+    )
 
     creator_id = create_sample_creator(settings)  # it also updates the database
     # One event loop for everything, and `input` outside it, so that Ctrl+C works.

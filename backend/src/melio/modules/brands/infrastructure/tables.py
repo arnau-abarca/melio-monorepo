@@ -37,6 +37,8 @@ class BrandRecord(RecordMixin, Base):
     tone_of_voice: Mapped[str | None] = mapped_column(String(500))
     colors: Mapped[list[dict[str, Any]] | None] = mapped_column(_OPTIONAL_JSON)
     typography: Mapped[str | None] = mapped_column(String(500))
+    logo_idea: Mapped[str | None] = mapped_column(String(1000))
+    packaging_idea: Mapped[str | None] = mapped_column(String(1000))
     target_customer: Mapped[str | None] = mapped_column(String(1000))
     positioning: Mapped[str | None] = mapped_column(String(1000))
     value_proposition: Mapped[str | None] = mapped_column(String(1000))

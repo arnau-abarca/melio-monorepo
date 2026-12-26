@@ -107,6 +107,8 @@ async def test_a_version_is_a_complete_copy(ctx: Context, brand: Brand) -> None:
             tone_of_voice=estimated("Cheeky"),
             colors=said((Color("#FF6600", "Orange"), Color("#000000"))),
             typography=estimated("Rounded"),
+            logo_idea=said("A taco with a moustache"),
+            packaging_idea=estimated("A sticker on a kraft box"),
         ),
         strategy=Strategy(
             target_customer=estimated("Students"),
@@ -132,6 +134,19 @@ async def test_a_version_is_a_complete_copy(ctx: Context, brand: Brand) -> None:
     brand.set_desired_earnings(DesiredEarnings(euros(150)))
     brand.logo_file_id = uuid7()
     await change(ctx, brand)
+    assert (await versions(ctx, brand))[0].brand == brand
+
+
+async def test_versions_from_before_the_logo_and_packaging_ideas_can_be_read(
+    ctx: Context, brand: Brand
+) -> None:
+    brand.update_details(identity=Identity(name=said("Opa")))
+    await change(ctx, brand)
+    [record] = await ctx.session.scalars(select(BrandVersionRecord))
+    new = {"logo_idea", "packaging_idea"}
+    identity = {k: v for k, v in record.content["identity"].items() if k not in new}
+    record.content = record.content | {"identity": identity}
+    await ctx.session.flush()
     assert (await versions(ctx, brand))[0].brand == brand
 
 

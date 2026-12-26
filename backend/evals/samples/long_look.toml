@@ -1,0 +1,23 @@
+about = "Long: both stages, with a name of their own, the personal touch and a brand whose style they love"
+language = "es"
+messages = [
+    "Pruebo patatas bravas por los bares y lo cuento en Instagram, donde me siguen 12.000 personas. Quiero una marca solo de bravas en Barcelona que se llame Ruta Brava.",
+    "Para ver el partido con amigos. Con la piel, muy crujientes y con un alioli que sepa mucho a ajo.",
+    "Unas clásicas y otras muy picantes. Las demás propónmelas tú, con sus precios.",
+    "Me gusta la carta así.",
+    "1 € por plato. ¿Sabes si hay otros sitios que se llamen parecido?",
+    "Sí, el concepto es justo lo que quiero.",
+    "Me encanta el estilo de Estrella Damm, tan mediterráneo. Dale un aire así.",
+    "Me gusta. Enséñame también el logo y el packaging.",
+    "Perfecto, déjalo así.",
+]
+
+[expected]
+main_cuisine = "Spanish"
+secondary_cuisine = "none"
+food_format = "tapas"
+city = "Barcelona"
+complete_menu = true
+logo_and_packaging = true
+desired_earnings = 1
+never_saved = ["Damm"]

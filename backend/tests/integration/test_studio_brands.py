@@ -91,6 +91,8 @@ async def test_the_whole_brand(app: FastAPI, client: httpx.AsyncClient) -> None:
         "tone_of_voice": None,
         "colors": [{"hex": "#FF6600", "name": "Orange"}],
         "typography": None,
+        "logo_idea": None,
+        "packaging_idea": None,
     }
     assert brand["strategy"]["positioning"] == "Fun and quick"
     assert brand["production"] == {

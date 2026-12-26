@@ -8,13 +8,17 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-CURRENT_VERSION = "brand_builder_v2"
+CURRENT_VERSION = "brand_builder_v4"
 
 
 @dataclass(frozen=True, slots=True)
 class Instructions:
     version: str
     text: str
+
+
+def versions() -> list[str]:
+    return sorted(path.stem for path in Path(__file__).parent.glob("brand_builder_v*.md"))
 
 
 @lru_cache

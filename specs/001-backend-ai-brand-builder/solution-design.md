@@ -244,7 +244,7 @@ After each action, our code tells the agent what is still missing. This keeps th
 
 ### 7.2 Agent instructions
 
-The instructions are stored in the repository as a text file with a version number, and each AI run records which version it used. They cover the conversation flow, the limit of four questions, the three languages and the rules in section 7 of the spec.
+The instructions are stored in the repository as a text file with a version number, and each AI run records which version it used. They cover the conversation flow, building the brand together, one question at a time, the three languages and the rules in section 7 of the spec.
 
 Limits that must never fail are enforced in code: the approved lists, the image limit, the confirmation checklist and access to data. Limits on behavior, such as the number of questions, depend on the instructions, so we measure them with the evaluation below.
 
@@ -265,7 +265,7 @@ Only successful images count towards the limit of 40.
 
 We will prepare about 15 sample ideas in Spanish, Catalan and English. They include clear, vague and fusion ideas, a creator from outside the main cities, a hateful concept and a file with hidden instructions.
 
-For each one we check that the cuisine is correct, the agent asks no more than four questions, the menu is complete and the rules are respected. We use the same ideas to compare Claude Opus 5.5 with Claude Sonnet 5.5, which costs half as much. These checks use real AI calls, so they are run on request and not automatically.
+For each one we check that the cuisine is correct, the agent builds the brand with the creator instead of proposing it all at once, the menu is complete and the rules are respected. We use the same ideas to compare Claude Opus 5.5 with Claude Sonnet 5.5, which costs half as much. These checks use real AI calls, so they are run on request and not automatically.
 
 ### 7.6 Estimated cost
 

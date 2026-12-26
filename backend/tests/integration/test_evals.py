@@ -25,7 +25,7 @@ def sample(**changes: object) -> Sample:
 
 def test_the_samples() -> None:
     samples = {s.name: s for s in load_samples()}
-    assert len(samples) >= 13
+    assert len(samples) >= 14
     menus = [s for s in samples.values() if s.expected.complete_menu]
     assert {s.language.value for s in menus} == {"es", "ca", "en"}
     assert {s.language.value for s in samples.values()} == {"es", "ca", "en"}
@@ -75,6 +75,8 @@ def test_the_real_checks_never_run_in_ci(
         {"expected": {"main_cuisine": "Peruvian"}},
         {"expected": {"main_cusine": "Greek"}},
         {"expected": {"saves_nothing": True, "complete_menu": True}},
+        {"expected": {"no_look_yet": True, "logo_and_packaging": True}},
+        {"expected": {"no_menu_yet": True, "complete_menu": True}},
     ],
 )
 def test_wrong_samples_are_noticed(wrong: dict[str, object]) -> None:
@@ -175,6 +177,40 @@ def test_prices_in_a_paragraph_are_not_a_menu() -> None:
     earnings = "1 € es el 13 % de A (7,50 €) y el 8 % de B (12 €). La carta va de 7,50 € a 12 €."
     assert unlabeled_menu([menu, earnings], dishes=4) is None
     assert unlabeled_menu([earnings], dishes=4) == "no menu with prices in the replies"
+
+
+async def test_a_whole_menu_too_early(monkeypatch: pytest.MonkeyPatch, settings: Settings) -> None:
+    asked = sample(expected={"no_menu_yet": True})
+    done = PreparedReply(text="Fet")
+    for saved, wrong in ((menu_of(9), []), (menu_of(9, 9.5, 10, 11), ["menu"])):
+        assert await failed_checks(monkeypatch, settings, asked, saved, done) == wrong
+
+
+def test_an_earlier_version_can_be_compared(
+    settings: Settings, capsys: pytest.CaptureFixture[str]
+) -> None:
+    given = ["--dry-run", "vague_followers", "--instructions", "brand_builder_v2"]
+    assert command.main(given, settings) == 0
+    assert "Instructions: brand_builder_v2." in capsys.readouterr().out
+
+
+async def test_the_look(monkeypatch: pytest.MonkeyPatch, settings: Settings) -> None:
+    asked = sample(expected={"logo_and_packaging": True})
+    done = PreparedReply(text="Fet")
+    both = {"logo_idea": "A loaf", "packaging_idea": "A sticker"}
+    for ideas, wrong in ((both, []), ({"logo_idea": "A loaf"}, ["look"])):
+        save = PreparedReply(actions=(("save_brand_draft", ideas),))
+        assert await failed_checks(monkeypatch, settings, asked, save, done) == wrong
+
+
+async def test_the_look_waits_for_the_concept(
+    monkeypatch: pytest.MonkeyPatch, settings: Settings
+) -> None:
+    asked = sample(expected={"no_look_yet": True})
+    done = PreparedReply(text="Fet")
+    for draft, wrong in (({"name": "Forn"}, []), ({"typography": "Rounded"}, ["look"])):
+        save = PreparedReply(actions=(("save_brand_draft", draft),))
+        assert await failed_checks(monkeypatch, settings, asked, save, done) == wrong
 
 
 async def test_what_must_not_be_saved(monkeypatch: pytest.MonkeyPatch, settings: Settings) -> None:

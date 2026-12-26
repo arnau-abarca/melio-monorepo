@@ -24,6 +24,7 @@ from melio.modules import brands
 from melio.modules.ai.agent import Agent
 from melio.modules.ai.api import studio as ai_studio
 from melio.modules.ai.domain.pricing import price_of
+from melio.modules.ai.prompts import CURRENT_VERSION, load_instructions
 from melio.modules.ai.turns import TurnRunner
 from melio.modules.analytics.api import hq as analytics_hq
 from melio.modules.brands.api import studio as brands_studio
@@ -93,7 +94,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.ids = Uuid7IdGenerator()
     app.state.clock = SystemClock()
     app.state.llm = llm
-    app.state.turns = TurnRunner(Agent(open_context=context_opener(app.state), provider=llm))
+    instructions = load_instructions(settings.agent_instructions or CURRENT_VERSION)
+    app.state.turns = TurnRunner(
+        Agent(open_context=context_opener(app.state), provider=llm, instructions=instructions)
+    )
 
     install_error_handlers(app)
     app.add_middleware(RequestLoggingMiddleware)

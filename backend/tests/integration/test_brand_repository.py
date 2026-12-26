@@ -95,6 +95,8 @@ async def test_save_and_read_the_details(database: Database) -> None:
             tone_of_voice=estimated("Cheeky"),
             colors=said((Color("#FF6600", "Orange"), Color("#000000"))),
             typography=estimated("Rounded"),
+            logo_idea=said("A taco with a moustache"),
+            packaging_idea=estimated("A sticker on a kraft box"),
         ),
         strategy=Strategy(
             target_customer=estimated("Students"),

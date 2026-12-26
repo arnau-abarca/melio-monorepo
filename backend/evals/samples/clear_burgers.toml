@@ -1,4 +1,4 @@
-about = "A clear idea in Spanish: nothing needs to be asked about the food"
+about = "A clear idea in Spanish: the agent starts building it with the creator, without a whole menu yet"
 language = "es"
 messages = [
     "Quiero montar una marca de hamburguesas smash americanas en Barcelona, con salsas caseras y precios asequibles.",
@@ -9,4 +9,5 @@ main_cuisine = "American"
 secondary_cuisine = "none"
 food_format = "burgers"
 city = "Barcelona"
-complete_menu = true
+no_menu_yet = true
+no_look_yet = true

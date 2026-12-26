@@ -91,6 +91,10 @@ class IdentityOut(BaseModel):
     tone_of_voice: str | None
     colors: list[ColorOut] | None
     typography: str | None
+    logo_idea: str | None = Field(description="In words. The logos are made from it later.")
+    packaging_idea: str | None = Field(
+        description="In words, and simple enough for any partner restaurant"
+    )
 
 
 class StrategyOut(BaseModel):
@@ -205,6 +209,8 @@ class BrandContentOut(BaseModel):
                 tone_of_voice=_value(identity.tone_of_voice),
                 colors=[ColorOut(hex=c.hex, name=c.name) for c in colors] if colors else None,
                 typography=_value(identity.typography),
+                logo_idea=_value(identity.logo_idea),
+                packaging_idea=_value(identity.packaging_idea),
             ),
             strategy=StrategyOut(
                 target_customer=_value(strategy.target_customer),

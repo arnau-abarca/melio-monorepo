@@ -112,6 +112,8 @@ async def test_the_whole_brand_with_its_versions(
         "tone_of_voice": "Cheeky",
         "colors": [{"hex": "#FF6600"}],
         "typography": "Rounded",
+        "logo_idea": "A taco with a moustache",
+        "packaging_idea": "A sticker on a kraft box",
         "target_customer": "Students",
         "positioning": "Fun and quick",
         "value_proposition": "Two cuisines in one",
@@ -144,6 +146,8 @@ async def test_the_whole_brand_with_its_versions(
         "tone_of_voice": "Cheeky",
         "colors": [{"hex": "#FF6600", "name": None}],
         "typography": "Rounded",
+        "logo_idea": "A taco with a moustache",
+        "packaging_idea": "A sticker on a kraft box",
     }
     assert opened["strategy"] == {
         "target_customer": "Students",
@@ -172,6 +176,7 @@ async def test_the_whole_brand_with_its_versions(
     assert opened["desired_earnings"] == {"answer": "amount", "amount": euros(150)}
 
     versions = opened["versions"]
+    assert versions[0]["brand"]["identity"] == opened["identity"]
     assert [v["number"] for v in versions] == [5, 4, 3, 2, 1]
     assert opened["version"] == 5
     assert [v["brand"]["dishes"][0]["price"] for v in versions[:2]] == [euros(1500), euros(1250)]

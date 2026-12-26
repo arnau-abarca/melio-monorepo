@@ -171,6 +171,8 @@ def _fill_details(record: BrandRecord, brand: Brand) -> None:
     record.tone_of_voice = _value(identity.tone_of_voice)
     record.colors = [{"hex": c.hex, "name": c.name} for c in colors] if colors else None
     record.typography = _value(identity.typography)
+    record.logo_idea = _value(identity.logo_idea)
+    record.packaging_idea = _value(identity.packaging_idea)
     record.target_customer = _value(strategy.target_customer)
     record.positioning = _value(strategy.positioning)
     record.value_proposition = _value(strategy.value_proposition)
@@ -188,6 +190,8 @@ def _fill_details(record: BrandRecord, brand: Brand) -> None:
         tone_of_voice=identity.tone_of_voice,
         colors=identity.colors,
         typography=identity.typography,
+        logo_idea=identity.logo_idea,
+        packaging_idea=identity.packaging_idea,
         target_customer=strategy.target_customer,
         positioning=strategy.positioning,
         value_proposition=strategy.value_proposition,
@@ -310,6 +314,8 @@ def _to_brand(record: BrandRecord) -> Brand:
             tone_of_voice=detail("tone_of_voice", record.tone_of_voice),
             colors=detail("colors", colors),
             typography=detail("typography", record.typography),
+            logo_idea=detail("logo_idea", record.logo_idea),
+            packaging_idea=detail("packaging_idea", record.packaging_idea),
         ),
         strategy=Strategy(
             target_customer=detail("target_customer", record.target_customer),

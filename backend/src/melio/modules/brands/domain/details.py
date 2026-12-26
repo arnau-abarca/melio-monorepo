@@ -77,6 +77,9 @@ class Identity:
     tone_of_voice: Detail[str] | None = None
     colors: Detail[tuple[Color, ...]] | None = None
     typography: Detail[str] | None = None
+    # In words, for the images of phase 5 (FR-16b). Neither is needed to accept or confirm.
+    logo_idea: Detail[str] | None = None
+    packaging_idea: Detail[str] | None = None
 
     def __post_init__(self) -> None:
         check_detail(self, "name", self.name, lambda v: checked_text(v, "name", limit=100))
@@ -93,6 +96,9 @@ class Identity:
             self, "typography", self.typography,
             lambda v: checked_text(v, "typography", limit=500),
         )  # fmt: skip
+        for field in ("logo_idea", "packaging_idea"):
+            idea: Detail[str] | None = getattr(self, field)
+            check_detail(self, field, idea, partial(checked_text, field=field, limit=1000))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

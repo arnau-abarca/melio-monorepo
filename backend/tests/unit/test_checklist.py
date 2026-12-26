@@ -175,3 +175,9 @@ def test_an_amount_for_every_dish_is_also_an_answer() -> None:
     assert codes(brand, Stage.CONFIRMATION) == [Item.DESIRED_EARNINGS]
     brand.set_dish_earnings(last.id, euros(200))
     assert codes(brand, Stage.CONFIRMATION) == []
+
+
+def test_the_logo_and_packaging_ideas_are_never_required() -> None:
+    brand = complete()
+    assert (brand.identity.logo_idea, brand.identity.packaging_idea) == (None, None)
+    assert codes(brand, Stage.WRITTEN_CONCEPT) == codes(brand, Stage.CONFIRMATION) == []

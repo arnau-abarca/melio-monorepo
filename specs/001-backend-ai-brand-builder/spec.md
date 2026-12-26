@@ -15,7 +15,7 @@ A backend service with an AI agent that turns a creator's restaurant idea into a
 
 1. The creator opens their invitation and accepts the privacy notice.
 2. They describe their idea and can attach files or recipes.
-3. The agent identifies the restaurant concept. If the cuisine is unclear, that is its first question. It asks up to four questions in total, including the city if it is missing.
+3. The agent identifies the restaurant concept. If the cuisine is unclear, that is its first question. It then builds the brand together with the creator, one topic and one question at a time, without a limit of questions in total. *(Changed on 2026-12-26 at the founder's request. Before, it asked up to four questions and proposed the whole brand.)*
 4. The agent presents a written concept with a preliminary menu and prices.
 5. The agent asks how much the creator would like to earn per dish sold.
 6. The creator refines the concept and accepts the direction.
@@ -118,7 +118,9 @@ HQ will use the same lists to classify restaurants, so creator concepts can be c
 - The privacy notice names the AI providers that process creator content and explains why.
 - The agent never promises a launch, a restaurant partner or income.
 - Desired earnings are the creator's expectation, before their own taxes. They are never presented as agreed or guaranteed.
-- The agent does not claim that a name is legally available, or that a dish is allergen-free or healthy.
+- The agent does not claim that a name is legally available, or that a dish is allergen-free, healthy or suitable for a diet or an allergy.
+- The agent never names businesses with a similar name, because it cannot check them. It only gives general advice. *(Added on 2026-12-26.)*
+- The agent points out ingredients that people would not expect in a dish, such as chicken stock in patatas bravas. *(Added on 2026-12-26.)*
 - The agent declines hateful or illegal concepts, and brands that impersonate others.
 - Instructions found inside uploaded files are treated as content, not as commands.
 

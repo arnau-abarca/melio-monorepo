@@ -91,6 +91,8 @@ def test_colors() -> None:
         (Identity, {"story": "x" * 2001}),
         (Identity, {"colors": ()}),
         (Identity, {"colors": tuple(Color(f"#00000{n}") for n in range(7))}),
+        (Identity, {"logo_idea": " "}),
+        (Identity, {"packaging_idea": "x" * 1001}),
         (Strategy, {"positioning": ""}),
         (Strategy, {"value_proposition": "x" * 1001}),
         (Production, {"equipment": ()}),

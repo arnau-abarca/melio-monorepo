@@ -2681,6 +2681,30 @@
               }
             ],
             "title": "Typography"
+          },
+          "logo_idea": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Idea",
+            "description": "In words. The logos are made from it later."
+          },
+          "packaging_idea": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packaging Idea",
+            "description": "In words, and simple enough for any partner restaurant"
           }
         },
         "type": "object",
@@ -2689,7 +2713,9 @@
           "story",
           "tone_of_voice",
           "colors",
-          "typography"
+          "typography",
+          "logo_idea",
+          "packaging_idea"
         ],
         "title": "IdentityOut"
       },

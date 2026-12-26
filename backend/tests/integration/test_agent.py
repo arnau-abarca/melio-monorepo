@@ -52,6 +52,7 @@ from melio.modules.ai.domain.conversation import (
     StoredItem,
 )
 from melio.modules.ai.infrastructure.repository import ConversationRepository
+from melio.modules.ai.prompts import CURRENT_VERSION
 from melio.modules.partners.application.creators import NewCreator, create_creator
 from melio.modules.partners.application.profile import accept_privacy_notice, get_profile
 from melio.modules.partners.domain.creator import SocialAccount, SocialPlatform
@@ -193,7 +194,7 @@ async def test_the_run_records_tokens_and_cost(chat: Chat, monkeypatch: pytest.M
     # 100 x $4 + 10 x $5 + 110 x $0.20 + 50 x $20, per million
     assert run.cost_micro_usd == 400 + 50 + 22 + 1000
     assert run.actions == ("save_restaurant_concept",)
-    assert (run.model, run.instructions_version) == ("claude-opus-5-5", "brand_builder_v2")
+    assert (run.model, run.instructions_version) == ("claude-opus-5-5", "brand_builder_v4")
     assert run.result is RunResult.COMPLETED
 
 
@@ -567,3 +568,9 @@ async def test_a_reply_is_not_a_failure_if_only_its_record_fails(
     assert (logs[-1]["event"], logs[-1]["error"]) == ("run_not_recorded", "RuntimeError")
     assert "secret" not in repr(logs)
     assert (await chat.history())[-1] == AgentReply(({"type": "text", "text": "Fet"},), text="Fet")
+
+
+def test_the_settings_choose_the_instructions(settings: Settings) -> None:
+    chosen = settings.model_copy(update={"agent_instructions": "brand_builder_v2"})
+    for given, version in ((settings, CURRENT_VERSION), (chosen, "brand_builder_v2")):
+        assert create_app(given).state.turns._agent.instructions.version == version

@@ -165,6 +165,14 @@ class SaveBrandDraftInput(_MarkedInput):
         None, description="1 to 6 colors. Replaces the saved list."
     )
     typography: str | None = None
+    logo_idea: str | None = Field(
+        None, description="What the logo could look like, in one to three sentences."
+    )
+    packaging_idea: str | None = Field(
+        None,
+        description="How the food could be packed, in one to three sentences: stickers, sleeves "
+        "or stamps on standard containers.",
+    )
     target_customer: str | None = None
     positioning: str | None = None
     value_proposition: str | None = None
@@ -206,6 +214,8 @@ def _draft(ctx: Context, given: SaveBrandDraftInput) -> BrandDraft:
             tone_of_voice=given.detail("tone_of_voice", given.tone_of_voice),
             colors=given.detail("colors", colors),
             typography=given.detail("typography", given.typography),
+            logo_idea=given.detail("logo_idea", given.logo_idea),
+            packaging_idea=given.detail("packaging_idea", given.packaging_idea),
         ),
         strategy=Strategy(
             target_customer=given.detail("target_customer", given.target_customer),

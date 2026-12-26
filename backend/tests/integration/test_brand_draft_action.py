@@ -58,13 +58,15 @@ async def test_every_part_can_be_saved(ctx: Context, scope: ActionScope) -> None
         tone_of_voice="Cheeky",
         colors=[{"hex": "#ff6600", "name": "Orange"}, {"hex": "#000000"}],
         typography="Rounded",
+        logo_idea="A taco with a moustache",
+        packaging_idea="A sticker on a kraft box",
         target_customer="Students",
         positioning="Fun and quick",
         value_proposition="Two cuisines in one",
         equipment=[{"value": "fryer"}, {"value": "other", "description": "Smoker"}],
         techniques=["frying"],
         complexity={"level": "medium", "reason": "Two sauces"},
-        stated=["name", "colors"],
+        stated=["name", "colors", "logo_idea"],
         add_dishes=[
             {
                 "name": "Gyro taco",
@@ -83,6 +85,8 @@ async def test_every_part_can_be_saved(ctx: Context, scope: ActionScope) -> None
     assert brand.identity.tone_of_voice == estimated("Cheeky")
     assert brand.identity.colors == said((Color("#FF6600", "Orange"), Color("#000000")))
     assert brand.identity.typography == estimated("Rounded")
+    assert brand.identity.logo_idea == said("A taco with a moustache")
+    assert brand.identity.packaging_idea == estimated("A sticker on a kraft box")
     assert brand.strategy.target_customer == estimated("Students")
     assert brand.strategy.positioning == estimated("Fun and quick")
     assert brand.strategy.value_proposition == estimated("Two cuisines in one")
