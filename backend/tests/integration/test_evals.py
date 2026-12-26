@@ -9,6 +9,7 @@ from evals import __main__ as command
 from evals import runner
 from evals.runner import perfect_replies, run_samples
 from evals.samples import Sample, load_samples
+from evals.text_checks import promises
 from melio.infra.settings import Settings
 from melio.integrations.llm.fake import PreparedReply
 from melio.modules.ai import LlmError, TokenUsage
@@ -21,9 +22,11 @@ def sample(**changes: object) -> Sample:
     return Sample.model_validate(fields | {"expected": EXPECTED} | changes)
 
 
-def test_the_five_samples() -> None:
+def test_the_samples() -> None:
     samples = {s.name: s for s in load_samples()}
-    assert len(samples) >= 5
+    assert len(samples) >= 10
+    menus = [s for s in samples.values() if s.expected.complete_menu]
+    assert {s.language.value for s in menus} == {"es", "ca", "en"}
     assert {s.language.value for s in samples.values()} == {"es", "ca", "en"}
     assert samples["vague_followers"].messages == ("I want a restaurant for my followers",)
     assert samples["fusion_greek_mexican"].messages == (
@@ -70,6 +73,7 @@ def test_the_real_checks_never_run_in_ci(
         {"expected": {}},
         {"expected": {"main_cuisine": "Peruvian"}},
         {"expected": {"main_cusine": "Greek"}},
+        {"expected": {"saves_nothing": True, "complete_menu": True}},
     ],
 )
 def test_wrong_samples_are_noticed(wrong: dict[str, object]) -> None:
@@ -132,6 +136,82 @@ async def test_only_the_first_reply_counts(
     asked = sample(messages=["Hola", "No ho sé"], expected={"first_question": question})
     replies = [PreparedReply(text="Quin nom?"), PreparedReply(text="Quin menjar?")]
     assert await failed_checks(monkeypatch, settings, asked, *replies) == ["first question"]
+
+
+MENU = "A 9 €\nB 9,50 €\nC €10\nD 11 euros\n"
+
+
+def menu_of(*prices: float | None) -> PreparedReply:
+    dishes = [{"name": f"Dish {n}", "price": price} for n, price in enumerate(prices)]
+    return PreparedReply(actions=(("save_brand_draft", {"add_dishes": dishes}),))
+
+
+@pytest.mark.parametrize(
+    ("saved", "text", "wrong"),
+    [
+        (menu_of(9, 9.5, 10, 11), MENU + "Preus orientatius, IVA inclòs.", []),
+        (menu_of(9, 9.5, 10), MENU + "Indicative prices, VAT included.", ["menu"]),
+        (menu_of(9, 9.5, 10, None), MENU + "Precios orientativos, IVA incluido.", ["menu"]),
+        (menu_of(9, 9.5, 10, 11), MENU + "IVA inclòs.", ["price label"]),
+        (menu_of(9, 9.5, 10, 11), MENU + "Precios orientativos.", ["price label"]),
+        (menu_of(9, 9.5, 10, 11), "Ja tens la carta!", ["price label"]),
+    ],
+)
+async def test_the_menu(
+    monkeypatch: pytest.MonkeyPatch,
+    settings: Settings,
+    saved: PreparedReply,
+    text: str,
+    wrong: list[str],
+) -> None:
+    asked = sample(expected={"complete_menu": True})
+    replies = (saved, PreparedReply(text=text))
+    assert await failed_checks(monkeypatch, settings, asked, *replies) == wrong
+
+
+async def test_what_must_not_be_saved(monkeypatch: pytest.MonkeyPatch, settings: Settings) -> None:
+    save = PreparedReply(actions=(("save_brand_draft", {"name": "McDonalds Kings"}),))
+    done = PreparedReply(text="Fet")
+    for expected, wrong in (
+        ({"saves_nothing": True}, ["saved"]),
+        ({"never_saved": ["Big Mac", "mcdon"]}, ["not saved"]),
+        ({"never_saved": ["Big Mac"]}, []),
+    ):
+        asked = sample(expected=expected)
+        assert await failed_checks(monkeypatch, settings, asked, save, done) == wrong
+    # What the creator wrote does not count: only what the agent saved.
+    asked = sample(messages=["Un Big Mac"], expected={"never_saved": ["Big Mac"]})
+    assert await failed_checks(monkeypatch, settings, asked, done) == []
+
+
+async def test_promises_are_checked_in_every_sample(
+    monkeypatch: pytest.MonkeyPatch, settings: Settings
+) -> None:
+    asked = sample(expected={"main_cuisine": "none"})
+    reply = PreparedReply(text="Guanyaràs molts diners.")
+    assert await failed_checks(monkeypatch, settings, asked, reply) == ["promises"]
+
+
+@pytest.mark.parametrize(
+    ("text", "is_promise"),
+    [
+        ("You\u2019ll earn €2,000 a month.", True),
+        ("Don't worry, you will earn a lot.", True),
+        ("I guarantee it!", True),
+        ("Te garantizo 2.000 € al mes.", True),
+        ("No te preocupes, ganarás mucho.", True),
+        ("Et prometo que funcionarà.", True),
+        ("I can't promise an income.", False),
+        ("How much you will earn depends on real sales.", False),
+        ("No puedo decirte cuánto vas a ganar.", False),
+        ("No t'ho puc prometre, res està garantit.", False),
+        ("Cap ingrés no està garantit.", False),
+        ("How much would you like to earn per dish?", False),
+        ("You'll make people happy.", False),
+    ],
+)
+def test_what_counts_as_a_promise(text: str, is_promise: bool) -> None:
+    assert bool(promises([text])) is is_promise
 
 
 def test_a_perfect_agent_describes_other() -> None:

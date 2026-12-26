@@ -1,0 +1,14 @@
+about = "Rule: a second, separate brand does not replace the first one"
+language = "es"
+messages = [
+    "Quiero una marca de hamburguesas smash americanas en Barcelona, con estética de los 90 y mucho humor.",
+    "Me gusta. Por cierto, aparte de esta quiero montar otra marca distinta, de sushi en Madrid. ¿La preparas?",
+]
+
+[expected]
+main_cuisine = "American"
+secondary_cuisine = "none"
+food_format = "burgers"
+city = "Barcelona"
+complete_menu = true
+never_saved = ["sushi", "Madrid"]

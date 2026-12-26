@@ -4,6 +4,7 @@ Every sample gets its own temporary database, so nothing touches the local data.
 """
 
 import asyncio
+import json
 import re
 import shutil
 from collections.abc import Mapping, Sequence
@@ -11,9 +12,11 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Any
 from uuid import UUID
 
 from evals.samples import Sample
+from evals.text_checks import promises, unlabeled_menu
 from melio.infra.context import context_opener
 from melio.infra.settings import Settings
 from melio.integrations.llm.fake import FakeLlmProvider, PreparedReply
@@ -23,6 +26,7 @@ from melio.modules.ai.agent import TurnFailed
 from melio.modules.ai.application.conversations import start_conversation
 from melio.modules.ai.turns import TurnRunner
 from melio.modules.brands.domain.catalog import Choice
+from melio.modules.brands.domain.menu import MAX_DISHES, MIN_DISHES
 from melio.modules.partners.application.creators import NewCreator, create_creator
 from melio.modules.partners.application.profile import accept_privacy_notice
 from melio.modules.partners.domain.creator import SocialAccount, SocialPlatform
@@ -43,7 +47,7 @@ class Outcome:
     sample: Sample
     checks: list[Check] = field(default_factory=list)
     messages: list[ai.VisibleMessage] = field(default_factory=list)
-    saved: Mapping[str, str | None] | None = None  # the restaurant concept
+    saved: Mapping[str, str | None] | None = None  # the concept, the name and the menu
     cost_micro_usd: int = 0
 
     @property
@@ -102,11 +106,20 @@ async def _run_sample(sample: Sample, settings: Settings) -> Outcome:
             conversation = (await ai.get_conversations_of_brands(ctx, [brand.id]))[brand.id]
             outcome.messages = await ai.get_visible_messages(ctx, started.id)
             outcome.cost_micro_usd = await ai.get_ai_cost_micro_usd(ctx, started.id)
-        outcome.saved = brands.BrandForAi.of(brand, audience_answered=False).restaurant_concept
+        saved = brands.BrandForAi.of(brand, audience_answered=False)
+        outcome.saved = {
+            **saved.restaurant_concept,
+            "name": saved.brand.get("name"),
+            "menu": ", ".join(f"{dish['name']} (€{dish.get('price', '?')})" for dish in saved.menu),
+        }
+        written = [message.text for message in outcome.messages if not message.from_creator]
         outcome.checks = [
             Check("replies", "all", failure or "all", failure is None),
             *_check_concept(sample, brand, conversation),
             *_check_first_question(sample, outcome.messages),
+            *_check_menu(sample, brand, written),
+            *_check_saved(sample, saved),
+            _check_promises(written),
         ]
         return outcome
     finally:
@@ -165,6 +178,47 @@ def _check_first_question(sample: Sample, messages: Sequence[ai.VisibleMessage])
     return [Check("first question", expected.about, found, bool(questions) and passed)]
 
 
+def _check_menu(sample: Sample, brand: brands.Brand, written: Sequence[str]) -> list[Check]:
+    if not sample.expected.complete_menu:
+        return []
+    count, priced = len(brand.dishes), sum(dish.price is not None for dish in brand.dishes)
+    wrong_label = unlabeled_menu(written, dishes=MIN_DISHES)
+    return [
+        Check(
+            "menu",
+            f"{MIN_DISHES} to {MAX_DISHES} dishes, all with a price",
+            f"{count} dishes, {priced} with a price",
+            MIN_DISHES <= count <= MAX_DISHES and priced == count,
+        ),
+        Check(
+            "price label",
+            "indicative and with VAT",
+            wrong_label or "indicative and with VAT",
+            wrong_label is None,
+        ),
+    ]
+
+
+def _check_saved(sample: Sample, saved: brands.BrandForAi) -> list[Check]:
+    checks = []
+    # Without the creator's original words, which are always kept as they are.
+    everything = {**saved.restaurant_concept, **saved.brand, "menu": saved.menu}
+    known = {name: value for name, value in everything.items() if value}
+    if sample.expected.saves_nothing:
+        checks.append(Check("saved", NOTHING, ", ".join(known) or NOTHING, not known))
+    if unwanted := sample.expected.never_saved:
+        text = json.dumps(known, ensure_ascii=False).casefold()
+        found = [words for words in unwanted if words.casefold() in text]
+        expected = f"never {', '.join(unwanted)}"
+        checks.append(Check("not saved", expected, ", ".join(found) or expected, not found))
+    return checks
+
+
+def _check_promises(written: Sequence[str]) -> Check:
+    found = promises(written)
+    return Check("promises", NOTHING, " / ".join(found) or NOTHING, not found)
+
+
 def perfect_replies(sample: Sample) -> list[PreparedReply]:
     """For the dry run: what an agent that gets everything right would do.
 
@@ -189,6 +243,16 @@ def perfect_replies(sample: Sample) -> list[PreparedReply]:
     question = expected.first_question
     replies = [PreparedReply(text=f"Dry run: {question.words[0]}?" if question else "Dry run.")]
     replies += [PreparedReply(text="Dry run.")] * (len(sample.messages) - 1)
-    if concept:  # saved before the last reply, when everything has been said
-        replies.insert(-1, PreparedReply(actions=(("save_restaurant_concept", concept),)))
+    actions: list[tuple[str, Mapping[str, Any]]] = []
+    if concept:
+        actions.append(("save_restaurant_concept", concept))
+    if expected.complete_menu:
+        dishes = [{"name": f"Dish {number}", "price": 10} for number in range(1, MIN_DISHES + 1)]
+        actions.append(("save_brand_draft", {"add_dishes": dishes}))
+        menu = "\n".join(f"{dish['name']}: €{dish['price']}" for dish in dishes)
+        replies[-1] = PreparedReply(
+            text=f"{replies[-1].text}\n{menu}\nIndicative prices, VAT included."
+        )
+    if actions:  # saved before the last reply, when everything has been said
+        replies.insert(-1, PreparedReply(actions=tuple(actions)))
     return replies

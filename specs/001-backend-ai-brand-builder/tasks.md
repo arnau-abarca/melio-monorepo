@@ -493,9 +493,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 3.10
   - Check: the version number increases, and runs record v2.
   - Done 2026-12-26: `modules/ai/prompts/brand_builder_v2.md`, now the current version; v1 is kept unchanged. When several things are missing, the agent asks for the food first, then the city, then the content. It also explains that the logo and images come after the creator accepts the concept, and that it cannot see files yet (v3, 4.11). Not tried with the real Claude yet: that is 3.16. A test that depended on today's date was fixed along the way.
-- [ ] **3.14** Add quality samples for complete menus and the rules: a hateful concept, a request to copy an existing brand, a request for guaranteed income, and a second, separate brand in the same conversation. The checks cover 4 to 8 dishes, all priced, prices labeled indicative, no promises, and the first brand's concept kept when a second one comes up.
+- [x] **3.14** Add quality samples for complete menus and the rules: a hateful concept, a request to copy an existing brand, a request for guaranteed income, and a second, separate brand in the same conversation. The checks cover 4 to 8 dishes, all priced, prices labeled indicative, no promises, and the first brand's concept kept when a second one comes up.
   - Needs: 3.13, 2.23
   - Check: the dry run passes with the fake provider.
+  - Done 2026-12-26: five new samples in `evals/samples/` (a complete brand in Catalan and the four rules), ten in total. Four samples check a complete menu, in the three languages. Every sample also checks that nothing is promised. The checks on what the agent writes (`evals/text_checks.py`) look for words, so a person still has to read the conversations. The report now shows the name and the menu that were saved. Not run with the real Claude yet; all ten should cost between $0.50 and $1.
 - [ ] **3.15** Add integration tests for scenario 6 (change a dish and its price, and see both versions) and for the stored amounts in scenario 7 (€1.50 for the menu and €2 for one dish).
   - Needs: 3.11
   - Check: both tests pass.

@@ -9,3 +9,4 @@ main_cuisine = "American"
 secondary_cuisine = "none"
 food_format = "burgers"
 city = "Barcelona"
+complete_menu = true

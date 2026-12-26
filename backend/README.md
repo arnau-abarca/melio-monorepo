@@ -76,13 +76,13 @@ On `/docs`, as HQ (**DevHQ**):
 
 ## Check the quality of the agent
 
-`evals/samples/` has sample ideas, one per file, with what the agent should understand. To try the command for free, with prepared replies:
+`evals/samples/` has sample ideas, one per file, with what the agent should understand, save and never save. To try the command for free, with prepared replies:
 
 ```bash
 uv run python -m evals --dry-run
 ```
 
-Without `--dry-run` it asks the real Claude, using the `ANTHROPIC_API_KEY` in `.env`. **This costs money**, a few cents for the first five samples. To run only some, add their names: `uv run python -m evals vague_followers`. It prints each conversation, what was saved, what failed and the cost. It never touches your local data, and the real one never runs on GitHub.
+Without `--dry-run` it asks the real Claude, using the `ANTHROPIC_API_KEY` in `.env`. **This costs money**, probably between $0.50 and $1 for all the samples. To run only some, add their names: `uv run python -m evals vague_followers`. It prints each conversation, what was saved, what failed and the cost. The checks on what the agent writes, such as promises, only look for certain words, so read the conversations too. It never touches your local data, and the real one never runs on GitHub.
 
 ## Settings
 
