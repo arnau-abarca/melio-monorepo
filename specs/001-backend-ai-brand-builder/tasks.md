@@ -470,7 +470,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 3.7, 2.21
   - Check: an integration test shows all fields in the HQ view.
   - Done 2026-12-25: `GET /v1/hq/brands/{id}` has the whole brand, its dishes and what is missing, exactly as the creator sees them, plus all its versions, newest first. The list of brands stays short; filters arrive in 6.4.
-- [ ] **3.13** Write agent instructions v2:
+- [x] **3.13** Write agent instructions v2:
   - the written concept presentation
   - prices labeled as indicative and including VAT
   - the desired earnings question
@@ -482,8 +482,17 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - no promises of launch, partner or income
   - no claims about name availability, allergens or health
   - declining hateful, illegal or impersonating concepts
+  - seven situations agreed with the founder on 2026-12-26:
+    - a clear idea gets a full proposal straight away. The limit of four questions covers what comes before the proposal, not the earnings question or later changes
+    - if the idea has no angle of its own and the creator has not mentioned their content, the agent asks once what it is about and who follows them
+    - without a name, the agent offers three, saves its favorite as provisional and lets the creator choose
+    - the proposal shows the name, the idea, the look in one line and a simple list of dishes with prices, and ends with one question
+    - if the creator does not like it and does not say why, the agent offers two different directions instead of redoing everything
+    - if something is hard to deliver, the agent says so and suggests an alternative. Eight dishes is the maximum; on everything else the creator decides
+    - the agent never suggests an amount for the desired earnings, but can explain what one means
   - Needs: 3.10
   - Check: the version number increases, and runs record v2.
+  - Done 2026-12-26: `modules/ai/prompts/brand_builder_v2.md`, now the current version; v1 is kept unchanged. When several things are missing, the agent asks for the food first, then the city, then the content. It also explains that the logo and images come after the creator accepts the concept, and that it cannot see files yet (v3, 4.11). Not tried with the real Claude yet: that is 3.16. A test that depended on today's date was fixed along the way.
 - [ ] **3.14** Add quality samples for complete menus and the rules: a hateful concept, a request to copy an existing brand, a request for guaranteed income, and a second, separate brand in the same conversation. The checks cover 4 to 8 dishes, all priced, prices labeled indicative, no promises, and the first brand's concept kept when a second one comes up.
   - Needs: 3.13, 2.23
   - Check: the dry run passes with the fake provider.

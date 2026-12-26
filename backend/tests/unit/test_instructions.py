@@ -1,4 +1,4 @@
-"""The agent's written instructions (task 2.10)."""
+"""The agent's written instructions (tasks 2.10 and 3.13)."""
 
 import pytest
 
@@ -7,7 +7,7 @@ from melio.modules.ai.prompts import CURRENT_VERSION, load_instructions
 
 def test_loads_the_text_and_its_version() -> None:
     instructions = load_instructions()
-    assert instructions.version == CURRENT_VERSION == "brand_builder_v1"
+    assert instructions.version == CURRENT_VERSION == "brand_builder_v2"
     assert instructions.text.startswith("You are the brand builder of Melio Studio.")
 
 
@@ -15,7 +15,7 @@ def test_loads_the_text_and_its_version() -> None:
     "rule",
     [
         "what kind of food they would like to offer",
-        "at most four in the whole conversation, counting the city",
+        "at most four questions in the whole conversation, counting the city",
         "Spanish, Catalan or English",
         "before you write your reply",
         "Never promise a launch",
@@ -24,10 +24,24 @@ def test_loads_the_text_and_its_version() -> None:
         "hateful or illegal",
         "Never ask for the creator's name, email, phone number, address or social media accounts",
         "exactly as the creator names it",
+        "4 to 8 dishes",
+        "indicative and include VAT",
+        "how much they would like to earn per dish sold",
+        "Never suggest an amount",
+        "higher than the price of a dish",
+        "dishes with their own amount keep it",
+        "Each conversation builds one brand",
+        "Never ask about equipment",
+        "Never ask how many followers they have or in which city their audience is",
+        "two quick questions about their audience",
     ],
 )
 def test_covers_the_rules_in_the_spec(rule: str) -> None:
     assert rule in load_instructions().text
+
+
+def test_earlier_versions_are_kept() -> None:
+    assert load_instructions("brand_builder_v1").text != load_instructions().text
 
 
 def test_an_unknown_version_fails() -> None:
