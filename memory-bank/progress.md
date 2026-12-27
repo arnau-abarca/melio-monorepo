@@ -1,6 +1,6 @@
 # Project Progress
 
-Last updated: 2026-12-25
+Last updated: 2026-12-27
 
 ## Completed
 - Reviewed the company brief and the Melio Studio, Melio Kitchen and Melio HQ product briefs.
@@ -30,10 +30,26 @@ Last updated: 2026-12-25
 - Phase 2, tasks 2.21 to 2.24: HQ lists all brands and opens one with its conversation and AI cost (`analytics`), quality checks in `backend/evals/` with five samples, and tests of scenarios 2 and 3. 376 tests pass. The five samples also passed with the real Claude ($0.0669).
 - Phase 2, task 2.25: the founder tried scenarios 2 and 3 with the real Claude and both work. Fine-tuning the tone is left for phase 3.
 - Phase 2, code review of pull request #5, with its six findings fixed (a false error after a complete reply, a conversation that could stay blocked after a refusal, retrying a refused message, a false error when only the run record fails, cities over 100 characters, and the quality checks with an empty key). 382 tests pass.
+- Phase 2 closed: pull request #5 merged into `main` on 2026-12-25. Milestone A reached: a creator's message becomes demand data that HQ can use.
+- Phase 3, task 3.18: a retry is no longer offered when the reply was already complete. 383 tests pass.
+- Phase 3, tasks 3.1 to 3.4: rules for identity, strategy, production, dishes, desired earnings and the average price, in the `brands` domain. 432 tests pass.
+- Phase 3, task 3.5: one checklist of what a brand still needs, to accept the written concept and to confirm the brand. The agent and the API start using it in 3.10 and 3.11. 450 tests pass.
+- Phase 3, task 3.6: the brand details, dishes, desired earnings and logo are saved in the database (`brands_brands` and the new `brands_dishes`). 458 tests pass.
+- Phase 3, task 3.7: every change to a brand keeps a complete copy with a number and who made it (`brands_versions`), and records `BrandVersionCreated`. 467 tests pass.
+- Phase 3, tasks 3.8 to 3.10: the agent can fill in and change the whole brand and its dishes (`save_brand_draft`) and record desired earnings (`set_desired_earnings`). After every action and in every turn it is told what is still missing. 498 tests pass.
+- Phase 3, task 3.11: creators can see their brand, with its dishes, percentages and what is missing, and all its versions (`GET /v1/studio/brands/{id}` and `/versions`). 505 tests pass.
+- Phase 3, task 3.12: HQ opens a brand with all its details, dishes, prices, desired earnings, missing items and versions. 506 tests pass.
+- Phase 3, task 3.13: agent instructions `brand_builder_v2`, which cover the whole written brand, the menu and the desired earnings. 517 tests pass.
+- Phase 3, task 3.14: 13 quality samples, with checks for complete menus, price labels, desired earnings, promises, internal notes and what must never be saved. 555 tests pass. Three runs with the real Claude ($0.62, $0.70 and $0.26) led to improvements in instructions v2.
+- Phase 3, task 3.15: tests of scenario 6 (a dish and its price change, with both versions) and of the stored amounts of scenario 7, for the creator and HQ. 557 tests pass.
+- Phase 3, task 3.19: four improvements to instructions v2 after the founder's first brand. `uv run python -m evals.chat` has a conversation with the real Claude in the terminal.
+- Phase 3, task 3.20: a logo idea and a packaging idea can be saved in the brand and its versions.
+- Phase 3, tasks 3.16, 3.21 and 3.22: the founder tried several versions of the instructions and went back to the original v2 on 2026-12-27. The others were deleted, and the review of how the agent talks is postponed to 5.17. 570 tests and the free run of the 13 samples pass.
+- Phase 3, code review of pull request #6, with its one finding fixed (a brand that was announced and saved but never shown could not be retried). 572 tests pass.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: close phase 2 (task 2.26), then phases 3 to 7.
+- Implement the AI Brand Builder backend: close phase 3 (3.17), then phases 4 to 7.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.

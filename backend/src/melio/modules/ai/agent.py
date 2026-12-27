@@ -7,7 +7,7 @@ that the model accepts, whatever fails.
 
 import time
 import traceback
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from uuid import UUID
 
@@ -23,6 +23,7 @@ from melio.modules.ai.application.actions import ActionRegistry, brand_builder_a
 from melio.modules.ai.application.agent_context import build_request, note_if_changed
 from melio.modules.ai.domain.conversation import (
     AiRun,
+    CompleteMark,
     Conversation,
     RefusalMark,
     RunResult,
@@ -207,6 +208,7 @@ class Agent:
         )
 
         any_text = False
+        written, new_dishes = "", list[str]()
         for _ in range(MAX_STEPS):
             result: TurnResult | None = None
             first_piece = True
@@ -218,6 +220,7 @@ class Agent:
                 if first_piece and any_text:
                     yield TextPiece("\n\n")  # it also wrote something before the action
                 first_piece, any_text = False, True
+                written += item.text
                 yield item
             if result is None:
                 raise LlmError("The AI assistant is not available right now. Please try again")
@@ -226,14 +229,20 @@ class Agent:
             if result.stop_reason is StopReason.ACTIONS and result.action_calls:
                 results, brand = await self._run_actions(conversation, scope, result, tally)
                 history += [result.reply, results]
+                new_dishes += _dishes_added(result.action_calls)
                 if brand is not None:
                     yield ConceptSaved(brand)
             elif result.stop_reason is StopReason.DONE and result.reply.text.strip():
                 await self._save(conversation_id, [result.reply])
                 return
-            elif result.stop_reason is StopReason.DONE and _has_readable_reply(history):
+            elif (
+                result.stop_reason is StopReason.DONE
+                and _has_readable_reply(history)
+                and not _is_menu_unseen(new_dishes, written)
+            ):
                 # It said everything before the action and has nothing to add. The empty reply
                 # is not stored, because the model would reject it.
+                await self._save(conversation_id, [CompleteMark()])
                 return
             else:
                 # Not stored: the model rejects a history with a cut-off or empty reply.
@@ -320,6 +329,28 @@ def _has_readable_reply(history: Sequence[HistoryItem]) -> bool:
         if isinstance(item, AgentReply) and item.text.strip():
             return True
     return False
+
+
+def _dishes_added(calls: Sequence[ActionCall]) -> list[str]:
+    """The names of the dishes that the agent sent, whether or not they could be saved."""
+    names: list[str] = []
+    for call in calls:
+        dishes = call.input.get("add_dishes") if call.name == "save_brand_draft" else None
+        if isinstance(dishes, list):
+            names += [str(d["name"]) for d in dishes if isinstance(d, Mapping) and "name" in d]
+    return names
+
+
+def _is_menu_unseen(new_dishes: Sequence[str], written: str) -> bool:
+    """Whether the agent prepared a whole menu and never showed it.
+
+    Before a full proposal it says that it is going to prepare the brand. That sentence alone
+    is not a reply: without this check, the creator would wait for a brand that never comes.
+    """
+    text = written.casefold()
+    return len(new_dishes) >= brands.MIN_DISHES and not any(
+        name.casefold() in text for name in new_dishes
+    )
 
 
 def _words_to_answer(history: Sequence[HistoryItem]) -> str:

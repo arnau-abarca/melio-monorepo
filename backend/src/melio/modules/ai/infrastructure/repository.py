@@ -12,6 +12,7 @@ from melio.kernel.errors import NotFoundError
 from melio.kernel.languages import Language
 from melio.modules.ai.domain.conversation import (
     AiRun,
+    CompleteMark,
     Conversation,
     RefusalMark,
     RunResult,
@@ -184,6 +185,8 @@ def _to_stored(item: StoredItem) -> tuple[str, Any]:
             ]
         case RefusalMark():
             return "refusal", {}
+        case CompleteMark():
+            return "complete", {}
         case _:
             assert_never(item)
 
@@ -202,6 +205,8 @@ def _to_item(author: str, content: Any) -> StoredItem:
             return ActionResults(tuple(ActionResult(**result) for result in content))
         case "refusal":
             return RefusalMark()
+        case "complete":
+            return CompleteMark()
         case _:
             raise ValueError(f"Unknown message author: {author}")
 

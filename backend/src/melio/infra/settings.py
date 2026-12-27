@@ -30,6 +30,8 @@ class Settings(BaseSettings):
 
     llm_provider: Literal["fake", "anthropic"] = "fake"
     llm_model: str = "claude-opus-5-5"
+    # Only to compare versions of the agent instructions. None means the current one.
+    agent_instructions: str | None = None
     image_provider: Literal["fake", "gemini"] = "fake"
     image_model: str = "gemini-nano-banana-3"
 

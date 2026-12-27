@@ -1,6 +1,6 @@
 # Technical Context
 
-Last updated: 2026-12-25
+Last updated: 2026-12-27
 
 ## Foundational architecture
 - Shared backend for Studio, Kitchen and HQ; organize modules by business capability, not by product.
@@ -27,12 +27,17 @@ Last updated: 2026-12-25
 - Claude Opus 5.5 rejects an altered history, so conversations are only added to and replies are stored exactly as received. Changing information goes in a `SystemNote`, never in the instructions. Thinking cannot be switched off; effort is `medium`.
 - Agent instructions are in `src/melio/modules/ai/prompts/`, one file per version. Once creators have used a version, add a new one instead of editing it.
 - A module offers the agent an action in its `ai_tools.py` with `AgentAction` (`infra/agent_actions.py`). The creator, the brand and the creator's own words always come from our code (`ActionScope`), never from the model.
-- The agent's turn is in `src/melio/modules/ai/agent.py`, and `turns.py` runs it in the background. Busy conversations are kept in memory, so this only works with one server process. Never store a cut-off or empty reply: Claude would reject the conversation from then on.
+- The agent's turn is in `src/melio/modules/ai/agent.py`, and `turns.py` runs it in the background. Busy conversations are kept in memory, so this only works with one server process. Never store a cut-off or empty reply: Claude would reject the conversation from then on. `RefusalMark` and `CompleteMark` record how a turn ended; they are stored with the messages but never sent to Claude or shown to people.
 - Claude ties its private thinking to the instructions, actions and model in use. The Claude adapter marks each reply with its `origin` and leaves out older thinking when any of them changes, so new instructions do not break earlier conversations.
 - `MELIO_LLM_PROVIDER` chooses between the free test AI (`fake`, the default) and Claude (`anthropic`, paid).
 - Functions that read every creator's data are named `..._for_hq` or live in `application/hq.py`. Only `analytics` and HQ requests may use them, never a creator's request.
-- Quality checks: `uv run python -m evals --dry-run` is free; without `--dry-run` it uses the real Claude and costs money. Samples are in `backend/evals/samples/`. Run them after changing the agent instructions.
-- Prices are in `src/melio/modules/ai/domain/pricing.py`. A new model needs a price there.
+- Quality checks: `uv run python -m evals --dry-run` is free; without `--dry-run` it uses the real Claude and costs money. Samples are in `backend/evals/samples/`. Run them after changing the agent instructions. To talk with the agent by hand: `uv run python -m evals.chat` (real Claude, paid; `--free` for a fixed reply). `--instructions brand_builder_v1` chooses a version in both.
+- Brand rules are in `src/melio/modules/brands/domain/`: `brand.py`, `details.py` (identity with the optional logo and packaging ideas, strategy, production), `menu.py` (dishes, earnings, average price) and `checklist.py` (what is still missing; its codes never change). `Detail` holds a value and whether the agent estimated it. In an update, an empty field means "nothing new".
+- In the brand tables, `estimated_fields` lists the columns that the agent estimated. A new required column needs a default in its migration for the records already saved.
+- Use cases that change a brand save it with `save_change` (`src/melio/modules/brands/application/versions.py`), never with the repository's `save`, so that no change is left without a version. Versions are stored as JSON copies of `Brand`: a new field needs a default, and renaming or removing one needs a migration, or earlier versions cannot be read.
+- In responses, `BrandContentOut` (`brands/api/schemas.py`) is the whole brand, now or in a version; `BrandOut` is the short form used in lists.
+- The agent sees a brand through `src/melio/modules/brands/application/for_ai.py`, without IDs. It refers to dishes by name and uses euros (12.5), which `ai_tools.py` turns into `Money`. Values are estimates unless the agent lists them in `stated`.
+- Prices of the AI models are in `src/melio/modules/ai/domain/pricing.py`. A new model needs a price there.
 
 ## Local development
 - `uv` is installed per user in `~/.local/bin`; add it to `PATH` if a terminal cannot find it.

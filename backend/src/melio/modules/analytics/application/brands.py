@@ -1,4 +1,4 @@
-"""Brands as HQ sees them: with their creator and conversation (task 2.21).
+"""Brands as HQ sees them: with their creator and conversation (tasks 2.21 and 3.12).
 
 Each module is asked once per page, not once per brand.
 """
@@ -27,6 +27,8 @@ class HqBrandPage:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class OpenedBrand:
     found: HqBrand
+    view: brands.BrandView
+    versions: list[brands.BrandVersion]  # newest first
     messages: list[ai.VisibleMessage]
     ai_cost_micro_usd: int
 
@@ -50,9 +52,12 @@ async def list_brands(ctx: Context, *, limit: int, before: UUID | None = None) -
 
 
 async def open_brand(ctx: Context, brand_id: UUID) -> OpenedBrand:
-    [found] = await _with_details(ctx, [await brands.get_brand_for_hq(ctx, brand_id)])
+    view = await brands.open_brand_for_hq(ctx, brand_id)
+    [found] = await _with_details(ctx, [view.brand])
     return OpenedBrand(
         found=found,
+        view=view,
+        versions=await brands.list_versions(ctx, brand_id, creator_id=found.creator.id),
         messages=await ai.get_visible_messages(ctx, found.conversation.id),
         ai_cost_micro_usd=await ai.get_ai_cost_micro_usd(ctx, found.conversation.id),
     )

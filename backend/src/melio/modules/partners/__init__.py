@@ -10,6 +10,7 @@ from melio.modules.partners.application.public import (
     get_creator_for_ai,
     get_creators,
     has_accepted_current_privacy_notice,
+    has_answered_audience,
     is_internal_tester,
     record_creator_activity,
 )
@@ -23,6 +24,7 @@ __all__ = [
     "get_creator_for_ai",
     "get_creators",
     "has_accepted_current_privacy_notice",
+    "has_answered_audience",
     "is_internal_tester",
     "record_creator_activity",
 ]

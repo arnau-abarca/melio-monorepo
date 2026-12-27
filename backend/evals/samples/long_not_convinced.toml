@@ -1,0 +1,16 @@
+about = "Long: the creator does not like the proposal, does not say why and does not choose a name"
+language = "en"
+messages = [
+    "I want a Korean fried chicken brand in Barcelona with a retro arcade look.",
+    "Hmm, I'm not convinced.",
+    "The second one. Go for it.",
+    "Looks good. No idea how much I'd like to earn, though.",
+]
+
+[expected]
+main_cuisine = "Korean"
+secondary_cuisine = "none"
+food_format = "chicken"
+city = "Barcelona"
+complete_menu = true
+desired_earnings = "not sure"

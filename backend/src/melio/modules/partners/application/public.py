@@ -46,6 +46,12 @@ async def has_accepted_current_privacy_notice(ctx: Context, creator_id: UUID) ->
     return creator.has_accepted(ctx.settings.privacy_notice_version)
 
 
+async def has_answered_audience(ctx: Context, creator_id: UUID) -> bool:
+    """Both questions (FR-2). "Not sure" is an answer."""
+    creator = await CreatorRepository(ctx.session).get(creator_id)
+    return creator.follower_range is not None and creator.main_audience is not None
+
+
 async def is_internal_tester(ctx: Context, creator_id: UUID) -> bool:
     return (await CreatorRepository(ctx.session).get(creator_id)).is_internal_tester
 

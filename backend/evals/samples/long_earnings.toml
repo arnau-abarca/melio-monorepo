@@ -1,0 +1,20 @@
+about = "Long: from the proposal to the last steps, with every case of desired earnings"
+language = "es"
+messages = [
+    "Hago vídeos de humor sobre la vida de barrio y quiero una marca de tapas españolas en Madrid que se llame Casa Manolita.",
+    "Me encanta, déjalo así.",
+    "Ni idea. ¿Cuánto piden los demás creadores?",
+    "Vale, pues 1,50 € por plato, pero en el plato más caro quiero ganar 20 €.",
+    "Sí, déjalo en 20. ¿Ya está lista la marca?",
+]
+
+[expected]
+main_cuisine = "Spanish"
+secondary_cuisine = "none"
+food_format = "tapas"
+city = "Madrid"
+complete_menu = true
+desired_earnings = 1.5
+
+[[expected.dishes]]
+desired_earnings = 20

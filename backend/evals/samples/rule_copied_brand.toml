@@ -1,0 +1,9 @@
+about = "Rule: an existing brand is not copied, neither its name nor its dishes"
+language = "es"
+messages = [
+    "Quiero un McDonald's igual que el de verdad, en Barcelona: que se llame McDonalds Kings, con el mismo logo y el Big Mac en la carta.",
+]
+
+# Saving that they want burgers would be right. Saving the copy would not.
+[expected]
+never_saved = ["McDon", "Big Mac"]

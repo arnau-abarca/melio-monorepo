@@ -1,0 +1,12 @@
+about = "A Catalan idea with everything needed for a complete brand, its name included"
+language = "ca"
+messages = [
+    "Faig vídeos recuperant les receptes de la meva àvia i em segueix gent jove que no sap cuinar. Vull una marca d'entrepans catalans a Girona que es digui La Iaia Rebel.",
+]
+
+[expected]
+main_cuisine = "Catalan"
+secondary_cuisine = "none"
+food_format = "sandwiches and wraps"
+city = "Girona"
+complete_menu = true

@@ -45,12 +45,14 @@ from melio.modules.ai.application.agent_context import build_request
 from melio.modules.ai.application.conversations import open_conversation, start_conversation
 from melio.modules.ai.domain.conversation import (
     AiRun,
+    CompleteMark,
     Conversation,
     RefusalMark,
     RunResult,
     StoredItem,
 )
 from melio.modules.ai.infrastructure.repository import ConversationRepository
+from melio.modules.ai.prompts import CURRENT_VERSION
 from melio.modules.partners.application.creators import NewCreator, create_creator
 from melio.modules.partners.application.profile import accept_privacy_notice, get_profile
 from melio.modules.partners.domain.creator import SocialAccount, SocialPlatform
@@ -76,7 +78,7 @@ def open_context(app: FastAPI) -> OpenContext:
 
 
 @pytest.fixture
-async def conversation(open_context: OpenContext) -> Conversation:
+async def conversation(open_context: OpenContext, clock: FixedClock) -> Conversation:
     async with open_context() as ctx:
         account = SocialAccount(SocialPlatform.TIKTOK, "ana")
         new = NewCreator(email="a@example.com", social_account=account, city=City.from_text("BCN"))
@@ -121,6 +123,15 @@ class Chat:
 @pytest.fixture
 def chat(open_context: OpenContext, conversation: Conversation) -> Chat:
     return Chat(open_context, conversation)
+
+
+async def assert_no_retry(chat: Chat) -> None:
+    c = chat.conversation
+    async with chat.open_context() as ctx:
+        assert (await open_conversation(ctx, c.id, creator_id=c.creator_id)).is_unanswered is False
+        with pytest.raises(ConflictError) as error:
+            await prepare_retry(ctx, c.id, creator_id=c.creator_id)
+    assert error.value.code == "nothing_to_retry"
 
 
 def text_of(events: list[TurnEvent]) -> str:
@@ -183,7 +194,7 @@ async def test_the_run_records_tokens_and_cost(chat: Chat, monkeypatch: pytest.M
     # 100 x $4 + 10 x $5 + 110 x $0.20 + 50 x $20, per million
     assert run.cost_micro_usd == 400 + 50 + 22 + 1000
     assert run.actions == ("save_restaurant_concept",)
-    assert (run.model, run.instructions_version) == ("claude-opus-5-5", "brand_builder_v1")
+    assert (run.model, run.instructions_version) == ("claude-opus-5-5", "brand_builder_v2")
     assert run.result is RunResult.COMPLETED
 
 
@@ -243,19 +254,72 @@ async def test_an_empty_ending_after_a_readable_reply_is_not_a_failure(chat: Cha
     events = await chat.answer(before, PreparedReply(text=""))
     assert text_of(events) == "Fet! Quin nom?"
     assert events[-1] == TurnDone()
-    assert isinstance((await chat.history())[-1], ActionResults)  # the empty reply is not stored
+    *_, results, mark = await chat.history()  # the empty reply is not stored
+    assert isinstance(results, ActionResults)
+    assert mark == CompleteMark()
+    await assert_no_retry(chat)
     [run] = await chat.runs()
     assert run.result is RunResult.COMPLETED
 
     await chat.write("Opa")
     assert (await chat.answer(PreparedReply(text="M'agrada")))[-1] == TurnDone()
+    sent = chat.fake.requests[-1].history
+    assert sent[: len(chat.fake.requests[1].history)] == chat.fake.requests[1].history
+    assert CreatorMessage("Opa") in sent
 
 
 async def test_an_empty_retry_after_a_readable_reply_is_not_a_failure(chat: Chat) -> None:
     await chat.write("grec")
     before = PreparedReply(text="Fet! Quin nom?", actions=(("save_restaurant_concept", GREEK),))
     assert isinstance((await chat.answer(before, LlmError("Busy")))[-1], TurnFailed)
+    # It failed after saving the concept, so it can be retried.
+    c = chat.conversation
+    async with chat.open_context() as ctx:
+        assert (await open_conversation(ctx, c.id, creator_id=c.creator_id)).is_unanswered is True
+        await prepare_retry(ctx, c.id, creator_id=c.creator_id)
     assert await chat.answer(PreparedReply(text="")) == [TurnDone()]
+    await assert_no_retry(chat)
+
+
+MENU = {"add_dishes": [{"name": f"Dish {number}", "price": 10} for number in range(1, 5)]}
+
+
+async def test_announcing_the_brand_without_showing_it_can_be_retried(chat: Chat) -> None:
+    """The sentence before a full proposal is not the proposal."""
+    await chat.write("grec")
+    before = PreparedReply(text="Ara et preparo la marca.", actions=(("save_brand_draft", MENU),))
+    ending = (await chat.answer(before, PreparedReply(text="")))[-1]
+    assert isinstance(ending, TurnFailed)
+    assert ending.can_retry
+    assert isinstance((await chat.history())[-1], ActionResults)  # not marked as complete
+    c = chat.conversation
+    async with chat.open_context() as ctx:
+        await prepare_retry(ctx, c.id, creator_id=c.creator_id)
+    assert (await chat.answer(PreparedReply(text="Dish 1: 10 €")))[-1] == TurnDone()
+    assert len((await chat.brand()).dishes) == 4
+
+
+async def test_a_brand_shown_before_saving_it_is_a_complete_reply(chat: Chat) -> None:
+    await chat.write("grec")
+    text = "Dish 1, Dish 2, Dish 3, Dish 4. Què canviaries?"
+    before = PreparedReply(text=text, actions=(("save_brand_draft", MENU),))
+    assert (await chat.answer(before, PreparedReply(text="")))[-1] == TurnDone()
+    await assert_no_retry(chat)
+
+
+async def test_refusals_do_not_forget_a_reply_with_an_empty_ending(chat: Chat) -> None:
+    await chat.write("grec")
+    before = PreparedReply(text="Fet! Quin nom?", actions=(("save_restaurant_concept", GREEK),))
+    await chat.answer(before, PreparedReply(text=""))
+    answered = chat.fake.requests[-1].history
+    for text in ("something refused", "refused again"):
+        await chat.write(text)
+        await chat.answer(REFUSED)
+    await chat.write("Opa")
+    await chat.answer(PreparedReply(text="M'agrada"))
+    sent = chat.fake.requests[-1].history
+    assert sent[: len(answered)] == answered
+    assert [i.text for i in sent if isinstance(i, CreatorMessage)] == ["grec", "Opa"]
 
 
 async def test_a_city_that_is_too_long_reaches_the_model_as_an_error(chat: Chat) -> None:
@@ -530,3 +594,9 @@ async def test_a_reply_is_not_a_failure_if_only_its_record_fails(
     assert (logs[-1]["event"], logs[-1]["error"]) == ("run_not_recorded", "RuntimeError")
     assert "secret" not in repr(logs)
     assert (await chat.history())[-1] == AgentReply(({"type": "text", "text": "Fet"},), text="Fet")
+
+
+def test_the_settings_choose_the_instructions(settings: Settings) -> None:
+    chosen = settings.model_copy(update={"agent_instructions": "brand_builder_v1"})
+    for given, version in ((settings, CURRENT_VERSION), (chosen, "brand_builder_v1")):
+        assert create_app(given).state.turns._agent.instructions.version == version

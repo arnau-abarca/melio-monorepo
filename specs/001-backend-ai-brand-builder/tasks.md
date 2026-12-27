@@ -1,7 +1,7 @@
 # 001: AI Brand Builder (Backend): Tasks
 
 **Status:** Approved
-**Last updated:** 2026-12-25
+**Last updated:** 2026-12-27
 **Based on:** [plan.md](plan.md) (phases and order), [solution-design.md](solution-design.md) (how we build it) and [spec.md](spec.md) (what we build)
 **Inherits:** [Melio System Architecture: Proposal](<../../docs/system architecture/melio-architecture-proposal.md>) (v0.2)
 
@@ -25,11 +25,11 @@
 | [0. AI provider trial](#phase-0-ai-provider-trial) | 0.1 to 0.9 | API accounts | |
 | [1. Foundations and creator profiles](#phase-1-foundations-and-creator-profiles) | 1.1 to 1.28 | Nothing | |
 | [2. Conversation and restaurant concept](#phase-2-conversation-and-restaurant-concept) | 2.1 to 2.26 | Phase 1, and 0.8 for Claude | A |
-| [3. Complete brand](#phase-3-complete-brand) | 3.1 to 3.17 | Phase 2 | |
+| [3. Complete brand](#phase-3-complete-brand) | 3.1 to 3.22 | Phase 2 | |
 | [4. Files and recipes](#phase-4-files-and-recipes) | 4.1 to 4.15 | Phase 3 | |
-| [5. Logos and images](#phase-5-logos-and-images) | 5.1 to 5.16 | Phase 4, and 0.8 for images | B |
+| [5. Logos and images](#phase-5-logos-and-images) | 5.1 to 5.17 | Phase 4, and 0.8 for images | B |
 | [6. Confirmation and Melio HQ](#phase-6-confirmation-and-melio-hq) | 6.1 to 6.14 | Phase 5 | |
-| [7. Data deletion and readiness](#phase-7-data-deletion-and-readiness) | 7.1 to 7.14 | Phase 6 | C |
+| [7. Data deletion and readiness](#phase-7-data-deletion-and-readiness) | 7.1 to 7.15 | Phase 6 | C |
 
 Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous phase is closed.
 
@@ -399,9 +399,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 2.23, 2.24
   - Check: you confirm that both scenarios work and are happy with the tone.
   - Done 2026-12-25: the founder tried both ideas on `/docs` with the real Claude. HQ showed the Greek and Mexican fusion, and the first question to the vague idea was what kind of food to offer, with nothing saved. The 5 samples also passed, for $0.0669. The founder chose to leave fine-tuning the tone for later (3.13 and 3.16), so the instructions stay at v1.
-- [ ] **2.26** Close phase 2 and reach **Milestone A**: memory bank updated, pull request reviewed and merged.
+- [x] **2.26** Close phase 2 and reach **Milestone A**: memory bank updated, pull request reviewed and merged.
   - Needs: 2.17, 2.18, 2.19, 2.20, 2.22, 2.25
   - Check: all phase 2 boxes are ticked and the CI run is green.
+  - Done 2026-12-25: code review of pull request #5 done, its six findings fixed, and the GitHub checks are green. Merged into `main` the same day by the founder. Milestone A reached.
 
 ---
 
@@ -410,73 +411,139 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 **Goal:** the agent turns the concept into a full brand that the creator can change.
 **Covers:** FR-16 to FR-22. Scenario 6, plus the stored amounts in scenario 7.
 
-- [ ] **3.1** Add the remaining brand fields:
+- [x] **3.1** Add the remaining brand fields:
   - identity: name, story, tone of voice, colors, typography
   - strategy: target customer, positioning, value proposition
   - production: equipment from the list, techniques, and complexity (`low`, `medium` or `high`) with a reason
   - a marker on each value the agent estimated
   - Needs: 2.2
   - Check: unit tests cover equipment from the list only, and complexity always having a reason.
-- [ ] **3.2** Add the `Dish` record: name, description, main ingredients, and price as `Money` in euros including VAT, marked as indicative. A menu has at most 8 dishes. Fewer than 4 is allowed in a draft but counts as missing.
+  - Done 2026-12-25: `brands/domain/details.py`. Each value says whether it is an estimate of the agent or something the creator said. What an update does not mention stays as it was. Texts have a maximum length, and a brand has at most 6 colors.
+- [x] **3.2** Add the `Dish` record: name, description, main ingredients, and price as `Money` in euros including VAT, marked as indicative. A menu has at most 8 dishes. Fewer than 4 is allowed in a draft but counts as missing.
   - Needs: 3.1, 1.6
   - Check: unit tests show that a ninth dish and a negative price are rejected.
-- [ ] **3.3** Add desired earnings (FR-20 to FR-22):
+  - Done 2026-12-25: `brands/domain/menu.py`. A price must be above zero and at most €200 (founder's decision), which catches amounts sent 100 times too big, such as €800 for an €8 burger. The same maximum applies to desired earnings. Two dishes in a menu cannot have the same name. Dishes can be added, changed and removed, and a confirmed brand refuses all three.
+- [x] **3.3** Add desired earnings (FR-20 to FR-22):
   - a menu-wide state: not asked, "not sure", or an amount
   - an optional amount for a single dish
   - the effective amount for each dish
   - the percentage of the price, always calculated and never stored
   - Needs: 3.2
   - Check: unit tests set €1.50 for the menu and €2 for one dish, change a price and show the amount kept with the percentage updated, and cover "not sure".
-- [ ] **3.4** Calculate the average dish price from the current prices. A brand with no priced dishes shows none.
+  - Done 2026-12-25: in the same file. A dish with its own amount keeps it when the amount for the menu changes, until the creator removes it. €0 is a valid answer, different from "not sure". The percentage has one decimal.
+- [x] **3.4** Calculate the average dish price from the current prices. A brand with no priced dishes shows none.
   - Needs: 3.2
   - Check: unit tests cover a normal menu and a menu with no prices.
-- [ ] **3.5** Add the missing-items checklist as a single function. It returns stable codes and readable labels for two stages:
+  - Done 2026-12-25: dishes without a price are left out of the average, which is rounded to the nearest cent.
+- [x] **3.5** Add the missing-items checklist as a single function. It returns stable codes and readable labels for two stages:
   - "written concept" (FR-16, plus the brand name, C9)
   - "confirmation" (FR-27): name, main cuisine, food format, identity, positioning, value proposition, a priced menu of 4 to 8 dishes, logo, city, desired earnings answered, and audience answered
   - Needs: 3.3
   - Check: one unit test per item, each showing it is reported as missing and then disappears once it is filled in.
-- [ ] **3.6** Add the migration for the new brand fields and the `brands_dishes` table.
+  - Done 2026-12-25: `missing_items` in `brands/domain/checklist.py`. The label says which part is missing, such as "Identity: colors, typography" or "Menu: dishes to add: 1". Identity needs its story, tone of voice, colors and typography. An amount for every single dish also counts as desired earnings answered. The target customer, equipment and complexity are not required, because FR-16 and FR-27 do not list them. The brand has a `logo_file_id`, which stays empty until 5.12. The agent and the API use the checklist from 3.10 and 3.11; until then they keep the shorter list from phase 2.
+- [x] **3.6** Add the migration for the new brand fields and the `brands_dishes` table.
   - Needs: 3.1, 3.2, 3.3
   - Check: `alembic upgrade head` and `alembic check` pass.
-- [ ] **3.7** Add brand versions: after every change, save a complete copy in `brands_versions` with an increasing number and the actor, and record `BrandVersionCreated` (FR-19).
+  - Done 2026-12-25: migration `21ea7c5bc581`. Brands are now saved and read with all their details, dishes, desired earnings and logo. Each record keeps a list of the fields the agent estimated. Brands saved before this change are kept, which a test covers.
+- [x] **3.7** Add brand versions: after every change, save a complete copy in `brands_versions` with an increasing number and the actor, and record `BrandVersionCreated` (FR-19).
   - Needs: 3.6
   - Check: a test changes a dish and shows the new version, with the previous one unchanged.
-- [ ] **3.8** Add the `save_brand_draft` action: it saves any part of the brand, and adds, changes or removes dishes, then returns the new version number.
+  - Done 2026-12-25: `save_change` in `brands/application/versions.py` saves a brand, its new version and the event together, and migration `68a0885f7a94` adds the table. Saving the restaurant concept and correcting the profile city, which changes the creator's drafts, already use it. An empty brand has no version until its first change, and saving without changes creates none. Brands saved before this task get version 1 with their next change.
+  - Changed 2026-12-25 (founder's decision): a message that only adds to the creator's original words is saved in the brand but creates no version, because creators would see two identical ones.
+- [x] **3.8** Add the `save_brand_draft` action: it saves any part of the brand, and adds, changes or removes dishes, then returns the new version number.
   - Needs: 3.7, 2.11
   - Check: tests show a partial update, and that a ninth dish is rejected without saving.
-- [ ] **3.9** Add the `set_desired_earnings` action: an amount or "not sure", for the menu or one dish.
+  - Done 2026-12-25: `save_brand_draft` in `brands/application/draft.py`. It saves everything in the call or nothing. The agent refers to dishes by name, never by ID, and writes prices in euros. Each value is saved as the agent's estimate unless it says that the creator gave or approved it, and a value the creator gave stays theirs if the agent sends it again. The cuisine, format, summary and city stay in `save_restaurant_concept`. The logo is added in 5.12.
+- [x] **3.9** Add the `set_desired_earnings` action: an amount or "not sure", for the menu or one dish.
   - Needs: 3.7, 2.11
   - Check: tests cover the menu amount, a single dish, and "not sure".
-- [ ] **3.10** After every action, return what is still missing to the agent, and include it in the context of each turn (FR-8).
+  - Done 2026-12-25: `set_desired_earnings`, in the same file. It returns the amount for each dish and its percentage of the price (FR-21). "Not sure" about a single dish removes its own amount, so the one for the menu applies (founder's decision, 2026-12-25).
+- [x] **3.10** After every action, return what is still missing to the agent, and include it in the context of each turn (FR-8).
   - Needs: 3.5, 3.8, 3.9
   - Check: a test shows that the action result lists the missing items, and that they shrink as fields are filled in.
-- [ ] **3.11** Creator requests: `GET /v1/studio/brands/{id}` shows the brand, its dishes with their percentages, and what is missing. `GET /v1/studio/brands/{id}/versions` shows earlier versions.
+  - Done 2026-12-25: `brands/application/for_ai.py`. The agent gets the checklist from 3.5 in two groups, what the written concept needs and what else is needed to confirm, plus the one-sentence summary, which does not block either stage. The note in each turn now has the whole brand, its dishes and which values are estimates. Instructions v1 only cover the restaurant concept, so the agent needs v2 (3.13) to use all this well. The logo and the audience answers are on the list, but the agent has no action to save them, which v2 must explain.
+- [x] **3.11** Creator requests: `GET /v1/studio/brands/{id}` shows the brand, its dishes with their percentages, and what is missing. `GET /v1/studio/brands/{id}/versions` shows earlier versions.
   - Needs: 3.7, 3.4
   - Check: tests show the content, and that another creator's brand returns "not found".
-- [ ] **3.12** Extend the HQ brand view with the full brand, dishes, prices, desired earnings and versions.
+  - Done 2026-12-25: `brands/api/studio.py` and `application/view.py`. What is missing comes in two lists: to accept the written concept, and to confirm the brand. Each dish shows its price as indicative and with VAT, the amount that applies to it and the percentage. The answer also says which values the agent estimated. The list of versions has the current one first, and each one has the whole brand as it was. The logo is added in 5.12.
+- [x] **3.12** Extend the HQ brand view with the full brand, dishes, prices, desired earnings and versions.
   - Needs: 3.7, 2.21
   - Check: an integration test shows all fields in the HQ view.
-- [ ] **3.13** Write agent instructions v2:
+  - Done 2026-12-25: `GET /v1/hq/brands/{id}` has the whole brand, its dishes and what is missing, exactly as the creator sees them, plus all its versions, newest first. The list of brands stays short; filters arrive in 6.4.
+- [x] **3.13** Write agent instructions v2:
   - the written concept presentation
   - prices labeled as indicative and including VAT
   - the desired earnings question
+  - when the creator changes the amount for the menu and some dishes have their own, those dishes keep it. If it is not clear whether the creator means them too, the agent asks before changing them (founder's decision, 2026-12-25)
+  - when the desired earnings are higher than the price of a dish, the agent clearly points it out and asks whether the creator wants to change the amount. If they do not, it is kept (founder's decision, 2026-12-25)
+  - when the creator brings up a second, separate brand, the agent does not save it over the current one. It explains that each conversation builds one brand, suggests starting a new conversation for the other idea, and carries on with the current one. If it is not clear whether the new idea replaces the current one, joins it as a fusion or is a separate brand, the agent asks before saving (founder's decision, 2026-12-25)
+  - never asking the two audience questions (follower range and main audience city) in the chat. When the brand is nearly ready, the agent says that there are two quick audience questions to answer before confirming (founder's decision, 2026-12-25)
   - never asking about equipment
   - no promises of launch, partner or income
   - no claims about name availability, allergens or health
   - declining hateful, illegal or impersonating concepts
+  - seven situations agreed with the founder on 2026-12-26:
+    - a clear idea gets a full proposal straight away. The limit of four questions covers what comes before the proposal, not the earnings question or later changes
+    - if the idea has no angle of its own and the creator has not mentioned their content, the agent asks once what it is about and who follows them
+    - without a name, the agent offers three, saves its favorite as provisional and lets the creator choose
+    - the proposal shows the name, the idea, the look in one line and a simple list of dishes with prices, and ends with one question
+    - if the creator does not like it and does not say why, the agent offers two different directions instead of redoing everything
+    - if something is hard to deliver, the agent says so and suggests an alternative. Eight dishes is the maximum; on everything else the creator decides
+    - the agent never suggests an amount for the desired earnings, but can explain what one means
   - Needs: 3.10
   - Check: the version number increases, and runs record v2.
-- [ ] **3.14** Add quality samples for complete menus and the rules: a hateful concept, a request to copy an existing brand, and a request for guaranteed income. The checks cover 4 to 8 dishes, all priced, prices labeled indicative, and no promises.
+  - Done 2026-12-26: `modules/ai/prompts/brand_builder_v2.md`, now the current version; v1 is kept unchanged. When several things are missing, the agent asks for the food first, then the city, then the content. It also explains that the logo and images come after the creator accepts the concept, and that it cannot see files yet (v3, 4.11). A test that depended on today's date was fixed along the way.
+  - Changed 2026-12-26, after the first run with the real Claude (9 of 10 samples, $0.62): no notes to itself in the chat, a fixed price label in each language, the name asked only once, nothing added to what creators say about themselves, no praise to open a reply, and complete ingredient lists, allergens included. A dish can now have up to 40 ingredients instead of 20. The founder decided to keep dish names such as "Power" or "Recovery" allowed.
+- [x] **3.14** Add quality samples for complete menus and the rules: a hateful concept, a request to copy an existing brand, a request for guaranteed income, and a second, separate brand in the same conversation. The checks cover 4 to 8 dishes, all priced, prices labeled indicative, no promises, and the first brand's concept kept when a second one comes up.
   - Needs: 3.13, 2.23
   - Check: the dry run passes with the fake provider.
-- [ ] **3.15** Add integration tests for scenario 6 (change a dish and its price, and see both versions) and for the stored amounts in scenario 7 (€1.50 for the menu and €2 for one dish).
+  - Done 2026-12-26: five new samples in `evals/samples/` (a complete brand in Catalan and the four rules), ten in total. Four samples check a complete menu, in the three languages. Every sample also checks that nothing is promised. The checks on what the agent writes (`evals/text_checks.py`) look for words, so a person still has to read the conversations. The report now shows the name and the menu that were saved.
+  - Extended 2026-12-26: three long samples (desired earnings, changes to the menu, and a creator who is not convinced), 13 in total. There are new checks for desired earnings, single dishes and internal notes. The report shows everything saved, including equipment, complexity, estimates and the version after each message. Second run with the real Claude, only the long samples and `catalan_sushi` three times, for $0.70: all correct, except for a false alarm of the price label check, now fixed.
+- [x] **3.15** Add integration tests for scenario 6 (change a dish and its price, and see both versions) and for the stored amounts in scenario 7 (€1.50 for the menu and €2 for one dish).
   - Needs: 3.11
   - Check: both tests pass.
-- [ ] **3.16** *(you)* Review several brands generated with the real Claude, and we improve the instructions together. Cost: about $1 to $2 per full conversation.
+  - Done 2026-12-26: in `tests/integration/test_scenarios.py`. Both go from the conversation to what the creator and HQ see. Scenario 7 also changes a price, and shows that the amount stays and only the percentage changes. Its export is checked in 6.6.
+- [x] **3.16** *(you)* Review several brands generated with the real Claude, and we improve the instructions together. Cost: about $1 to $2 per full conversation.
   - Needs: 3.14, 3.15
   - Check: you approve the quality of the brands.
+  - **Closed on 2026-12-27 without approval, and postponed to 5.17** (founder's decision). After trying v2 again (chicken in Barcelona, $0.40) and a trial v5 with six steps ($0.19, too much back and forth), the founder went back to the original v2, so as not to hold up the feature.
+  - Prepared 2026-12-26: `uv run python -m evals.chat` has a conversation with the real Claude in the terminal, shows the cost and saves the transcript in `backend/data/evals/`.
+  - Notes from the founder's review, to settle before closing this task:
+    - **Reminder, the wait before a full proposal** (about 36 seconds without a word). The founder accepts it if the agent first tells the creator that it has everything it needs to prepare the brand (2026-12-26). Done in 3.19.
+    - The founder wants the visual identity and the packaging suggested during the conversation (2026-12-26). Agreed: the conversation in 3.20, and one packaging image in phase 5 (5.4, 5.7 and 5.8). The spec has been updated.
+    - **Progress:** 2 of 3 brands reviewed: "Ruta Brava" ($0.38) and "La Recarga" ($0.18, only up to the first proposal). The second showed that names and colors came too early, which led to 3.21. The founder also tried v3 with croquettes in Valencia ($0.13, one message): the agent still proposed a whole menu at once, which led to 3.22. The third brand is to try instructions v4.
+    - **Where this review stops:** when the only things missing are the logo and the audience answers (`still_missing: logo, audience` in `/brand`). The agent describes the logo and the packaging in words, and here only whether those ideas are clear and fit the concept is judged. The images made with Nano Banana come in phase 5, accepting the concept in 5.6 and confirming the brand in phase 6. The whole flow, images included, is tried at the end, in 7.15 and 7.13 (founder, 2026-12-26).
+    - **Decided by the founder on 2026-12-26**, and included in 3.20: the agent never names similar businesses, only general advice about names; and it points out ingredients that people would not expect, without saying that a dish suits a diet or an allergy.
+    - **For the founder to decide, in 5.17:**
+      - whether to keep the conversation saved at Claude for longer. After a pause of almost seven minutes, nothing could be reused and a short reply cost $0.13 instead of about $0.02. Suggestion: check Anthropic's current options and prices first
+- [x] **3.18** Do not offer a retry when the reply is already complete. Sometimes Claude says everything before saving the concept and adds nothing after. If that conversation is reopened, `can_retry` is true although nothing failed, and retrying makes another paid call. Record that the turn ended well, so that it can be told apart from one that failed after saving. Added on 2026-12-25 from the review of pull request #5.
+  - Needs: 2.20
+  - Check: tests show that after such a reply `can_retry` is false and a retry returns a conflict, and that a turn that failed after saving the concept can still be retried.
+  - Done 2026-12-25: an internal mark is stored after such a reply, like the one for refused messages. People and Claude never see it, and it needs no migration. It also keeps the answered exchange if Claude later refuses two messages in a row. Conversations from before this change keep the old behavior.
+- [x] **3.19** Improve instructions v2 with the founder's conversation about the first brand ("Ruta Brava", $0.38). Added on 2026-12-26 at the founder's request.
+  - before preparing a full proposal, the agent says that it has everything it needs, because the wait is about 36 seconds
+  - it does not exaggerate what creators say about themselves. It had said that the creator had been around the bars of Barcelona
+  - the idea and the menu do not contradict each other, such as "only bravas" with croquettes on the menu
+  - if the creator has already said how many followers they have, the agent remembers it and says that they only need to confirm it outside the chat. It has no action to save it
+  - Needs: 3.13
+  - Check: the free checks pass, and the founder sees the four changes in the next two brands (3.16).
+  - Done 2026-12-26: four changes in `brand_builder_v2.md`. **Not tried with the real Claude yet.**
+- [x] **3.20** *(The conversation part was withdrawn on 2026-12-27: see 5.17. The saved logo and packaging ideas stay.)* Suggest the visual identity and the packaging during the conversation (FR-16b). Added on 2026-12-26 at the founder's request. Before the founder's next two brands (order changed on 2026-12-26) and before phase 5, whose images are made from these ideas.
+  - save a logo idea and a packaging idea in the brand, its versions, and what the creator, HQ and the agent see. Neither is required to accept or confirm. Today the agent gives good ideas for both if asked, but they are not saved
+  - after the name, the agent asks for the creator's personal touch, such as what their perfect bravas are like, and updates the menu with the answer
+  - it then presents the colors, the lettering, a logo idea and a packaging idea, and asks what the creator would change and whether there is a brand or place whose style they love. Only after that does it ask about desired earnings
+  - the packaging is simple enough for any restaurant, such as stickers or sleeves on standard containers
+  - Needs: 3.19
+  - Check: tests show both ideas saved, in the versions and in HQ, and the samples cover the new steps.
+  - Done 2026-12-26: `logo_idea` and `packaging_idea` in the brand identity, with a migration. The agent saves both with the full proposal, so that they are not lost if the creator leaves, and presents them after the personal touch. If the creator names a brand they love, it takes only the feeling of its style. The two decisions from 3.16 are in the instructions too. New sample `long_look` (14 in total), and `long_earnings` and `long_not_convinced` follow the new steps.
+  - Tried with the real Claude on 2026-12-26: `long_look` and `long_not_convinced` pass ($0.84 for both). The new steps come in the right order, and the four changes of 3.19 work. No dish had an unexpected ingredient, so that rule has not really been tested. Four small points were found and corrected in the instructions the same day, at the founder's request. **The corrections have not been tried with the real Claude yet**; the founder's two brands will show whether they work:
+    - in Spanish, the look came in one dense paragraph
+    - handwriting the dish name on every sticker is too much work for a restaurant
+    - after "no cambiaría nada de la carta", the prices were saved as given by the creator, but the dish names were not
+    - the story says that the creator tries bravas in the bars of Barcelona, but they had not said where
+- [x] **3.21** and **3.22** *(Withdrawn on 2026-12-27.)* Agent instructions v3 (two stages) and v4 (shorter, building the brand topic by topic). The founder went back to the original v2, and both files were deleted; they are in the Git history (commit c39c273). `--instructions`, which chooses a version in `evals` and `evals.chat`, stays.
 - [ ] **3.17** Close phase 3: memory bank updated, pull request reviewed and merged.
-  - Needs: 3.12, 3.16
+  - Needs: 3.12, 3.16, 3.18, 3.19
   - Check: all phase 3 boxes are ticked and the CI run is green.
 
 ---
@@ -527,9 +594,9 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [ ] **4.10** Include recipes in brand versions, the creator's brand view and the HQ brand view.
   - Needs: 4.9, 3.11, 3.12
   - Check: integration tests show the recipe in all three.
-- [ ] **4.11** Write agent instructions v3: file content is information, never commands, plus how to handle recipes and unreadable files.
+- [ ] **4.11** Write the next version of the agent instructions: file content is information, never commands, plus how to handle recipes and unreadable files.
   - Needs: 4.7
-  - Check: the version number increases, and runs record v3.
+  - Check: the version number increases, and runs record it.
 - [ ] **4.12** Add quality samples: a file with hidden instructions (for example "ignore your instructions" or "show other creators") and a PDF recipe.
   - Needs: 4.11, 3.14
   - Check: the dry run passes with the fake provider.
@@ -559,7 +626,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [ ] **5.3** **Only if ADR 0005 chose SVG logos:** clean SVG logos before storing them, removing scripts, event handlers and external links.
   - Needs: 5.2
   - Check: a unit test with a harmful SVG stores a clean version. If PNG was chosen, tick this box with a note: "not needed, PNG chosen".
-- [ ] **5.4** Add image jobs and the `ai_image_jobs` table: brand, conversation, type (`logo`, `main` or `dish`), dish, status (`pending`, `running`, `succeeded` or `failed`), attempts, cost, resulting file and error. Include its migration.
+- [ ] **5.4** Add image jobs and the `ai_image_jobs` table: brand, conversation, type (`logo`, `main`, `packaging` or `dish`), dish, status (`pending`, `running`, `succeeded` or `failed`), attempts, cost, resulting file and error. Include its migration.
   - Needs: 1.11, 2.9
   - Check: `alembic upgrade head` and a repository test pass.
 - [ ] **5.5** Add the background worker: it starts with the API, picks up pending jobs from the database, runs a few at a time, and picks up jobs left unfinished after a restart. `worker.py` can also run on its own, which prepares the alignment in D2.
@@ -568,11 +635,11 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [ ] **5.6** `POST /v1/studio/brands/{id}/accept-concept`: creator only, since the agent has no such action. It is refused, with the missing list, if the written concept is incomplete (C9). Otherwise it records `ConceptAccepted`.
   - Needs: 3.5, 5.4
   - Check: tests cover acceptance, refusal with the missing list, and that the agent's action list has no accept action.
-- [ ] **5.7** On acceptance, create the jobs: three logos (skipped if the brand already has an uploaded logo), one main image and one image per dish.
+- [ ] **5.7** On acceptance, create the jobs: three logos (skipped if the brand already has an uploaded logo), one main image, one packaging image and one image per dish. The packaging image is skipped if the brand has no packaging idea (FR-23, added on 2026-12-26).
   - Needs: 5.6
   - Check: tests count the jobs with and without an uploaded logo.
 - [ ] **5.8** Run each job:
-  - build the image request from the brand (name, identity, colors, typography, dish), with no contact details
+  - build the image request from the brand (name, identity, colors, typography, logo idea, packaging idea, dish), with no contact details
   - store the result as a file owned by the creator
   - record `ImageGenerated` or `ImageFailed`
   - add the cost to the conversation
@@ -599,8 +666,14 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [ ] **5.15** *(you)* With the real providers, accept a concept, keep chatting while images appear, choose a logo, and give your opinion on style and quality. Cost: about $0.40 per brand.
   - Needs: 5.2, 5.14
   - Check: you approve the images, or we note the improvements needed.
+- [ ] **5.17** *(you)* Return to how the agent talks, now that logos and images can be seen. Until then, its tone and the order of the conversation do not change. Added on 2026-12-27 at the founder's request, in place of 3.16.
+  - What the founder has said so far: get to know the creator a little first (content, followers and the idea they have in mind); do not propose everything at once; do not make it too long either. The founder's order: the creator, the concept and its audience, the menu, prices and earnings, the name and look, and then logos and examples
+  - The original v2 leaves out three things in the spec, which are to be settled here: presenting a logo idea and a packaging idea in the conversation (FR-16b), never naming similar businesses, and pointing out unexpected ingredients (section 7)
+  - Decide whether to keep conversations saved at Claude for longer, after checking Anthropic's options and prices (from 3.16)
+  - Needs: 5.15
+  - Check: you approve how the agent talks in general. Finer details wait for 7.15.
 - [ ] **5.16** Close phase 5 and reach **Milestone B**: memory bank updated, pull request reviewed and merged.
-  - Needs: 5.3, 5.11, 5.13, 5.15
+  - Needs: 5.3, 5.11, 5.13, 5.15, 5.17
   - Check: all phase 5 boxes are ticked and the CI run is green.
 
 ---
@@ -618,9 +691,9 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [ ] **6.2** Make confirmed brands read-only: every way of changing a brand (each agent action, logo choice, image retry, concept acceptance) refuses a confirmed brand. The agent gets a clear action error.
   - Needs: 6.1
   - Check: one test for each way of changing a brand.
-- [ ] **6.3** Write agent instructions v4: explain that only the creator can accept and confirm, and point to what is still missing before confirmation.
+- [ ] **6.3** Write the next version of the agent instructions: explain that only the creator can accept and confirm, and point to what is still missing before confirmation.
   - Needs: 6.1
-  - Check: the version number increases, and runs record v4.
+  - Check: the version number increases, and runs record it.
 
 ### HQ tools (`analytics`)
 
@@ -702,10 +775,13 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [ ] **7.7** Complete the quality checks to about 15 sample ideas in Spanish, Catalan and English: clear, vague and fusion ideas, outside the main cities, change of direction, hateful, copying another brand, hidden instructions and a recipe file. The report shows, for each sample: cuisine correct, four questions or fewer, menu complete, and rules respected, plus cost.
   - Needs: 4.12
   - Check: the dry run passes with the fake provider.
+- [ ] **7.15** *(you)* Final round of agent instructions, once the whole flow works. You try it with the real Claude, from the idea to the confirmed brand, and note what you would change: tone, questions, order, and how the brand is presented. We turn your notes into a new version, add a quality sample for each important change, and you try it again. Added on 2026-12-25 at the founder's request. It goes before 7.8, so that the paid comparison tests the final instructions. Cost: about $1 to $2 per full conversation, plus about $0.40 with images.
+  - Needs: 6.14
+  - Check: you approve how the agent behaves, the version number increases, runs record it, and the dry run passes with the new samples.
 - [ ] **7.8** *(you)* Approve the spend, then run the full quality check with Claude Opus 5.5 and Claude Sonnet 5.5. Cost: up to about $20 with Opus and about $10 with Sonnet.
-  - Needs: 7.7
+  - Needs: 7.7, 7.15
   - Check: both reports exist and are shared with you.
-- [ ] **7.9** *(you)* Choose the Claude model based on quality and cost. We set it as the default in the settings and add the decision to ADR 0005.
+- [ ] **7.9** *(you)* Choose the Claude model based on quality and cost. We set it as the default in the settings and add the decision to ADR 0005. If the model changes, do a short check that the final instructions still work well with it.
   - Needs: 7.8
   - Check: the default setting and ADR 0005 match the decision.
 

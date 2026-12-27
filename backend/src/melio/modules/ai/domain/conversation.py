@@ -35,7 +35,15 @@ class RefusalMark:
     """The provider's safety filters refused the creator's message before this mark."""
 
 
-type StoredItem = HistoryItem | RefusalMark
+@dataclass(frozen=True, slots=True)
+class CompleteMark:
+    """The turn ended well, although the last thing stored is the results of its actions.
+
+    The model said everything before the action and added nothing after it (task 3.18).
+    """
+
+
+type StoredItem = HistoryItem | RefusalMark | CompleteMark
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -57,6 +65,7 @@ def usable_history(messages: Iterable[StoredMessage]) -> list[HistoryItem]:
     """
     usable: list[HistoryItem] = []
     waiting_from = 0  # where the messages without a complete reply begin
+    complete_until = 0  # what comes before is answered, even if it ends with action results
     refused_before = False
     for message in messages:
         item = message.item
@@ -65,17 +74,23 @@ def usable_history(messages: Iterable[StoredMessage]) -> list[HistoryItem]:
             del usable[waiting_from if refused_before else newest :]
             refused_before = True
             continue
-        if isinstance(item, CreatorMessage) and (not usable or isinstance(usable[-1], AgentReply)):
+        if isinstance(item, CompleteMark):
+            complete_until = len(usable)
+            continue
+        if isinstance(item, CreatorMessage) and (
+            len(usable) == complete_until or isinstance(usable[-1], AgentReply)
+        ):
             waiting_from, refused_before = len(usable), False
         usable.append(item)
     return usable
 
 
 def is_unanswered(messages: Sequence[StoredMessage]) -> bool:
-    """Whether answering again makes sense. Not after a refusal, even if an earlier message is
-    also waiting: the creator writes again, and both are then answered together.
+    """Whether answering again makes sense. Not after a complete reply, nor after a refusal,
+    even if an earlier message is also waiting: the creator writes again, and both are then
+    answered together.
     """
-    if messages and isinstance(messages[-1].item, RefusalMark):
+    if messages and isinstance(messages[-1].item, RefusalMark | CompleteMark):
         return False
     history = usable_history(messages)
     last = next((item for item in reversed(history) if not isinstance(item, SystemNote)), None)

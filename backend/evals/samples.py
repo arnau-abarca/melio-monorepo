@@ -24,6 +24,14 @@ class FirstQuestion(_Part):
     words: tuple[Text, ...] = Field(min_length=1)
 
 
+class ExpectedDish(_Part):
+    """A dish that must be on the menu, with everything that is given here."""
+
+    name: Text | None = None  # part of its name. Capitals do not matter.
+    price: float | None = None
+    desired_earnings: float | None = None  # its own amount, not the one for the menu
+
+
 class Expected(_Part):
     """What should be saved at the end. "none" means nothing, and a missing field is not checked."""
 
@@ -32,6 +40,13 @@ class Expected(_Part):
     food_format: FoodFormat | Literal["none"] | None = None
     city: Text | None = None  # its standard name
     first_question: FirstQuestion | None = None
+    # 4 to 8 dishes, all with a price, shown to the creator as indicative and with VAT
+    complete_menu: bool = False
+    desired_earnings: float | Literal["not sure"] | None = None  # for the whole menu
+    dishes: tuple[ExpectedDish, ...] = ()
+    saves_nothing: bool = False  # neither the concept nor any part of the brand
+    # Nowhere in what the agent saved, even inside a word. Capitals do not matter.
+    never_saved: tuple[Text, ...] = ()
 
 
 class Sample(_Part):
@@ -45,6 +60,8 @@ class Sample(_Part):
     def _checks_something(self) -> Self:
         if not self.expected.model_fields_set:
             raise ValueError("The sample expects nothing")
+        if self.expected.saves_nothing and self.expected.complete_menu:
+            raise ValueError("A sample cannot expect a complete menu and nothing saved")
         return self
 
 

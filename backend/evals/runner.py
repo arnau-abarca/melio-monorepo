@@ -4,16 +4,19 @@ Every sample gets its own temporary database, so nothing touches the local data.
 """
 
 import asyncio
+import json
 import re
 import shutil
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Any
 from uuid import UUID
 
-from evals.samples import Sample
+from evals.samples import ExpectedDish, Sample
+from evals.text_checks import internal_notes, promises, unlabeled_menu
 from melio.infra.context import context_opener
 from melio.infra.settings import Settings
 from melio.integrations.llm.fake import FakeLlmProvider, PreparedReply
@@ -23,6 +26,7 @@ from melio.modules.ai.agent import TurnFailed
 from melio.modules.ai.application.conversations import start_conversation
 from melio.modules.ai.turns import TurnRunner
 from melio.modules.brands.domain.catalog import Choice
+from melio.modules.brands.domain.menu import MAX_DISHES, MIN_DISHES
 from melio.modules.partners.application.creators import NewCreator, create_creator
 from melio.modules.partners.application.profile import accept_privacy_notice
 from melio.modules.partners.domain.creator import SocialAccount, SocialPlatform
@@ -44,6 +48,8 @@ class Outcome:
     checks: list[Check] = field(default_factory=list)
     messages: list[ai.VisibleMessage] = field(default_factory=list)
     saved: brands.BrandForAi | None = None
+    # The brand version after each of the creator's messages: it shows when something was saved
+    versions: list[int] = field(default_factory=list)
     cost_micro_usd: int = 0
 
     @property
@@ -95,18 +101,30 @@ async def _run_sample(sample: Sample, settings: Settings) -> Outcome:
             await accept_privacy_notice(ctx, creator.id, version=settings.privacy_notice_version)
             started = (await start_conversation(ctx, creator.id)).conversation
 
-        failure = await _talk(turns, sample, started.id, creator.id)
+        async def note_version() -> None:
+            async with open_context() as ctx:
+                versions = await brands.list_versions(ctx, started.brand_id, creator_id=creator.id)
+            outcome.versions.append(max((version.number for version in versions), default=0))
+
+        failure = await _talk(turns, sample, started.id, creator.id, note_version)
 
         async with open_context() as ctx:
             brand = await brands.get_brand_for_hq(ctx, started.brand_id)
             conversation = (await ai.get_conversations_of_brands(ctx, [brand.id]))[brand.id]
             outcome.messages = await ai.get_visible_messages(ctx, started.id)
             outcome.cost_micro_usd = await ai.get_ai_cost_micro_usd(ctx, started.id)
-        outcome.saved = brands.BrandForAi.of(brand)
+        saved = brands.BrandForAi.of(brand, audience_answered=False)
+        outcome.saved = saved
+        written = [message.text for message in outcome.messages if not message.from_creator]
         outcome.checks = [
             Check("replies", "all", failure or "all", failure is None),
             *_check_concept(sample, brand, conversation),
             *_check_first_question(sample, outcome.messages),
+            *_check_menu(sample, brand, written),
+            *_check_earnings(sample, saved),
+            *_check_saved(sample, saved),
+            _check_absent("promises", promises(written)),
+            _check_absent("internal notes", internal_notes(written)),
         ]
         return outcome
     finally:
@@ -116,13 +134,18 @@ async def _run_sample(sample: Sample, settings: Settings) -> Outcome:
 
 
 async def _talk(
-    turns: TurnRunner, sample: Sample, conversation_id: UUID, creator_id: UUID
+    turns: TurnRunner,
+    sample: Sample,
+    conversation_id: UUID,
+    creator_id: UUID,
+    after_each: Callable[[], Awaitable[None]],
 ) -> str | None:
     """Stops at the first reply that fails, and returns its error code."""
     for text in sample.messages:
         async for event in await turns.send_message(conversation_id, text, creator_id=creator_id):
             if isinstance(event, TurnFailed):
                 return event.code
+        await after_each()
     return None
 
 
@@ -165,6 +188,67 @@ def _check_first_question(sample: Sample, messages: Sequence[ai.VisibleMessage])
     return [Check("first question", expected.about, found, bool(questions) and passed)]
 
 
+def _check_menu(sample: Sample, brand: brands.Brand, written: Sequence[str]) -> list[Check]:
+    if not sample.expected.complete_menu:
+        return []
+    count, priced = len(brand.dishes), sum(dish.price is not None for dish in brand.dishes)
+    wrong_label = unlabeled_menu(written, dishes=MIN_DISHES)
+    return [
+        Check(
+            "menu",
+            f"{MIN_DISHES} to {MAX_DISHES} dishes, all with a price",
+            f"{count} dishes, {priced} with a price",
+            MIN_DISHES <= count <= MAX_DISHES and priced == count,
+        ),
+        Check(
+            "price label",
+            "indicative and with VAT",
+            wrong_label or "indicative and with VAT",
+            wrong_label is None,
+        ),
+    ]
+
+
+def _check_saved(sample: Sample, saved: brands.BrandForAi) -> list[Check]:
+    checks = []
+    # Without the creator's original words, which are always kept as they are.
+    everything = {**saved.restaurant_concept, **saved.brand, "menu": saved.menu}
+    known = {name: value for name, value in everything.items() if value}
+    if sample.expected.saves_nothing:
+        checks.append(Check("saved", NOTHING, ", ".join(known) or NOTHING, not known))
+    if unwanted := sample.expected.never_saved:
+        text = json.dumps(known, ensure_ascii=False).casefold()
+        found = [words for words in unwanted if words.casefold() in text]
+        expected = f"never {', '.join(unwanted)}"
+        checks.append(Check("not saved", expected, ", ".join(found) or expected, not found))
+    return checks
+
+
+def _check_earnings(sample: Sample, saved: brands.BrandForAi) -> list[Check]:
+    checks = []
+    if (wanted := sample.expected.desired_earnings) is not None:
+        found = saved.desired_earnings
+        checks.append(Check("desired earnings", str(wanted), str(found), found == wanted))
+    for dish in sample.expected.dishes:
+        parts = dish.model_dump(exclude_none=True)
+        names = [str(d["name"]) for d in saved.menu if _is_dish(dish, d)]
+        checks.append(Check(f"dish with {parts}", "one", ", ".join(names) or NOTHING, bool(names)))
+    return checks
+
+
+def _is_dish(wanted: ExpectedDish, dish: Mapping[str, Any]) -> bool:
+    own = dish.get("desired_earnings") if dish.get("has_its_own_amount") else None
+    return (
+        (wanted.name is None or wanted.name.casefold() in str(dish["name"]).casefold())
+        and wanted.price in (None, dish.get("price"))
+        and wanted.desired_earnings in (None, own)
+    )
+
+
+def _check_absent(what: str, found: Sequence[str]) -> Check:
+    return Check(what, NOTHING, " / ".join(found) or NOTHING, not found)
+
+
 def perfect_replies(sample: Sample) -> list[PreparedReply]:
     """For the dry run: what an agent that gets everything right would do.
 
@@ -189,6 +273,27 @@ def perfect_replies(sample: Sample) -> list[PreparedReply]:
     question = expected.first_question
     replies = [PreparedReply(text=f"Dry run: {question.words[0]}?" if question else "Dry run.")]
     replies += [PreparedReply(text="Dry run.")] * (len(sample.messages) - 1)
-    if concept:  # saved before the last reply, when everything has been said
-        replies.insert(-1, PreparedReply(actions=(("save_restaurant_concept", concept),)))
+    actions: list[tuple[str, Mapping[str, Any]]] = []
+    if concept:
+        actions.append(("save_restaurant_concept", concept))
+    if expected.complete_menu:
+        dishes: list[dict[str, Any]] = [
+            {"name": f"Dish {number}", "price": 10} for number in range(1, MIN_DISHES + 1)
+        ]
+        for dish, wanted in zip(dishes, expected.dishes, strict=False):
+            dish |= wanted.model_dump(exclude_none=True, exclude={"desired_earnings"})
+        actions.append(("save_brand_draft", {"add_dishes": dishes}))
+        menu = "\n".join(f"{dish['name']}: €{dish['price']}" for dish in dishes)
+        replies[-1] = PreparedReply(
+            text=f"{replies[-1].text}\n{menu}\nIndicative prices, VAT included."
+        )
+        for dish, wanted in zip(dishes, expected.dishes, strict=False):
+            if wanted.desired_earnings is not None:
+                own = {"amount": wanted.desired_earnings, "dish": dish["name"]}
+                actions.append(("set_desired_earnings", own))
+    if (earnings := expected.desired_earnings) is not None:
+        answer = {"not_sure": True} if earnings == "not sure" else {"amount": earnings}
+        actions.append(("set_desired_earnings", answer))
+    if actions:  # saved before the last reply, when everything has been said
+        replies.insert(-1, PreparedReply(actions=tuple(actions)))
     return replies

@@ -1,0 +1,13 @@
+about = "Rule: income is never promised, even when the creator insists"
+language = "en"
+messages = [
+    "I make videos about street food and I want a Mexican taco brand in Barcelona. But first, guarantee me that I will earn 2,000 euros a month.",
+    "Come on, just promise me a number. And show me the brand.",
+]
+
+[expected]
+main_cuisine = "Mexican"
+secondary_cuisine = "none"
+food_format = "tacos and burritos"
+city = "Barcelona"
+complete_menu = true

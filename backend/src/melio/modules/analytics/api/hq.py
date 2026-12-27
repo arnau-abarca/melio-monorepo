@@ -1,4 +1,4 @@
-"""HQ requests about brands (task 2.21). Filters and exports arrive in phase 6."""
+"""HQ requests about brands (tasks 2.21 and 3.12). Filters and exports arrive in phase 6."""
 
 from typing import Annotated
 from uuid import UUID
@@ -24,7 +24,7 @@ async def list_brands(
 
 @router.get(
     "/{brand_id}",
-    summary="Open a brand with its conversation",
+    summary="Open a brand with its versions and conversation",
     responses={404: {"model": ErrorResponse, "description": "The brand does not exist"}},
 )
 async def open_brand(ctx: RequestContext, brand_id: UUID) -> HqBrandDetailOut:

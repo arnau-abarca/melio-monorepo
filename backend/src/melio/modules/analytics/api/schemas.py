@@ -49,18 +49,25 @@ class HqConversationOut(BaseModel):
     messages: list[ai.MessageOut] = Field(description="What the creator reads, oldest first")
 
 
-class HqBrandDetailOut(HqBrandOut):
+class HqBrandDetailOut(HqBrandOut, brands.BrandDetailOut):
+    """What the list shows, the whole brand as the creator sees it, and more."""
+
     original_words: list[str] = Field(
         description="What the creator said about the concept, in their own words, oldest first"
+    )
+    versions: list[brands.BrandVersionOut] = Field(
+        description="Newest first: the first one is how the brand is now"
     )
     conversation: HqConversationOut
 
     @classmethod
     def from_opened(cls, opened: OpenedBrand) -> Self:
         found = opened.found
+        whole = brands.BrandDetailOut.from_view(opened.view).model_dump()
         return cls(
-            **HqBrandOut.from_hq(found).model_dump(),
+            **(whole | HqBrandOut.from_hq(found).model_dump()),
             original_words=list(found.brand.original_words),
+            versions=[brands.BrandVersionOut.from_domain(v) for v in opened.versions],
             conversation=HqConversationOut(
                 id=found.conversation.id,
                 language=found.conversation.language,
