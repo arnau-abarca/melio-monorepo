@@ -542,9 +542,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
     - after "no cambiaría nada de la carta", the prices were saved as given by the creator, but the dish names were not
     - the story says that the creator tries bravas in the bars of Barcelona, but they had not said where
 - [x] **3.21** and **3.22** *(Withdrawn on 2026-12-27.)* Agent instructions v3 (two stages) and v4 (shorter, building the brand topic by topic). The founder went back to the original v2, and both files were deleted; they are in the Git history (commit c39c273). `--instructions`, which chooses a version in `evals` and `evals.chat`, stays.
-- [ ] **3.17** Close phase 3: memory bank updated, pull request reviewed and merged.
+- [x] **3.17** Close phase 3: memory bank updated, pull request reviewed and merged.
   - Needs: 3.12, 3.16, 3.18, 3.19
   - Check: all phase 3 boxes are ticked and the CI run is green.
+  - Done 2026-12-27: code review of pull request #6 done, its one finding fixed, and the GitHub checks are green. Merged into `main` the same day by the founder. The review of how the agent talks continues in 5.17.
 
 ---
 
