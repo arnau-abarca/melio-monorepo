@@ -281,6 +281,32 @@ async def test_an_empty_retry_after_a_readable_reply_is_not_a_failure(chat: Chat
     await assert_no_retry(chat)
 
 
+MENU = {"add_dishes": [{"name": f"Dish {number}", "price": 10} for number in range(1, 5)]}
+
+
+async def test_announcing_the_brand_without_showing_it_can_be_retried(chat: Chat) -> None:
+    """The sentence before a full proposal is not the proposal."""
+    await chat.write("grec")
+    before = PreparedReply(text="Ara et preparo la marca.", actions=(("save_brand_draft", MENU),))
+    ending = (await chat.answer(before, PreparedReply(text="")))[-1]
+    assert isinstance(ending, TurnFailed)
+    assert ending.can_retry
+    assert isinstance((await chat.history())[-1], ActionResults)  # not marked as complete
+    c = chat.conversation
+    async with chat.open_context() as ctx:
+        await prepare_retry(ctx, c.id, creator_id=c.creator_id)
+    assert (await chat.answer(PreparedReply(text="Dish 1: 10 €")))[-1] == TurnDone()
+    assert len((await chat.brand()).dishes) == 4
+
+
+async def test_a_brand_shown_before_saving_it_is_a_complete_reply(chat: Chat) -> None:
+    await chat.write("grec")
+    text = "Dish 1, Dish 2, Dish 3, Dish 4. Què canviaries?"
+    before = PreparedReply(text=text, actions=(("save_brand_draft", MENU),))
+    assert (await chat.answer(before, PreparedReply(text="")))[-1] == TurnDone()
+    await assert_no_retry(chat)
+
+
 async def test_refusals_do_not_forget_a_reply_with_an_empty_ending(chat: Chat) -> None:
     await chat.write("grec")
     before = PreparedReply(text="Fet! Quin nom?", actions=(("save_restaurant_concept", GREEK),))

@@ -45,6 +45,7 @@ Last updated: 2026-12-27
 - Phase 3, task 3.19: four improvements to instructions v2 after the founder's first brand. `uv run python -m evals.chat` has a conversation with the real Claude in the terminal.
 - Phase 3, task 3.20: a logo idea and a packaging idea can be saved in the brand and its versions.
 - Phase 3, tasks 3.16, 3.21 and 3.22: the founder tried several versions of the instructions and went back to the original v2 on 2026-12-27. The others were deleted, and the review of how the agent talks is postponed to 5.17. 570 tests and the free run of the 13 samples pass.
+- Phase 3, code review of pull request #6, with its one finding fixed (a brand that was announced and saved but never shown could not be retried). 572 tests pass.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending

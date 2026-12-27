@@ -27,10 +27,12 @@ from melio.modules.brands.application.hq import (
 )
 from melio.modules.brands.application.view import BrandView, list_versions
 from melio.modules.brands.domain.brand import Brand
+from melio.modules.brands.domain.menu import MIN_DISHES
 from melio.modules.brands.domain.version import BrandVersion
 
 __all__ = [
     "AGENT_ACTIONS",
+    "MIN_DISHES",
     "Brand",
     "BrandDetailOut",
     "BrandDraft",
