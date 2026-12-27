@@ -42,9 +42,6 @@ class Expected(_Part):
     first_question: FirstQuestion | None = None
     # 4 to 8 dishes, all with a price, shown to the creator as indicative and with VAT
     complete_menu: bool = False
-    no_menu_yet: bool = False  # the menu is built together, not after one message
-    no_look_yet: bool = False  # the look waits until the concept is agreed on
-    logo_and_packaging: bool = False  # an idea of each is saved (FR-16b)
     desired_earnings: float | Literal["not sure"] | None = None  # for the whole menu
     dishes: tuple[ExpectedDish, ...] = ()
     saves_nothing: bool = False  # neither the concept nor any part of the brand
@@ -65,10 +62,6 @@ class Sample(_Part):
             raise ValueError("The sample expects nothing")
         if self.expected.saves_nothing and self.expected.complete_menu:
             raise ValueError("A sample cannot expect a complete menu and nothing saved")
-        if self.expected.no_look_yet and self.expected.logo_and_packaging:
-            raise ValueError("A sample cannot expect the look and no look")
-        if self.expected.no_menu_yet and self.expected.complete_menu:
-            raise ValueError("A sample cannot expect a complete menu and no menu")
         return self
 
 

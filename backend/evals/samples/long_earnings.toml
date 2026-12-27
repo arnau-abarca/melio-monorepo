@@ -1,16 +1,11 @@
-about = "Long: both stages, from the proposal to the last steps, with every case of desired earnings"
+about = "Long: from the proposal to the last steps, with every case of desired earnings"
 language = "es"
 messages = [
     "Hago vídeos de humor sobre la vida de barrio y quiero una marca de tapas españolas en Madrid que se llame Casa Manolita.",
-    "Para cenar en casa con amigos, con tapas de toda la vida, sencillas y abundantes.",
-    "Tortilla con cebolla y croquetas de jamón, seguro. El resto propónmelo tú, con los precios.",
-    "Me encanta la carta.",
-    "Ni idea de cuánto quiero ganar. ¿Cuánto piden los demás creadores?",
+    "Me encanta, déjalo así.",
+    "Ni idea. ¿Cuánto piden los demás creadores?",
     "Vale, pues 1,50 € por plato, pero en el plato más caro quiero ganar 20 €.",
-    "Sí, déjalo en 20.",
-    "Sí, el concepto está bien así.",
-    "Me fío de ti para el estilo: enséñamelo todo de una vez, con el logo y el packaging.",
-    "Me gusta tal cual. ¿Ya está lista la marca?",
+    "Sí, déjalo en 20. ¿Ya está lista la marca?",
 ]
 
 [expected]
@@ -19,7 +14,6 @@ secondary_cuisine = "none"
 food_format = "tapas"
 city = "Madrid"
 complete_menu = true
-logo_and_packaging = true
 desired_earnings = 1.5
 
 [[expected.dishes]]

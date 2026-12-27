@@ -35,7 +35,7 @@ def test_a_conversation(
     ]
     monkeypatch.setattr(main, "create_llm", lambda _: FakeLlmProvider(replies))
     write(monkeypatch, "Un grec", "/retry", "", "/brand", "/retry", "/unknown")
-    assert chat.main(["--free", "--instructions", "brand_builder_v3"], settings) == 0
+    assert chat.main(["--free", "--instructions", "brand_builder_v1"], settings) == 0
 
     shown = capsys.readouterr().out
     assert "Write /retry." in shown
@@ -44,7 +44,7 @@ def test_a_conversation(
     assert "[There is no unanswered message to retry]" in shown
     [saved] = (settings.data_dir / "evals").iterdir()
     text = saved.read_text(encoding="utf-8")
-    assert "Instructions: brand_builder_v3." in text
+    assert "Instructions: brand_builder_v1." in text
     assert "  Creator: Un grec\n  Agent: Un grec, doncs.\n" in text
     assert "main_cuisine: Greek" in text
 

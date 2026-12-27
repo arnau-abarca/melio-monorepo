@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-CURRENT_VERSION = "brand_builder_v4"
+CURRENT_VERSION = "brand_builder_v2"
 
 
 @dataclass(frozen=True, slots=True)

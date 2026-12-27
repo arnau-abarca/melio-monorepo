@@ -1,4 +1,4 @@
-about = "A Catalan idea with a name and a lot to build on: no whole menu or look after one message"
+about = "A Catalan idea with everything needed for a complete brand, its name included"
 language = "ca"
 messages = [
     "Faig vídeos recuperant les receptes de la meva àvia i em segueix gent jove que no sap cuinar. Vull una marca d'entrepans catalans a Girona que es digui La Iaia Rebel.",
@@ -9,5 +9,4 @@ main_cuisine = "Catalan"
 secondary_cuisine = "none"
 food_format = "sandwiches and wraps"
 city = "Girona"
-no_menu_yet = true
-no_look_yet = true
+complete_menu = true

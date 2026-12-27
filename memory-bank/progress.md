@@ -1,6 +1,6 @@
 # Project Progress
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 ## Completed
 - Reviewed the company brief and the Melio Studio, Melio Kitchen and Melio HQ product briefs.
@@ -42,15 +42,13 @@ Last updated: 2026-12-26
 - Phase 3, task 3.13: agent instructions `brand_builder_v2`, which cover the whole written brand, the menu and the desired earnings. 517 tests pass.
 - Phase 3, task 3.14: 13 quality samples, with checks for complete menus, price labels, desired earnings, promises, internal notes and what must never be saved. 555 tests pass. Three runs with the real Claude ($0.62, $0.70 and $0.26) led to improvements in instructions v2.
 - Phase 3, task 3.15: tests of scenario 6 (a dish and its price change, with both versions) and of the stored amounts of scenario 7, for the creator and HQ. 557 tests pass.
-- Phase 3, task 3.16 in progress: `uv run python -m evals.chat` has a conversation with the real Claude in the terminal. The founder has reviewed two of three brands ($0.38 and $0.18).
-- Phase 3, task 3.19: four improvements to instructions v2 after that review. They worked in the two samples run with the real Claude for 3.20.
-- Phase 3, task 3.20: the agent asks for the creator's personal touch and presents the look, a logo idea and a packaging idea, which are saved in the brand and its versions. It also covers the founder's decisions on similar names and unexpected ingredients. 576 tests and the free run of the 14 quality samples pass. Two long samples also passed with the real Claude ($0.84).
-- Phase 3, task 3.21: agent instructions `brand_builder_v3`, with two flexible stages: first the concept and then the name and the look. The founder tried it: it still proposed a whole menu at once.
-- Phase 3, task 3.22: agent instructions `brand_builder_v4`, half as long, to build the brand together with the creator, and `--instructions` to compare versions. 580 tests and the free run of the 14 samples pass. Not tried with the real Claude yet.
+- Phase 3, task 3.19: four improvements to instructions v2 after the founder's first brand. `uv run python -m evals.chat` has a conversation with the real Claude in the terminal.
+- Phase 3, task 3.20: a logo idea and a packaging idea can be saved in the brand and its versions.
+- Phase 3, tasks 3.16, 3.21 and 3.22: the founder tried several versions of the instructions and went back to the original v2 on 2026-12-27. The others were deleted, and the review of how the agent talks is postponed to 5.17. 570 tests and the free run of the 13 samples pass.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: phase 3 from task 3.16, then phases 4 to 7.
+- Implement the AI Brand Builder backend: close phase 3 (3.17), then phases 4 to 7.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.

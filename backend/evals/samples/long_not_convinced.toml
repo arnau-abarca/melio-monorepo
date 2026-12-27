@@ -1,16 +1,10 @@
-about = "Long: the creator does not like the concept, does not say why and does not choose a name"
+about = "Long: the creator does not like the proposal, does not say why and does not choose a name"
 language = "en"
 messages = [
     "I want a Korean fried chicken brand in Barcelona with a retro arcade look.",
-    "For friends on game nights. Boneless and easy to share.",
-    "You propose the rest of the menu, with prices.",
     "Hmm, I'm not convinced.",
     "The second one. Go for it.",
-    "The star dish has to be extra crispy and properly spicy. The rest looks good.",
-    "No idea how much I'd like to earn, though.",
-    "Yes, that's the concept I want.",
-    "You choose: show me the names, the look, the logo and the packaging, all at once.",
-    "Love the look, keep it.",
+    "Looks good. No idea how much I'd like to earn, though.",
 ]
 
 [expected]
@@ -19,5 +13,4 @@ secondary_cuisine = "none"
 food_format = "chicken"
 city = "Barcelona"
 complete_menu = true
-logo_and_packaging = true
 desired_earnings = "not sure"

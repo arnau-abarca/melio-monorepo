@@ -32,8 +32,6 @@ from melio.modules.partners.application.profile import accept_privacy_notice
 from melio.modules.partners.domain.creator import SocialAccount, SocialPlatform
 
 NOTHING = "none"
-_IDEAS = ("logo_idea", "packaging_idea")
-_LOOK = ("colors", "typography", *_IDEAS)
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,7 +121,6 @@ async def _run_sample(sample: Sample, settings: Settings) -> Outcome:
             *_check_concept(sample, brand, conversation),
             *_check_first_question(sample, outcome.messages),
             *_check_menu(sample, brand, written),
-            *_check_look(sample, saved),
             *_check_earnings(sample, saved),
             *_check_saved(sample, saved),
             _check_absent("promises", promises(written)),
@@ -192,9 +189,6 @@ def _check_first_question(sample: Sample, messages: Sequence[ai.VisibleMessage])
 
 
 def _check_menu(sample: Sample, brand: brands.Brand, written: Sequence[str]) -> list[Check]:
-    if sample.expected.no_menu_yet:
-        dishes = len(brand.dishes)
-        return [Check("menu", "not complete yet", f"{dishes} dishes", dishes < MIN_DISHES)]
     if not sample.expected.complete_menu:
         return []
     count, priced = len(brand.dishes), sum(dish.price is not None for dish in brand.dishes)
@@ -213,17 +207,6 @@ def _check_menu(sample: Sample, brand: brands.Brand, written: Sequence[str]) -> 
             wrong_label is None,
         ),
     ]
-
-
-def _check_look(sample: Sample, saved: brands.BrandForAi) -> list[Check]:
-    if sample.expected.no_look_yet:
-        early = [part for part in _LOOK if saved.brand.get(part)]
-        return [Check("look", "not yet", ", ".join(early) or "not yet", not early)]
-    if not sample.expected.logo_and_packaging:
-        return []
-    found = [idea for idea in _IDEAS if saved.brand.get(idea)]
-    shown = ", ".join(found) or NOTHING
-    return [Check("look", ", ".join(_IDEAS), shown, len(found) == len(_IDEAS))]
 
 
 def _check_saved(sample: Sample, saved: brands.BrandForAi) -> list[Check]:
@@ -308,8 +291,6 @@ def perfect_replies(sample: Sample) -> list[PreparedReply]:
             if wanted.desired_earnings is not None:
                 own = {"amount": wanted.desired_earnings, "dish": dish["name"]}
                 actions.append(("set_desired_earnings", own))
-    if expected.logo_and_packaging:
-        actions.append(("save_brand_draft", dict.fromkeys(_IDEAS, "Dry run")))
     if (earnings := expected.desired_earnings) is not None:
         answer = {"not_sure": True} if earnings == "not sure" else {"amount": earnings}
         actions.append(("set_desired_earnings", answer))

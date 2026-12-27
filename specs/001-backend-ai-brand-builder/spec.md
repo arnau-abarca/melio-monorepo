@@ -15,7 +15,7 @@ A backend service with an AI agent that turns a creator's restaurant idea into a
 
 1. The creator opens their invitation and accepts the privacy notice.
 2. They describe their idea and can attach files or recipes.
-3. The agent identifies the restaurant concept. If the cuisine is unclear, that is its first question. It then builds the brand together with the creator, one topic and one question at a time, without a limit of questions in total. *(Changed on 2026-12-26 at the founder's request. Before, it asked up to four questions and proposed the whole brand.)*
+3. The agent identifies the restaurant concept. If the cuisine is unclear, that is its first question. It asks up to four questions in total, including the city if it is missing.
 4. The agent presents a written concept with a preliminary menu and prices.
 5. The agent asks how much the creator would like to earn per dish sold.
 6. The creator refines the concept and accepts the direction.
