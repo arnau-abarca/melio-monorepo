@@ -95,6 +95,7 @@ To see the brand of a conversation, copy the `id` inside `brand` and use:
 
 On `/docs`, as HQ (**DevHQ**):
 
+- `GET /v1/hq/creators` lists every creator with their number of brands, and `GET /v1/hq/creators/export` downloads them as a CSV file for a spreadsheet.
 - `GET /v1/hq/brands` lists every brand, including unfinished ones. You can filter by city, cuisine, food format, equipment, average dish price, desired earnings, complexity, status and date. Prices are in cents: write `1250` for €12.50.
 - `GET /v1/hq/brands/export` downloads them as a CSV file for a spreadsheet, with the same filters: one row per brand or, with `level=dish`, one row per dish.
 - `GET /v1/hq/brands/{brand_id}` opens one with its dishes, versions, conversation and what the AI has cost.

@@ -1,4 +1,4 @@
-"""The columns of the HQ exports (task 6.6, FR-30).
+"""The columns of the HQ exports (tasks 6.6 and 6.7, FR-29 and FR-30).
 
 The values come from the same shapes as the HQ brand view, so both always say the same.
 """
@@ -9,8 +9,9 @@ from enum import StrEnum
 
 from melio.infra.csv_files import Cell, to_csv
 from melio.kernel.money import Money
-from melio.modules import brands
+from melio.modules import brands, partners
 from melio.modules.analytics.application.brands import HqBrand
+from melio.modules.analytics.application.creators import HqCreator
 
 
 class ExportLevel(StrEnum):
@@ -34,8 +35,8 @@ def _joined(values: Iterable[str | None] | None) -> str | None:
     return ", ".join(value for value in values if value) if values else None
 
 
-def _audience(found: HqBrand) -> str | None:
-    audience = found.creator.main_audience
+def _audience(creator: partners.Creator) -> str | None:
+    audience = creator.main_audience
     if audience is None:
         return None
     return audience.city.standard if audience.city else "not sure"
@@ -62,7 +63,7 @@ _BRAND: dict[str, Callable[[HqBrand, brands.BrandContentOut], Cell]] = {
     **_COMMON,
     "Creator name": lambda found, _: found.creator.name,
     "Follower range": lambda found, _: found.creator.follower_range,
-    "Main audience city": lambda found, _: _audience(found),
+    "Main audience city": lambda found, _: _audience(found.creator),
     "Conversation started (UTC)": lambda found, _: found.conversation.started_at,
     "Concept accepted (UTC)": lambda found, _: found.brand.concept_accepted_at,
     "Summary": lambda _, brand: brand.summary,
@@ -133,3 +134,31 @@ def brands_to_csv(found: Sequence[HqBrand], level: ExportLevel) -> bytes:
         for position, dish in enumerate(brand.dishes, start=1)
     )
     return to_csv([*_COMMON, *_DISH], rows)
+
+
+_CREATOR: dict[str, Callable[[HqCreator], Cell]] = {
+    "Creator ID": lambda found: str(found.creator.id),
+    "Email": lambda found: found.creator.email,
+    "Name": lambda found: found.creator.name,
+    "Social platform": lambda found: found.creator.social_account.platform,
+    "Social account": lambda found: found.creator.social_account.handle,
+    "City": lambda found: found.creator.city.standard if found.creator.city else None,
+    "Market": lambda found: found.creator.city.market if found.creator.city else None,
+    "Follower range": lambda found: found.creator.follower_range,
+    "Main audience city": lambda found: _audience(found.creator),
+    "Brands": lambda found: found.brands.total,
+    "Confirmed brands": lambda found: found.brands.confirmed,
+    "Internal tester": lambda found: found.creator.is_internal_tester,
+    "Created (UTC)": lambda found: found.creator.created_at,
+    "Last activity (UTC)": lambda found: found.creator.last_activity_at,
+    "Privacy notice accepted": lambda found: (
+        found.creator.privacy.version if found.creator.privacy else None
+    ),
+    "Privacy notice accepted on (UTC)": lambda found: (
+        found.creator.privacy.accepted_at if found.creator.privacy else None
+    ),
+}
+
+
+def creators_to_csv(found: Iterable[HqCreator]) -> bytes:
+    return to_csv(list(_CREATOR), ([column(one) for column in _CREATOR.values()] for one in found))

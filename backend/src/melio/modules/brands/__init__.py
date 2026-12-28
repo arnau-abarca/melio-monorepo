@@ -32,7 +32,9 @@ from melio.modules.brands.application.draft import (
 )
 from melio.modules.brands.application.for_ai import BrandForAi, get_brand_for_ai
 from melio.modules.brands.application.hq import (
+    BrandCount,
     BrandPage,
+    count_brands,
     get_brand_for_hq,
     list_brands_for_hq,
     open_brand_for_hq,
@@ -52,6 +54,7 @@ __all__ = [
     "MIN_DISHES",
     "Brand",
     "BrandContentOut",
+    "BrandCount",
     "BrandDetailOut",
     "BrandDraft",
     "BrandFilters",
@@ -76,6 +79,7 @@ __all__ = [
     "accept_concept",
     "choose_logo",
     "confirm_brand",
+    "count_brands",
     "create_empty_brand",
     "get_brand",
     "get_brand_for_ai",

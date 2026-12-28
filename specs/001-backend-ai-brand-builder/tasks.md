@@ -785,9 +785,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 6.4, 6.5
   - Check: tests show both levels, and the dish level shows €1.50 and €2 (scenario 7).
   - Done 2026-12-28: in `analytics/api/exports.py`. It exports every brand that meets the filters, without pages. The text of the recipes and of the conversation is not in the file: HQ reads it by opening the brand.
-- [ ] **6.7** `GET /v1/hq/creators` lists **all** creators, including those with no brand, with their number of brands and confirmed brands. `GET /v1/hq/creators/export` exports them to CSV (FR-29).
+- [x] **6.7** `GET /v1/hq/creators` lists **all** creators, including those with no brand, with their number of brands and confirmed brands. `GET /v1/hq/creators/export` exports them to CSV (FR-29).
   - Needs: 6.5, 1.20
   - Check: tests include a creator who never started a conversation.
+  - Done 2026-12-28: both requests are in `analytics/api/creators.py`, because `partners` does not know about brands. The number of brands includes unfinished ones.
 - [ ] **6.8** Record HQ access: brand views and exports (`CreatorDataExported` for creator exports) are recorded with the HQ user and the filters used.
   - Needs: 6.6, 6.7
   - Check: tests show an event for each view and export.

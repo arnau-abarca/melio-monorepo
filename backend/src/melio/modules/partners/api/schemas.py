@@ -166,13 +166,6 @@ class HqCreatorOut(BaseModel):
         )
 
 
-class CreatorPageOut(BaseModel):
-    items: list[HqCreatorOut]
-    next_before: UUID | None = Field(
-        description="Send it as `before` to get the next page. Empty on the last page."
-    )
-
-
 class PrivacyNoticeOut(BaseModel):
     current_version: str
     accepted: bool = Field(description="Whether the creator accepted the current version")

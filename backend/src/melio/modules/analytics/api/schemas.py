@@ -12,6 +12,7 @@ from melio.kernel.languages import Language
 from melio.modules import ai, brands, partners
 from melio.modules.analytics.api.exports import ExportLevel
 from melio.modules.analytics.application.brands import HqBrand, HqBrandPage, OpenedBrand
+from melio.modules.analytics.application.creators import HqCreator, HqCreatorPage
 
 Cents = Annotated[int, Field(ge=0, le=brands.MAX_AMOUNT.amount_minor, examples=[1250])]
 
@@ -98,6 +99,33 @@ class HqBrandPageOut(BaseModel):
     def from_domain(cls, page: HqBrandPage) -> Self:
         return cls(
             items=[HqBrandOut.from_hq(found) for found in page.items],
+            next_before=page.next_before,
+        )
+
+
+class HqCreatorWithBrandsOut(partners.HqCreatorOut):
+    brands: int = Field(description="Including unfinished ones")
+    confirmed_brands: int
+
+    @classmethod
+    def from_hq(cls, found: HqCreator) -> Self:
+        return cls(
+            **partners.HqCreatorOut.from_domain(found.creator).model_dump(),
+            brands=found.brands.total,
+            confirmed_brands=found.brands.confirmed,
+        )
+
+
+class HqCreatorPageOut(BaseModel):
+    items: list[HqCreatorWithBrandsOut]
+    next_before: UUID | None = Field(
+        description="Send it as `before` to get the next page. Empty on the last page."
+    )
+
+    @classmethod
+    def from_domain(cls, page: HqCreatorPage) -> Self:
+        return cls(
+            items=[HqCreatorWithBrandsOut.from_hq(found) for found in page.items],
             next_before=page.next_before,
         )
 

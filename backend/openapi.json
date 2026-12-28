@@ -1312,6 +1312,7 @@
           "HQ: creators"
         ],
         "summary": "List creators, newest first",
+        "description": "All of them, including those who never started a brand.",
         "operationId": "list_creators_v1_hq_creators_get",
         "security": [
           {
@@ -1355,7 +1356,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CreatorPageOut"
+                  "$ref": "#/components/schemas/HqCreatorPageOut"
                 }
               }
             }
@@ -1381,6 +1382,53 @@
             }
           }
         }
+      }
+    },
+    "/v1/hq/creators/export": {
+      "get": {
+        "tags": [
+          "HQ: creators"
+        ],
+        "summary": "Export all creators to a spreadsheet",
+        "description": "One row per creator, with their contact details: be careful who you share it with.",
+        "operationId": "export_creators_v1_hq_creators_export_get",
+        "responses": {
+          "200": {
+            "description": "A CSV file for a spreadsheet",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "DevHQ": []
+          }
+        ]
       }
     },
     "/v1/hq/brands": {
@@ -2903,36 +2951,6 @@
         ],
         "title": "CreateCreatorIn"
       },
-      "CreatorPageOut": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/HqCreatorOut"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "next_before": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Before",
-            "description": "Send it as `before` to get the next page. Empty on the last page."
-          }
-        },
-        "type": "object",
-        "required": [
-          "items",
-          "next_before"
-        ],
-        "title": "CreatorPageOut"
-      },
       "CreatorSummaryOut": {
         "properties": {
           "id": {
@@ -3886,6 +3904,158 @@
           "last_activity_at"
         ],
         "title": "HqCreatorOut"
+      },
+      "HqCreatorPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HqCreatorWithBrandsOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before",
+            "description": "Send it as `before` to get the next page. Empty on the last page."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_before"
+        ],
+        "title": "HqCreatorPageOut"
+      },
+      "HqCreatorWithBrandsOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "social_account": {
+            "$ref": "#/components/schemas/SocialAccountOut"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CityOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "follower_range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FollowerRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "main_audience": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AudienceOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty until the creator is asked"
+          },
+          "privacy_notice_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Privacy Notice Version"
+          },
+          "privacy_accepted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Privacy Accepted At"
+          },
+          "is_internal_tester": {
+            "type": "boolean",
+            "title": "Is Internal Tester"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_activity_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Activity At"
+          },
+          "brands": {
+            "type": "integer",
+            "title": "Brands",
+            "description": "Including unfinished ones"
+          },
+          "confirmed_brands": {
+            "type": "integer",
+            "title": "Confirmed Brands"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "social_account",
+          "name",
+          "city",
+          "follower_range",
+          "main_audience",
+          "privacy_notice_version",
+          "privacy_accepted_at",
+          "is_internal_tester",
+          "created_at",
+          "last_activity_at",
+          "brands",
+          "confirmed_brands"
+        ],
+        "title": "HqCreatorWithBrandsOut"
       },
       "IdentityOut": {
         "properties": {

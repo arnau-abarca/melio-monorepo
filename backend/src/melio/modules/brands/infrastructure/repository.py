@@ -1,5 +1,6 @@
 """Saves and loads brands with their dishes and versions (tasks 2.3, 3.6 and 3.7)."""
 
+from collections.abc import Iterable
 from datetime import datetime
 from enum import StrEnum
 from typing import Any
@@ -106,6 +107,20 @@ class BrandRepository:
             .order_by(BrandRecord.id.desc())
         )
         return [_to_brand(record) for record in await self._session.scalars(query)]
+
+    async def count_by_status(
+        self, creator_ids: Iterable[UUID]
+    ) -> dict[UUID, dict[BrandStatus, int]]:
+        """Every creator is in the answer, even without brands."""
+        counts: dict[UUID, dict[BrandStatus, int]] = {one: {} for one in creator_ids}
+        query = (
+            select(BrandRecord.creator_id, BrandRecord.status, func.count())
+            .where(BrandRecord.creator_id.in_(counts))
+            .group_by(BrandRecord.creator_id, BrandRecord.status)
+        )
+        for creator_id, status, count in await self._session.execute(query):
+            counts[creator_id][BrandStatus(status)] = count
+        return counts
 
     async def last_version_number(self, brand_id: UUID) -> int:
         """0 if the brand has not changed since it was created."""
