@@ -17,6 +17,8 @@ dependencies = [
     "python-docx>=1.2",
     "pypdf>=6",
     "python-multipart>=0.0.20",
+    "google-genai>=3.12",
+    "httpx2>=2",
 ]
 
 [project.scripts]
@@ -143,7 +145,17 @@ name = "Only the Claude adapter uses the Anthropic SDK"
 type = "forbidden"
 source_modules = [
     "melio.main", "melio.dev", "melio.openapi", "melio.kernel", "melio.infra", "melio.modules",
-    "melio.integrations.llm.fake",
+    "melio.integrations.llm.fake", "melio.integrations.images", "melio.integrations.storage",
 ]
 forbidden_modules = ["anthropic"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Only the Nano Banana adapter uses the Google SDK"
+type = "forbidden"
+source_modules = [
+    "melio.main", "melio.dev", "melio.openapi", "melio.kernel", "melio.infra", "melio.modules",
+    "melio.integrations.images.fake", "melio.integrations.llm", "melio.integrations.storage",
+]
+forbidden_modules = ["google"]
 allow_indirect_imports = true

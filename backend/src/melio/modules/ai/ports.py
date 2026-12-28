@@ -211,6 +211,12 @@ class ImageError(DomainError):
 
     default_code = "image_unavailable"
 
+    def __init__(
+        self, message: str, *, code: str | None = None, usage: ImageUsage | None = None
+    ) -> None:
+        super().__init__(message, code=code)
+        self.usage = usage  # a failed image can cost something too
+
 
 class ImageGenerator(Protocol):
     @property

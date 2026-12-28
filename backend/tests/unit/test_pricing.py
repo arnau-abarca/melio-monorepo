@@ -3,8 +3,13 @@
 import pytest
 
 from melio.infra.settings import Settings
-from melio.modules.ai import TokenUsage
-from melio.modules.ai.domain.pricing import PRICES, cost_in_micro_usd, price_of
+from melio.modules.ai import ImageUsage, TokenUsage
+from melio.modules.ai.domain.pricing import (
+    PRICES,
+    cost_in_micro_usd,
+    image_cost_in_micro_usd,
+    price_of,
+)
 
 MILLION = 1_000_000
 
@@ -56,3 +61,14 @@ def test_a_model_without_a_price_is_refused() -> None:
 
 def test_the_default_model_has_a_price() -> None:
     assert Settings.model_fields["llm_model"].default in PRICES
+
+
+def test_the_cost_of_an_image() -> None:
+    image = ImageUsage(image_output_tokens=1120)
+    assert image_cost_in_micro_usd("gemini-nano-banana-3", image) == 33_600  # $0.0336
+    usage = ImageUsage(input_tokens=60, text_output_tokens=210, image_output_tokens=1120)
+    # 60 x $1.50 + 210 x $7.50 + 1120 x $30, per million
+    assert image_cost_in_micro_usd("gemini-nano-banana-3", usage) == 90 + 1575 + 33_600
+    assert image_cost_in_micro_usd("fake", usage) == 0
+    with pytest.raises(ValueError, match="No price for the image model"):
+        image_cost_in_micro_usd("unknown", usage)

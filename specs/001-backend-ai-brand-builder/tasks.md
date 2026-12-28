@@ -637,9 +637,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 1.15
   - Check: unit tests cover success and a forced failure.
   - Done 2026-12-28: the port also says the shape of the image, whether its background is transparent, and what it used, for its cost. The free generator draws a circle, whose color depends on the request, as a transparent PNG for logos and a JPEG for the rest, as in ADR 0005. The application does not use it yet (5.5 and 5.8). 712 tests pass.
-- [ ] **5.2** Add `GeminiImageGenerator` for `gemini-nano-banana-3`, with the logo format chosen in ADR 0005, time limits and cost recording. The Google Gen AI SDK is imported only here.
+- [x] **5.2** Add `GeminiImageGenerator` for `gemini-nano-banana-3`, with the logo format chosen in ADR 0005, time limits and cost recording. The Google Gen AI SDK is imported only here.
   - Needs: 5.1, 0.8
   - Check: unit tests use sample responses with no network. Optionally, one real smoke call costing a few cents, with your agreement.
+  - Done 2026-12-28: logos are PNG, without the hidden color behind the transparency, and the rest JPEG. An image has at most 3 attempts and 3 minutes. An image that Google does not allow has its own error, because repeating it would fail again. Its cost is worked out with the prices of December 2026: $0.0336 per image and a little for the text. Storing the cost is part of 5.8. Tested without network: the real call is pending, because there is no `GEMINI_API_KEY` in `backend/.env`. 734 tests pass.
 - [ ] **5.3** **Only if ADR 0005 chose SVG logos:** clean SVG logos before storing them, removing scripts, event handlers and external links.
   - Needs: 5.2
   - Check: a unit test with a harmful SVG stores a clean version. If PNG was chosen, tick this box with a note: "not needed, PNG chosen".

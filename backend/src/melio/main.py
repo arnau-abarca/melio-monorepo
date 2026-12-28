@@ -16,6 +16,8 @@ from melio.infra.errors import ErrorResponse, install_error_handlers
 from melio.infra.events import EventBus
 from melio.infra.logging import RequestLoggingMiddleware, configure_logging
 from melio.infra.settings import BACKEND_DIR, Settings, get_settings
+from melio.integrations.images.fake import FakeImageGenerator
+from melio.integrations.images.gemini import GeminiImageGenerator
 from melio.integrations.llm.claude import AnthropicLlmProvider
 from melio.integrations.llm.fake import FakeLlmProvider, PreparedReply
 from melio.integrations.storage.local import LocalFileStorage
@@ -24,7 +26,7 @@ from melio.kernel.ids import Uuid7IdGenerator
 from melio.modules import brands
 from melio.modules.ai.agent import Agent
 from melio.modules.ai.api import studio as ai_studio
-from melio.modules.ai.domain.pricing import price_of
+from melio.modules.ai.domain.pricing import image_price_of, price_of
 from melio.modules.ai.prompts import CURRENT_VERSION, load_instructions
 from melio.modules.ai.turns import TurnRunner
 from melio.modules.analytics.api import hq as analytics_hq
@@ -68,6 +70,16 @@ def create_llm(settings: Settings) -> AnthropicLlmProvider | FakeLlmProvider:
         ),
         pause=0.1 if settings.environment == "local" else 0,
     )
+
+
+def create_image_generator(settings: Settings) -> GeminiImageGenerator | FakeImageGenerator:
+    if settings.image_provider == "gemini":
+        image_price_of(settings.image_model)  # fail now rather than after paying for an image
+        assert settings.gemini_api_key is not None  # noqa: S101 - checked by Settings
+        return GeminiImageGenerator(
+            api_key=settings.gemini_api_key.get_secret_value(), model=settings.image_model
+        )
+    return FakeImageGenerator(pause=3 if settings.environment == "local" else 0)
 
 
 async def health() -> dict[str, str]:
