@@ -690,9 +690,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 5.8, 3.11
   - Check: tests show each status in the view and in the agent's context.
   - Done 2026-12-28: `GET /v1/studio/brands/{id}`, accepting the concept and choosing the logo answer with the brand and its `images`: kind, logo number, dish, status, download link and, if it failed, the reason. These requests moved to `ai/api/brands.py`, because `brands` does not know about images; their addresses are the same. The agent's note says whether the concept is accepted, the chosen logo and how each image is, without IDs. It is updated with each message of the creator, so the agent does not know that an image has finished until the creator writes again. The images of a removed dish stay for the creator, but the agent does not hear about them. HQ sees the images in 6.9. 807 tests pass.
-- [ ] **5.14** Add integration tests for scenario 4 (an uploaded logo and a PDF recipe appear in the brand, and no logo jobs are created) and scenario 9 (an image fails, the chat continues, and the retry succeeds).
+- [x] **5.14** Add integration tests for scenario 4 (an uploaded logo and a PDF recipe appear in the brand, and no logo jobs are created) and scenario 9 (an image fails, the chat continues, and the retry succeeds).
   - Needs: 5.10, 5.12, 4.13
   - Check: both tests pass.
+  - Done 2026-12-28: in `tests/integration/test_images_scenarios.py`, with the background worker running as in the real application and free test images. In scenario 9 the creator chats and changes the brand while one image has failed and the rest are still being made. No problem was found in the application. 809 tests pass.
 - [ ] **5.15** *(you)* With the real providers, go from the idea to the chosen logo and confirm that it all works. Changed on 2026-12-28: it checks that it works, not how good it could be. Cost: about $1 per complete brand.
   - First, let `evals.chat` accept the concept, show the images and choose a logo, so that the test does not need `/docs`
   - What to check: a complete written brand with an attached recipe; the images start when the concept is accepted; the chat goes on while they are made; all of them arrive and belong to the brand; the chosen logo is saved; and the recorded cost is right
