@@ -1,10 +1,12 @@
 """Asking for the images of a brand (task 5.7), and making them (tasks 5.5 and 5.8)."""
 
-from collections.abc import Sequence
+import asyncio
+from collections.abc import Coroutine, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from functools import partial
 from itertools import count
+from typing import Any
 from uuid import UUID
 
 import structlog
@@ -234,6 +236,29 @@ async def make_image(
         async with open_context() as ctx:
             await fail_image(ctx, job, error.code, cost_micro_usd=cost)
         return
+    await _even_if_stopped(_keep_or_fail(open_context, storage, job, wanted, made))
+
+
+async def _even_if_stopped(work: Coroutine[Any, Any, None]) -> None:
+    """Finishes the work before stopping, if the worker stops meanwhile. It must be short.
+
+    Otherwise the image could be recorded as ready just when its file is deleted.
+    """
+    task = asyncio.create_task(work)
+    try:
+        await asyncio.shield(task)
+    except asyncio.CancelledError:
+        await asyncio.gather(task, return_exceptions=True)
+        raise
+
+
+async def _keep_or_fail(
+    open_context: OpenContext,
+    storage: files.FileStorage,
+    job: ImageJob,
+    wanted: _Wanted,
+    made: GeneratedImage,
+) -> None:
     cost = image_cost_in_micro_usd(made.model, made.usage)
     try:
         await _keep(open_context, storage, job, wanted, made, cost)

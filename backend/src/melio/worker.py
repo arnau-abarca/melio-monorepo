@@ -18,6 +18,7 @@ logger = structlog.get_logger("melio.worker")
 
 AT_ONCE = 3  # images, so as not to reach the limits of the provider
 PAUSE = 2.0  # seconds between looks at the database, if nobody calls `wake`
+SAVE_TRIES = 5  # to save that an image crashed, with a pause between them
 CLOSE_WAIT = 10.0  # seconds for images to finish when the worker stops
 
 
@@ -88,9 +89,17 @@ class Worker:
             await self._make(job)
         except Exception as error:
             logger.error("image_crashed", error=type(error).__name__, job_id=str(job.id))
+            await self._save_crash(job)
+
+    async def _save_crash(self, job: ai.ImageJob) -> None:
+        """Tries a few times, because what made it crash can be a busy database."""
+        for left in reversed(range(SAVE_TRIES)):
             try:
                 async with self._open_context() as ctx:
                     await ai.fail_image(ctx, job, "internal_error")
-            except Exception as second:
-                # It stays as running, and is made again after a restart.
-                logger.error("image_not_saved", error=type(second).__name__, job_id=str(job.id))
+                return
+            except Exception as error:
+                # After the last one it stays as running, and is made again after a restart.
+                logger.error("image_not_saved", error=type(error).__name__, job_id=str(job.id))
+            if left:
+                await asyncio.sleep(PAUSE)

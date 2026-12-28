@@ -68,7 +68,7 @@ The easiest way to try the agent. Each time you run it, it starts a new brand wi
 uv run python -m evals.chat
 ```
 
-It always talks to the real Claude and makes real images, whatever `MELIO_LLM_PROVIDER` and `MELIO_IMAGE_PROVIDER` say, so it needs your `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` in `.env` and **costs money**: about $0.40 to $0.60 for the conversation of a complete brand, and about $0.05 for each image. It shows the cost after each reply. Stop `uv run melio` first, because both would make the images.
+It always talks to the real Claude and makes real images, whatever `MELIO_LLM_PROVIDER` and `MELIO_IMAGE_PROVIDER` say, so it needs your `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` in `.env` and **costs money**: about $0.40 to $0.60 for the conversation of a complete brand, and about $0.05 for each image. It shows the cost after each reply. Stop `uv run melio` (or `uv run melio-worker`, if you use it on its own) first, because both would make the images.
 
 | Write | To |
 |---|---|

@@ -1,5 +1,6 @@
 """Making the images of a brand, from the request to the stored file (task 5.8)."""
 
+import asyncio
 import io
 from typing import Any
 from uuid import UUID
@@ -9,6 +10,7 @@ import pytest
 from fastapi import FastAPI
 from PIL import Image
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from melio import main
 from melio.infra.context import context_opener
@@ -253,6 +255,43 @@ async def test_an_image_that_cannot_be_recorded(
     [location] = saved
     with pytest.raises(FileNotFoundError):
         await storage.read(location)
+
+
+async def test_the_worker_stops_while_an_image_is_recorded(
+    app: FastAPI,
+    images: FakeImageGenerator,
+    database: Database,
+    storage: LocalFileStorage,
+    ana: dict[str, str],
+    conversation: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An image that is ready always has its file."""
+    saved_already = asyncio.Event()
+    close = AsyncSession.close
+
+    async def slow(self: AsyncSession) -> None:
+        await close(self)  # after the commit
+        if images.requests:
+            saved_already.set()
+            await asyncio.sleep(0.05)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(AsyncSession, "close", slow)
+        making = asyncio.create_task(make(app, limit=1))
+        async with asyncio.timeout(5):
+            await saved_already.wait()
+        making.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await making
+
+    job = await first_job(database, conversation)
+    assert (job.status, job.attempts) == (ImageStatus.SUCCEEDED, 1)
+    assert job.file_id is not None
+    async with database.transaction() as session:
+        creator_id = UUID(ana["X-Dev-Creator-Id"])
+        file = await FileRepository(session).get(job.file_id, creator_id=creator_id)
+    assert len(await storage.read(file.location)) == file.size
 
 
 async def test_generated_images_are_not_attached_files(

@@ -159,6 +159,24 @@ async def test_a_reply_without_a_usable_image(response: httpx2.Response, code: s
     assert failure.value.usage is not None
 
 
+@pytest.mark.parametrize("error", [SyntaxError("broken PNG file"), ValueError("bad chunk")])
+async def test_a_damaged_image_keeps_its_cost(
+    error: Exception, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Pillow does not only raise `OSError`."""
+
+    def fails(_: Image.Image) -> None:
+        raise error
+
+    data = picture("JPEG")
+    monkeypatch.setattr("PIL.ImageFile.ImageFile.load", fails)
+    with pytest.raises(ImageError) as failure:
+        await make(lambda _: reply(part(data, "image/jpeg")))
+    assert failure.value.code == "image_unavailable"
+    assert failure.value.usage is not None
+    assert failure.value.usage.image_output_tokens == 1120
+
+
 async def test_a_failed_image_can_cost_something() -> None:
     with pytest.raises(ImageError) as failure:
         await make(lambda _: reply(reason="IMAGE_SAFETY"))

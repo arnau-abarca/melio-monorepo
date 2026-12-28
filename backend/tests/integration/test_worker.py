@@ -136,6 +136,31 @@ async def test_a_crash_only_fails_its_image(
     assert failed.error == "internal_error"
 
 
+async def test_a_failure_is_saved_when_the_database_is_free_again(
+    app: FastAPI, database: Database, settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Otherwise the creator would see the image as pending, and could not retry it."""
+    jobs = await add_jobs(database)
+    fail, tries = ai.fail_image, 0
+
+    async def crash(*_: object) -> None:
+        raise OSError("database is locked")
+
+    async def busy_twice(ctx: Context, job: ImageJob, error: str) -> None:
+        nonlocal tries
+        tries += 1
+        if tries <= 2:
+            raise OSError("database is locked")
+        await fail(ctx, job, error)
+
+    monkeypatch.setattr(main, "make_image", crash)
+    monkeypatch.setattr(ai, "fail_image", busy_twice)
+    monkeypatch.setattr(worker, "PAUSE", 0.01)
+    async with running(settings):
+        [failed] = await until(database, jobs, ImageStatus.FAILED)
+    assert (failed.error, tries) == ("internal_error", 3)
+
+
 async def test_a_new_job_starts_at_once_and_a_busy_database_does_not_stop_it(
     app: FastAPI, database: Database, settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:

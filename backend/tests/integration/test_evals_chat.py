@@ -117,6 +117,15 @@ def test_the_real_claude_needs_a_key(
     assert "ANTHROPIC_API_KEY" in capsys.readouterr().err
 
 
+def test_a_separate_worker_is_refused(
+    settings: Settings, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """It could make paid images in a conversation that is meant to be free."""
+    apart = settings.model_copy(update={"worker_in_api": False})
+    assert chat.main(["--free"], apart) == 2
+    assert "melio-worker" in capsys.readouterr().err
+
+
 def test_from_the_idea_to_the_chosen_logo(
     monkeypatch: pytest.MonkeyPatch, settings: Settings, capsys: pytest.CaptureFixture[str]
 ) -> None:

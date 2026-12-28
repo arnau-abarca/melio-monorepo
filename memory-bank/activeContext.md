@@ -38,7 +38,7 @@ Building the first MVP feature: the backend of the Studio AI Brand Builder (`spe
 ## Next steps
 - Packaging: an idea can be saved in the brand, and it is shown in one image from phase 5. The agent does not present it in the conversation for now (5.17).
 - Later, when the founder says so: write the spec for fine-tuning the agent, after phase 6, starting from the founder's feedback and the questions in 5.17, 7.7 to 7.9 and 7.15.
-- Close phase 5 (task 5.16): review and merge its pull request. Then phase 6.
+- Close phase 5 (task 5.16): merge pull request 8, which is already reviewed. Then phase 6.
 - Before inviting creators: limit the size of uploads in the hosting, because the application only checks it once the whole file has arrived.
 - Add the Google trial cost to ADR 0005 once Google shows it.
 - Create separate specs for the frontend and landing page (with waiting list) and for authentication; all are required before inviting creators.

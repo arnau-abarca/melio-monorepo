@@ -97,7 +97,9 @@ class GeminiImageGenerator:
             data = await asyncio.to_thread(
                 _clean_logo if request.transparent_background else _photo, images[-1]
             )
-        except (OSError, Image.DecompressionBombError) as error:
+        except Exception as error:
+            # Pillow raises many kinds for a damaged image, such as SyntaxError or ValueError.
+            # It is already paid for, so its cost must always get out of here.
             logger.warning("image_not_readable", error=type(error).__name__)
             raise ImageError(_TRY_AGAIN, usage=usage) from error
         return GeneratedImage(

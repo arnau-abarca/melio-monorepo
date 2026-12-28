@@ -308,6 +308,14 @@ def main(arguments: Sequence[str] | None = None, settings: Settings | None = Non
     if not free_images and not settings.gemini_api_key:
         print("Put your GEMINI_API_KEY in backend/.env, or use --free-images", file=sys.stderr)
         return 2
+    if not settings.worker_in_api:
+        # `melio-worker` would make some of the images, perhaps with the paid generator.
+        print(
+            "Stop `uv run melio-worker` and set MELIO_WORKER_IN_API=true first: both would make "
+            "images",
+            file=sys.stderr,
+        )
+        return 2
     if is_application_running():
         # Its worker would make some of the images, perhaps with the free generator.
         print(
