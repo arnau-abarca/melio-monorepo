@@ -726,6 +726,9 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
     | Brand assets | All the images start on approval, before a logo is chosen | Packaging and dish photos come last, from the final logo and look |
 
   - It is more than new instructions: what approval requires and when the images are made change too (C9 and FR-23)
+  - **The founder's feedback after another test (2026-12-28, "MadCroquetas", instructions v8).** Nothing changes in spec 001 for now:
+    - They do not like that the concept cannot be changed. It can be after accepting it, but not once the brand is confirmed (FR-28). Idea to consider: the creator reopens a confirmed brand, changes it and confirms it again
+    - They do not like that the two audience questions cannot be answered in the chat (FR-2). In the test they gave their followers and city there, and the agent could not save them. This answers question 1 below: yes
   - Questions to settle in that spec:
     1. Community: now the agent never asks about followers or where the audience is, because the website does (FR-2). Should it ask in the chat?
     2. Name: with the concept, as in this feedback, or with the look, as in the earlier order above?
