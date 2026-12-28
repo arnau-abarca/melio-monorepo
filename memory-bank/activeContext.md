@@ -31,6 +31,7 @@ Building the first MVP feature: the backend of the Studio AI Brand Builder (`spe
 - Names and ingredients (founder, 2026-12-26): the agent never names similar businesses, only general advice; it points out unexpected ingredients, without saying that a dish suits a diet or an allergy. These two rules are in the spec, but not in instructions v2 (5.17).
 - How the agent talks (founder, 2026-12-27): instructions v2 stay as they are until 5.17, which has the founder's feedback. This replaces the decisions of 2026-12-26 on building together and on the order of the conversation.
 - Fine-tuning the agent (founder, 2026-12-28): everything about fine-tuning and optimizing how the agent behaves goes to a separate spec, and is out of scope for now. It covers Claude and Nano Banana together. This moves 5.17, 7.7 to 7.9 (quality checks and choice of model) and 7.15 out of spec 001; their notes stay in `tasks.md` for the new spec, which is written after phase 6 and is required before inviting creators. Until then the tone and the order of the conversation do not change. Three points of spec 001 depend on it: presenting a logo idea and a packaging idea (FR-16b), never naming similar businesses, and pointing out unexpected ingredients. Spec 001 keeps the end-to-end tests with the real providers, which only check that it works (5.15 and 7.13), and a small safety check (7.16).
+- Changing a confirmed brand and answering the audience questions in the chat (founder, 2026-12-28): the founder wants both, but in the separate spec (5.17). Until then a confirmed brand stays read-only and the audience is answered outside the chat.
 - Images (founder, 2026-12-26): the reviews of phase 3 stop when only the logo and the audience answers are missing. The whole flow with images is tried in 5.15 and 7.13.
 - Files (phase 4 choices, not yet reviewed by the founder): the agent sees attached files with the next written message. To limit the cost, the agent reads at most 50,000 characters of text per file, and sees a PDF whole only up to 20 pages, and up to 12 MB for all the PDFs of a conversation; the others are read as text.
 - How the agent behaves (founder, 2026-12-26): the seven situations agreed for instructions v2 are listed in task 3.13.
@@ -38,7 +39,7 @@ Building the first MVP feature: the backend of the Studio AI Brand Builder (`spe
 ## Next steps
 - Packaging: an idea can be saved in the brand, and it is shown in one image from phase 5. The agent does not present it in the conversation for now (5.17).
 - Later, when the founder says so: write the spec for fine-tuning the agent, after phase 6, starting from the founder's feedback and the questions in 5.17, 7.7 to 7.9 and 7.15.
-- Continue phase 6 with task 6.6 (exporting the brands).
+- Continue phase 6 with task 6.6 (exporting the brands), when the founder says so. The CSV files keep the format for Excel in Spanish or Catalan (founder, 2026-12-28).
 - Founder to decide: whether a creator must accept the written concept before confirming the brand (6.1). FR-27 does not ask for it.
 - Before inviting creators: limit the size of uploads in the hosting, because the application only checks it once the whole file has arrived.
 - Add the Google trial cost to ADR 0005 once Google shows it.
