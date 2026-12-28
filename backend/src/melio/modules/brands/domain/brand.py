@@ -90,6 +90,10 @@ class Brand:
         return self.city.market if self.city else None
 
     @property
+    def is_confirmed(self) -> bool:
+        return self.status is BrandStatus.CONFIRMED
+
+    @property
     def is_fusion(self) -> bool:
         return self.secondary_cuisine is not None
 

@@ -757,9 +757,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 6.1
   - Check: one test for each way of changing a brand.
   - Done 2026-12-28: all are refused with `brand_confirmed`, before anything else is checked. A new city in the creator's profile does not change a confirmed brand either.
-- [ ] **6.3** Write the next version of the agent instructions: explain that only the creator can accept and confirm, and point to what is still missing before confirmation.
+- [x] **6.3** Write the next version of the agent instructions: explain that only the creator can accept and confirm, and point to what is still missing before confirmation.
   - Needs: 6.1
   - Check: the version number increases, and runs record it.
+  - Done 2026-12-28: instructions `brand_builder_v8`: v7 plus the last step (confirming) and what to do once the brand is confirmed. Only that, because the separate spec will rewrite the instructions (5.17). Melio's notes now tell the agent whether the brand is confirmed. Not tried with the real Claude: that is part of 6.13.
 
 ### HQ tools (`analytics`)
 

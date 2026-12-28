@@ -19,6 +19,7 @@ from tests.integration.test_confirm_brand import confirm, ready_to_confirm
 from tests.integration.test_first_images import jobs_of
 from tests.integration.test_make_images import make
 from tests.integration.test_retry_image import retry
+from tests.integration.test_see_images import told
 from tests.integration.test_studio_brands import CONCEPT, act, get
 from tests.integration.test_studio_conversations import new_creator
 from tests.integration.test_studio_profile import PROFILE
@@ -90,6 +91,16 @@ async def test_the_agent_cannot_change_it(
         "details": {},
     }
     assert await everything(client, ana, conversation) == before
+
+
+async def test_the_agent_is_told_that_it_is_confirmed(
+    app: FastAPI, client: httpx.AsyncClient, ana: dict[str, str]
+) -> None:
+    conversation = await ready_to_confirm(app, client, ana)
+    note = await told(app, client, ana, conversation)
+    assert (note["brand_confirmed"], note["still_missing"]["confirmation"]) == (False, {})
+    assert (await confirm(client, ana, conversation["brand"]["id"])).status_code == 200
+    assert (await told(app, client, ana, conversation))["brand_confirmed"] is True
 
 
 async def test_the_creator_cannot_change_the_logo(

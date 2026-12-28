@@ -55,7 +55,7 @@ async def note_if_changed(
 
 
 async def _images_for_ai(ctx: Context, conversation: Conversation) -> dict[str, Any]:
-    """Whether the images have started, how each one is, and the chosen logo. Never an ID."""
+    """How far the brand is, how each image is, and the chosen logo. Never an ID."""
     creator_id = conversation.creator_id
     brand = await brands.get_brand(ctx, conversation.brand_id, creator_id=creator_id)
     images = await images_of_brand(ctx, brand.id)
@@ -73,6 +73,7 @@ async def _images_for_ai(ctx: Context, conversation: Conversation) -> dict[str, 
             logo = "the creator's own"  # attached in another conversation
     return {
         "concept_accepted": brand.concept_accepted_at is not None,
+        "brand_confirmed": brand.is_confirmed,
         "chosen_logo": logo,
         "images": [
             _image_for_ai(image, dishes)

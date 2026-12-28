@@ -197,7 +197,7 @@ async def test_the_run_records_tokens_and_cost(chat: Chat, monkeypatch: pytest.M
     # 100 x $4 + 10 x $5 + 110 x $0.20 + 50 x $20, per million
     assert run.cost_micro_usd == 400 + 50 + 22 + 1000
     assert run.actions == ("save_restaurant_concept",)
-    assert (run.model, run.instructions_version) == ("claude-opus-5-5", "brand_builder_v7")
+    assert (run.model, run.instructions_version) == ("claude-opus-5-5", "brand_builder_v8")
     assert run.result is RunResult.COMPLETED
 
 

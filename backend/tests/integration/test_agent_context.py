@@ -104,6 +104,7 @@ async def test_the_note_says_what_is_known_and_missing(
         "recipes": [],
         "desired_earnings": "not asked",
         "concept_accepted": False,
+        "brand_confirmed": False,
         "chosen_logo": "not chosen yet",
         "images": [],
     }

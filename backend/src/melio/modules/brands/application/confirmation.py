@@ -8,7 +8,6 @@ from melio.kernel.events import ActorType, DomainEvent
 from melio.modules import partners
 from melio.modules.brands.application.versions import save_change
 from melio.modules.brands.application.view import BrandView, view_of
-from melio.modules.brands.domain.brand import BrandStatus
 from melio.modules.brands.domain.checklist import check_complete
 from melio.modules.brands.infrastructure.repository import BrandRepository
 
@@ -21,7 +20,7 @@ async def confirm_brand(ctx: Context, brand_id: UUID, *, creator_id: UUID) -> Br
     repository = BrandRepository(ctx.session)
     brand = await repository.get(brand_id, creator_id=creator_id)
     view = await view_of(ctx, brand)
-    if brand.status is BrandStatus.CONFIRMED:
+    if brand.is_confirmed:
         return view
     check_complete(
         view.to_confirm, code="brand_incomplete", message="The brand is not complete yet"
