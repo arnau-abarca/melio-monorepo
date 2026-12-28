@@ -734,9 +734,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Decide whether to keep conversations saved at Claude for longer, after checking Anthropic's options and prices (from 3.16)
   - Needs: 5.15
   - Check: you approve how the agent talks in general. Finer details wait for 7.15.
-- [ ] **5.16** Close phase 5 and reach **Milestone B**: memory bank updated, pull request reviewed and merged.
+- [x] **5.16** Close phase 5 and reach **Milestone B**: memory bank updated, pull request reviewed and merged.
   - Needs: 5.3, 5.11, 5.13, 5.15
   - Check: all phase 5 boxes are ticked and the CI run is green.
+  - Done 2026-12-28: merged through pull request #8 after a code review, with its GitHub checks green. 5.17 was not done here: it moved to the separate spec for fine-tuning the agent.
 
 ---
 
