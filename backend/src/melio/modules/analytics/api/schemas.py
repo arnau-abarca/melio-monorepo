@@ -1,14 +1,69 @@
-"""Shapes of the HQ responses."""
+"""Shapes of the HQ requests and responses."""
 
-from datetime import datetime
-from typing import Self
+from datetime import date, datetime
+from typing import Annotated, Self
 from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from melio.infra.schemas import RequestModel
+from melio.kernel.cities import City
 from melio.kernel.languages import Language
 from melio.modules import ai, brands, partners
 from melio.modules.analytics.application.brands import HqBrand, HqBrandPage, OpenedBrand
+
+Cents = Annotated[int, Field(ge=0, le=brands.MAX_AMOUNT.amount_minor, examples=[1250])]
+
+
+class BrandFiltersIn(RequestModel):
+    city: str | None = Field(
+        None, max_length=100, description="However it is written: BCN is Barcelona"
+    )
+    cuisine: brands.Cuisine | None = Field(None, description="Main or secondary")
+    food_format: brands.FoodFormat | None = None
+    equipment: list[brands.Equipment] = Field([], description="Brands that need any of these")
+    average_price_from: Cents | None = Field(
+        None, description="Average dish price in cents: 1250 is €12.50"
+    )
+    average_price_to: Cents | None = Field(None, description="In cents, included")
+    desired_earnings_from: Cents | None = Field(
+        None,
+        description="Desired earnings per dish sold, in cents: 150 is €1.50. It looks at the "
+        "amount for the menu and at those of single dishes.",
+    )
+    desired_earnings_to: Cents | None = Field(None, description="In cents, included")
+    desired_earnings_answer: brands.EarningsAnswer | None = Field(
+        None, description="`not_asked` if there is no answer yet, for the menu or for any dish"
+    )
+    complexity: brands.ComplexityLevel | None = None
+    status: brands.BrandStatus | None = None
+    created_from: date | None = Field(
+        None, description="The day the conversation was opened, in UTC like all dates here"
+    )
+    created_to: date | None = Field(None, description="Included")
+
+    def to_domain(self) -> brands.BrandFilters:
+        return brands.BrandFilters(
+            city=City.from_text(self.city) if self.city is not None else None,
+            cuisine=self.cuisine,
+            food_format=self.food_format,
+            equipment=tuple(self.equipment),
+            average_price=brands.Range(
+                lowest=self.average_price_from, highest=self.average_price_to
+            ),
+            earnings=brands.Range(
+                lowest=self.desired_earnings_from, highest=self.desired_earnings_to
+            ),
+            earnings_answer=self.desired_earnings_answer,
+            complexity=self.complexity,
+            status=self.status,
+            created=brands.Range(lowest=self.created_from, highest=self.created_to),
+        )
+
+
+class BrandListIn(BrandFiltersIn):
+    limit: int = Field(50, ge=1, le=100)
+    before: UUID | None = Field(None, description="`next_before` of the previous page")
 
 
 class HqBrandOut(brands.BrandOut):

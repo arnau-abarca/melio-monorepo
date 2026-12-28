@@ -25,9 +25,11 @@ from melio.modules.brands.domain.details import (
     Production,
     Strategy,
 )
+from melio.modules.brands.domain.filters import NO_FILTERS, BrandFilters
 from melio.modules.brands.domain.menu import DesiredEarnings, Dish
 from melio.modules.brands.domain.recipe import Recipe, RecipeSource
 from melio.modules.brands.domain.version import BrandVersion
+from melio.modules.brands.infrastructure.filters import conditions
 from melio.modules.brands.infrastructure.tables import (
     BrandRecord,
     BrandVersionRecord,
@@ -86,9 +88,12 @@ class BrandRepository:
             raise _not_found()
         return _to_brand(record)
 
-    async def list_newest_first(self, *, limit: int, before: UUID | None = None) -> list[Brand]:
+    async def list_newest_first(
+        self, *, limit: int, before: UUID | None = None, filters: BrandFilters = NO_FILTERS
+    ) -> list[Brand]:
         """Every creator's. IDs sort by creation time, so `before` continues after the last one."""
-        query = select(BrandRecord).options(*_WHOLE).order_by(BrandRecord.id.desc()).limit(limit)
+        query = select(BrandRecord).options(*_WHOLE).where(*conditions(filters))
+        query = query.order_by(BrandRecord.id.desc()).limit(limit)
         if before is not None:
             query = query.where(BrandRecord.id < before)
         return [_to_brand(record) for record in await self._session.scalars(query)]

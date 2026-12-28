@@ -1,4 +1,4 @@
-"""Brands as HQ sees them: with their creator and conversation (tasks 2.21 and 3.12).
+"""Brands as HQ sees them: with their creator and conversation (tasks 2.21, 3.12 and 6.4).
 
 Each module is asked once per page, not once per brand.
 """
@@ -46,8 +46,10 @@ async def _with_details(ctx: Context, found: Sequence[brands.Brand]) -> list[HqB
     ]
 
 
-async def list_brands(ctx: Context, *, limit: int, before: UUID | None = None) -> HqBrandPage:
-    page = await brands.list_brands_for_hq(ctx, limit=limit, before=before)
+async def list_brands(
+    ctx: Context, filters: brands.BrandFilters, *, limit: int, before: UUID | None = None
+) -> HqBrandPage:
+    page = await brands.list_brands_for_hq(ctx, limit=limit, before=before, filters=filters)
     return HqBrandPage(items=await _with_details(ctx, page.brands), next_before=page.next_before)
 
 

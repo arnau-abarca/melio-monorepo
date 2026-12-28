@@ -764,7 +764,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 
 ### HQ tools (`analytics`)
 
-- [ ] **6.4** Add the HQ brand filters on `GET /v1/hq/brands`:
+- [x] **6.4** Add the HQ brand filters on `GET /v1/hq/brands`:
   - city (standard name)
   - cuisine (main **or** secondary)
   - food format, and equipment (any of those chosen)
@@ -773,6 +773,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - complexity, status, and date range
   - Needs: 3.3, 3.4, 2.21
   - Check: one test per filter, including that a Greek-Mexican brand appears when filtering by Mexican.
+  - Done 2026-12-28: a brand must meet all the filters that are sent. The range of desired earnings looks at the amount for the menu and at those of single dishes. The dates are when the conversation was opened, in UTC, with both days included. A filter with a typing mistake is refused.
 - [ ] **6.5** Add a CSV safety helper: values a spreadsheet could run as formulas (starting with `=`, `+`, `-`, `@`, tab or line return) are neutralized. Files are UTF-8 and open correctly in spreadsheets.
   - Needs: 1.3
   - Check: unit tests for each dangerous starting character.
