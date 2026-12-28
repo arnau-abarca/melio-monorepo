@@ -18,6 +18,7 @@ Last updated: 2026-12-28
 - Conversation: Claude Opus 5.5 (`claude-opus-5-5`). Images: Nano Banana 3 (`gemini-nano-banana-3`). Both sit behind ports and can be replaced.
 - Modules: `partners`, `brands`, `ai`, `files` and `analytics`.
 - Images: google-genai, only in `integrations/images/gemini.py`. Published price in December 2026: $0.0336 per 1K image; about $0.05 in practice, with the thinking of the model.
+- Worker: `melio/worker.py` starts with the API (`MELIO_WORKER_IN_API`), or on its own with `uv run melio-worker`. Only one can run at a time.
 - Files: Pillow (images), pypdf (PDF text and pages), python-docx (Word) and python-multipart (uploads). Stored in the local data folder behind the `FileStorage` port.
 - Deviations from the proposal: SQLite locally and PostgreSQL once deployed, a worker that starts with the API, a local stand-in for login, `creator_id` instead of `organization_id`, and no external monitoring tools yet.
 - AI accounts: the founder's personal accounts for internal testing, then company accounts before inviting creators. Anthropic: $5 prepaid, $15 monthly limit. Google AI Studio project `melio-phase0`: Tier 1 prepay, €5.

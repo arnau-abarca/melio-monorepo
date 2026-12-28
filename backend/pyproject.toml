@@ -23,6 +23,7 @@ dependencies = [
 
 [project.scripts]
 melio = "melio.main:run"
+melio-worker = "melio.main:run_worker"
 melio-openapi = "melio.openapi:write"
 melio-sample-creator = "melio.dev:sample_creator"
 
@@ -97,7 +98,8 @@ name = "Shared code never depends on modules"
 type = "layers"
 # Adapters depend on the sockets, never the other way round: main.py plugs them in.
 layers = [
-    "melio.dev", "melio.main", "melio.integrations", "melio.modules", "melio.infra", "melio.kernel",
+    "melio.dev", "melio.main", "melio.worker", "melio.integrations", "melio.modules", "melio.infra",
+    "melio.kernel",
 ]
 
 [[tool.importlinter.contracts]]
@@ -144,7 +146,8 @@ allowed_importers = ["melio.modules.analytics", "melio.main"]
 name = "Only the Claude adapter uses the Anthropic SDK"
 type = "forbidden"
 source_modules = [
-    "melio.main", "melio.dev", "melio.openapi", "melio.kernel", "melio.infra", "melio.modules",
+    "melio.main", "melio.worker", "melio.dev", "melio.openapi", "melio.kernel", "melio.infra",
+    "melio.modules",
     "melio.integrations.llm.fake", "melio.integrations.images", "melio.integrations.storage",
 ]
 forbidden_modules = ["anthropic"]
@@ -154,7 +157,8 @@ allow_indirect_imports = true
 name = "Only the Nano Banana adapter uses the Google SDK"
 type = "forbidden"
 source_modules = [
-    "melio.main", "melio.dev", "melio.openapi", "melio.kernel", "melio.infra", "melio.modules",
+    "melio.main", "melio.worker", "melio.dev", "melio.openapi", "melio.kernel", "melio.infra",
+    "melio.modules",
     "melio.integrations.images.fake", "melio.integrations.llm", "melio.integrations.storage",
 ]
 forbidden_modules = ["google"]

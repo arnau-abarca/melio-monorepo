@@ -60,6 +60,11 @@ class ImageJob:
         self.error = error
         self.cost_micro_usd += cost_micro_usd
 
+    def requeue(self) -> None:
+        """The worker stopped halfway. The attempt still counts: it may have been paid for."""
+        self._must_be(ImageStatus.RUNNING)
+        self.status = ImageStatus.PENDING
+
     def _must_be(self, status: ImageStatus) -> None:
         if self.status is not status:
             raise ConflictError(f"This image is {self.status.value}", code="image_status_conflict")

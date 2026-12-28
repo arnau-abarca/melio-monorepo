@@ -159,9 +159,11 @@ The first 20 invited creators provide the baseline, and the target is set from t
 - Landing page and waiting list, including its sign-up endpoint
 - Authentication and invitations
 - Restaurant records, restaurant matching, real cost calculation and marketplace publishing
+- Fine-tuning how the agent behaves, with Claude and Nano Banana together, including the choice of the Claude model. *(Moved to a separate spec on 2026-12-28.)* Three points of this spec move with it: presenting the logo and packaging ideas in the conversation (FR-16b), never naming businesses with a similar name, and pointing out unexpected ingredients (section 7).
 
 ### Required before inviting creators
 
 - Authentication, a frontend and hosting. Until then, the service is for internal testing only.
+- The spec on fine-tuning the agent, with the three points above.
 - A waiting list that collects email, social account, city and, optionally, name.
 - Legal review of brand ownership, Melio's permission to use the brand, logo and recipes, the 12-month retention period and the privacy notice.

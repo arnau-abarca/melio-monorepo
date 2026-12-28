@@ -169,7 +169,7 @@ Two things start in phase 2 and not at the end, because they cannot be recovered
 
 **How you check it:** you accept a concept, keep chatting while the images appear, and choose a logo. Then we simulate a failure, and you retry it.
 
-**Needed from you:** your opinion on the style and quality of the images.
+**Needed from you:** confirming that it works from the idea to the chosen logo. Improving the style of the images belongs to the spec on fine-tuning the agent (2026-12-28).
 
 **Milestone B.**
 
@@ -197,7 +197,7 @@ Two things start in phase 2 and not at the end, because they cannot be recovered
 
 **What we build**
 - Deletion of all data about a creator, and automatic deletion after 12 months without activity
-- The full quality check with about 15 sample ideas, comparing Claude Opus 5.5 and Claude Sonnet 5.5
+- A small safety check with the real Claude: hidden instructions, hateful ideas, copied brands and promises about earnings
 - A review of the protections in section 10 of the solution design
 - The final API contract for the future frontend
 - A guide to installing, running and trying the service
@@ -206,9 +206,9 @@ Two things start in phase 2 and not at the end, because they cannot be recovered
 
 **How you check it:** you delete a creator, who disappears from HQ and its exports. Then you go through the 10 scenarios with a checklist.
 
-**Decision at the end:** which Claude model to use, based on quality and cost.
+**Moved on 2026-12-28:** the full quality check and the choice of the Claude model now belong to a separate spec on fine-tuning the agent. Claude Opus 5.5 stays until then.
 
-**Estimated AI cost:** up to about $20 for a full quality check with Opus and about $10 with Sonnet. We will ask you before running it.
+**Estimated AI cost:** under $1 for the safety check, and a few dollars for the 10 scenarios. We will ask you before running them.
 
 **Milestone C.**
 
@@ -237,6 +237,7 @@ We do not start the next dependent phase until the previous one is finished.
 | Legal review: ownership, permission to use the brand, retention, privacy notice, AI providers, analysis of concepts | Now |
 | Authentication and invitations spec | Now |
 | Frontend and landing page spec, with the waiting list | The spec can start now. Building the chat screens can start after phase 2, using the free test versions. |
+| Spec on fine-tuning the agent: how it talks, the style of the images, the full quality check and the choice of the Claude model | After phase 6, once the whole flow can be tried |
 | Review of the equipment list by someone with kitchen experience | Any time before contacting restaurants |
 | Company AI accounts, hosting, PostgreSQL, cloud file storage and monitoring | After phase 7 |
 

@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     agent_instructions: str | None = None
     image_provider: Literal["fake", "gemini"] = "fake"
     image_model: str = "gemini-nano-banana-3"
+    # False only if `melio-worker` runs on its own: two workers would make the same images.
+    worker_in_api: bool = True
 
     # Standard variable names, without the MELIO_ prefix.
     anthropic_api_key: SecretStr | None = Field(default=None, validation_alias="ANTHROPIC_API_KEY")

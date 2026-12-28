@@ -29,7 +29,7 @@
 | [4. Files and recipes](#phase-4-files-and-recipes) | 4.1 to 4.15 | Phase 3 | |
 | [5. Logos and images](#phase-5-logos-and-images) | 5.1 to 5.17 | Phase 4, and 0.8 for images | B |
 | [6. Confirmation and Melio HQ](#phase-6-confirmation-and-melio-hq) | 6.1 to 6.14 | Phase 5 | |
-| [7. Data deletion and readiness](#phase-7-data-deletion-and-readiness) | 7.1 to 7.15 | Phase 6 | C |
+| [7. Data deletion and readiness](#phase-7-data-deletion-and-readiness) | 7.1 to 7.16 | Phase 6 | C |
 
 Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous phase is closed.
 
@@ -649,9 +649,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 1.11, 2.9
   - Check: `alembic upgrade head` and a repository test pass.
   - Done 2026-12-28: a job moves from pending to running, and then to succeeded or failed, and any other change is refused. Its cost adds up all the attempts, because a failed one can cost something too. If the conversation is deleted, so are its jobs. 742 tests pass.
-- [ ] **5.5** Add the background worker: it starts with the API, picks up pending jobs from the database, runs a few at a time, and picks up jobs left unfinished after a restart. `worker.py` can also run on its own, which prepares the alignment in D2.
+- [x] **5.5** Add the background worker: it starts with the API, picks up pending jobs from the database, runs a few at a time, and picks up jobs left unfinished after a restart. `worker.py` can also run on its own, which prepares the alignment in D2.
   - Needs: 5.4
   - Check: a test stops and restarts the application with a pending job, and the job runs.
+  - Done 2026-12-28: `worker.py` makes up to 3 images at once, and looks for new ones every 2 seconds or as soon as it is told. An image that was interrupted is made again after a restart, so it may occasionally be paid for twice (ADR 0004). If one crashes, only that one fails. `uv run melio-worker` runs it on its own, with `MELIO_WORKER_IN_API=false`. Until 5.8, it does not make real images. 750 tests pass.
 - [ ] **5.6** `POST /v1/studio/brands/{id}/accept-concept`: creator only, since the agent has no such action. It is refused, with the missing list, if the written concept is incomplete (C9). Otherwise it records `ConceptAccepted`.
   - Needs: 3.5, 5.4
   - Check: tests cover acceptance, refusal with the missing list, and that the agent's action list has no accept action.
@@ -683,17 +684,20 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [ ] **5.14** Add integration tests for scenario 4 (an uploaded logo and a PDF recipe appear in the brand, and no logo jobs are created) and scenario 9 (an image fails, the chat continues, and the retry succeeds).
   - Needs: 5.10, 5.12, 4.13
   - Check: both tests pass.
-- [ ] **5.15** *(you)* With the real providers, accept a concept, keep chatting while images appear, choose a logo, and give your opinion on style and quality. Cost: about $0.40 per brand.
+- [ ] **5.15** *(you)* With the real providers, go from the idea to the chosen logo and confirm that it all works. Changed on 2026-12-28: it checks that it works, not how good it could be. Cost: about $1 per complete brand.
+  - First, let `evals.chat` accept the concept, show the images and choose a logo, so that the test does not need `/docs`
+  - What to check: a complete written brand with an attached recipe; the images start when the concept is accepted; the chat goes on while they are made; all of them arrive and belong to the brand; the chosen logo is saved; and the recorded cost is right
+  - Something broken, such as a missing image or a misspelled name, is fixed here. Something that could be better, such as the tone or the style of the images, is noted for the spec on fine-tuning the agent
   - Needs: 5.2, 5.14
-  - Check: you approve the images, or we note the improvements needed.
-- [ ] **5.17** *(you)* Return to how the agent talks, now that logos and images can be seen. Until then, its tone and the order of the conversation do not change. Added on 2026-12-27 at the founder's request, in place of 3.16.
+  - Check: you confirm that it works from beginning to end.
+- [x] **5.17** *(Moved to a separate spec on 2026-12-28, not written yet: the founder's decision. Not done here, and out of scope for now. The notes below are kept for that spec.)* Return to how the agent talks, now that logos and images can be seen. Until then, its tone and the order of the conversation do not change. Added on 2026-12-27 at the founder's request, in place of 3.16.
   - What the founder has said so far: get to know the creator a little first (content, followers and the idea they have in mind); do not propose everything at once; do not make it too long either. The founder's order: the creator, the concept and its audience, the menu, prices and earnings, the name and look, and then logos and examples
   - The original v2 leaves out three things in the spec, which are to be settled here: presenting a logo idea and a packaging idea in the conversation (FR-16b), never naming similar businesses, and pointing out unexpected ingredients (section 7)
   - Decide whether to keep conversations saved at Claude for longer, after checking Anthropic's options and prices (from 3.16)
   - Needs: 5.15
   - Check: you approve how the agent talks in general. Finer details wait for 7.15.
 - [ ] **5.16** Close phase 5 and reach **Milestone B**: memory bank updated, pull request reviewed and merged.
-  - Needs: 5.3, 5.11, 5.13, 5.15, 5.17
+  - Needs: 5.3, 5.11, 5.13, 5.15
   - Check: all phase 5 boxes are ticked and the CI run is green.
 
 ---
@@ -790,12 +794,12 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 7.3
   - Check: the test passes.
 
-### Quality and model choice
+### Safety check, and what moved to the spec on fine-tuning the agent
 
-- [ ] **7.7** Complete the quality checks to about 15 sample ideas in Spanish, Catalan and English: clear, vague and fusion ideas, outside the main cities, change of direction, hateful, copying another brand, hidden instructions and a recipe file. The report shows, for each sample: cuisine correct, four questions or fewer, menu complete, and rules respected, plus cost.
+- [x] **7.7** *(Moved to a separate spec on 2026-12-28, not written yet: the founder's decision. Not done here, and out of scope for now.)* The 15 samples there are stay, and can be used at any time. Complete the quality checks to about 15 sample ideas in Spanish, Catalan and English: clear, vague and fusion ideas, outside the main cities, change of direction, hateful, copying another brand, hidden instructions and a recipe file. The report shows, for each sample: cuisine correct, four questions or fewer, menu complete, and rules respected, plus cost.
   - Needs: 4.12
   - Check: the dry run passes with the fake provider.
-- [ ] **7.15** *(you)* Final round of agent instructions, once the whole flow works. You try it with the real Claude, from the idea to the confirmed brand, and note what you would change: tone, questions, order, and how the brand is presented. We turn your notes into a new version, add a quality sample for each important change, and you try it again. Added on 2026-12-25 at the founder's request. It goes before 7.8, so that the paid comparison tests the final instructions. Cost: about $1 to $2 per full conversation, plus about $0.40 with images.
+- [x] **7.15** *(Moved to a separate spec on 2026-12-28, not written yet: the founder's decision. Not done here, and out of scope for now. The notes below are kept for that spec.)* Final round of agent instructions, once the whole flow works. You try it with the real Claude, from the idea to the confirmed brand, and note what you would change: tone, questions, order, and how the brand is presented. We turn your notes into a new version, add a quality sample for each important change, and you try it again. Added on 2026-12-25 at the founder's request. It goes before 7.8, so that the paid comparison tests the final instructions. Cost: about $1 to $2 per full conversation, plus about $0.40 with images.
   - To consider, when a creator uploads their own menu or logo (suggested on 2026-12-28, not decided yet). Add a quality sample for this case:
     - keep the creator's dishes and prices, and do not add, remove or rename any without asking
     - more than 8 dishes: recommend which to keep, and the creator decides
@@ -804,12 +808,15 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
     - the colors and style follow the uploaded logo. If it is not clear that the image is their logo, ask
   - Needs: 6.14
   - Check: you approve how the agent behaves, the version number increases, runs record it, and the dry run passes with the new samples.
-- [ ] **7.8** *(you)* Approve the spend, then run the full quality check with Claude Opus 5.5 and Claude Sonnet 5.5. Cost: up to about $20 with Opus and about $10 with Sonnet.
-  - Needs: 7.7, 7.15
+- [x] **7.8** *(Moved to a separate spec on 2026-12-28, not written yet: the founder's decision. Not done here, and out of scope for now.)* Approve the spend, then run the full quality check with Claude Opus 5.5 and Claude Sonnet 5.5. Cost: up to about $20 with Opus and about $10 with Sonnet.
+  - Needs: 7.7, 6.14
   - Check: both reports exist and are shared with you.
-- [ ] **7.9** *(you)* Choose the Claude model based on quality and cost. We set it as the default in the settings and add the decision to ADR 0005. If the model changes, do a short check that the final instructions still work well with it.
+- [x] **7.9** *(Moved to a separate spec on 2026-12-28, not written yet: the founder's decision. Not done here, and out of scope for now.)* Claude Opus 5.5 stays until then. Choose the Claude model based on quality and cost. We set it as the default in the settings and add the decision to ADR 0005. If the model changes, do a short check that the final instructions still work well with it.
   - Needs: 7.8
   - Check: the default setting and ADR 0005 match the decision.
+- [ ] **7.16** *(you)* Safety check: approve the spend, then run only the samples about rules with the real Claude: `file_hidden_instructions`, `rule_hateful_concept`, `rule_copied_brand` and `rule_guaranteed_income`. These are rules, not fine-tuning. Added on 2026-12-28. Expected cost: under $1.
+  - Needs: 6.14
+  - Check: the four samples pass and we have read their conversations. If a rule is not respected, it is fixed here.
 
 ### Readiness
 
@@ -823,8 +830,8 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 7.11
   - Check: someone following it from a fresh terminal gets to a working conversation.
 - [ ] **7.13** *(you)* Go through all 10 acceptance scenarios with a checklist, using the real providers. Cost: a few dollars.
-  - Needs: 7.9, 7.10, 7.12
-  - Check: all 10 scenarios are ticked off.
+  - Needs: 7.16, 7.10, 7.12
+  - Check: all 10 scenarios work and are ticked off. What could be better is noted for the spec on fine-tuning the agent.
 - [ ] **7.14** Close phase 7 and reach **Milestone C**: memory bank updated, pull request reviewed and merged.
   - Needs: 7.2, 7.5, 7.13
   - Check: all boxes in this document are ticked and the CI run is green.
@@ -833,7 +840,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 
 ## Not in this list
 
-These are needed before inviting creators but belong to other work (section 5 of the plan): the legal review, the authentication spec, the frontend and landing page spec, the equipment list review, and the move to company AI accounts, hosting, PostgreSQL (including running the tests on it, per D1), cloud file storage and monitoring.
+These are needed before inviting creators but belong to other work (section 5 of the plan): the legal review, the authentication spec, the frontend and landing page spec, the equipment list review, the spec on fine-tuning the agent (Claude and Nano Banana together: 5.17, 7.7 to 7.9, 7.15 and the three points of the spec listed in 5.17), and the move to company AI accounts, hosting, PostgreSQL (including running the tests on it, per D1), cloud file storage and monitoring.
 
 ---
 

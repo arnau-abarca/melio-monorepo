@@ -267,15 +267,17 @@ We will prepare about 15 sample ideas in Spanish, Catalan and English. They incl
 
 For each one we check that the cuisine is correct, the agent asks no more than four questions, the menu is complete and the rules are respected. We use the same ideas to compare Claude Opus 5.5 with Claude Sonnet 5.5, which costs half as much. These checks use real AI calls, so they are run on request and not automatically.
 
+*Changed on 2026-12-28: the comparison of models and any further tuning of the agent moved to a separate spec. This feature only runs a small safety check with the real Claude (task 7.16).*
+
 ### 7.6 Estimated cost
 
 | Item | Estimate |
 |---|---|
 | Conversation with Claude Opus 5.5 | Up to about $1.40, for 20 turns without large attachments |
-| 12 images at 1K resolution | About $0.40 |
-| Maximum of 40 images | About $1.35 |
+| 12 images at 1K resolution | About $0.60 |
+| Maximum of 40 images | About $2.00 |
 
-These are estimates from published prices. The real cost is recorded for every conversation.
+These are estimates from published prices. Those of the images were raised on 2026-12-28, after two real ones cost about $0.05 each: the model also charges for its thinking. The real cost is recorded for every conversation.
 
 ---
 
@@ -431,13 +433,13 @@ Use cases are written as functions, for example `confirm_brand`. The architectur
 | 4 | Files and recipes | You upload a PDF recipe and find it in the menu |
 | 5 | Logos and images | You accept a concept and receive images |
 | 6 | Confirmation, HQ filters, exports and metrics | You confirm a brand, then find and export it in HQ |
-| 7 | Data deletion, quality checks and readiness | You complete all 10 acceptance scenarios |
+| 7 | Data deletion, safety check and readiness | You complete all 10 acceptance scenarios |
 
 The phases, their order and their dependencies are explained in [plan.md](plan.md). The detailed tasks will go in `tasks.md`.
 
 **Release stages**
 1. **Local:** internal testing by the Melio team. This design covers this stage.
-2. **Invited creators:** requires company AI accounts, authentication, a frontend, hosting, PostgreSQL, cloud file storage, monitoring and the legal review.
+2. **Invited creators:** requires company AI accounts, authentication, a frontend, hosting, PostgreSQL, cloud file storage, monitoring, the legal review and the spec on fine-tuning the agent.
 
 **Manual fallback**
 - If image generation is down, the creator can upload a logo and confirm without the other images.

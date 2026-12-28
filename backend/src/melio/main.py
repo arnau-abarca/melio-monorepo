@@ -1,5 +1,8 @@
 """The Melio API (task 1.12). Start it with `uv run melio`."""
 
+import asyncio
+import signal
+import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -26,6 +29,8 @@ from melio.kernel.ids import Uuid7IdGenerator
 from melio.modules import brands
 from melio.modules.ai.agent import Agent
 from melio.modules.ai.api import studio as ai_studio
+from melio.modules.ai.application.images import make_image
+from melio.modules.ai.domain.images import ImageJob
 from melio.modules.ai.domain.pricing import image_price_of, price_of
 from melio.modules.ai.prompts import CURRENT_VERSION, load_instructions
 from melio.modules.ai.turns import TurnRunner
@@ -34,6 +39,7 @@ from melio.modules.brands.api import studio as brands_studio
 from melio.modules.files.api import studio as files_studio
 from melio.modules.partners.api import hq as partners_hq
 from melio.modules.partners.api import studio as partners_studio
+from melio.worker import Worker
 
 HOST = "127.0.0.1"  # this computer only, until real login exists
 PORT = 8000
@@ -92,13 +98,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     configure_logging(settings.environment)
     database = Database(settings.resolved_database_url)
     llm = create_llm(settings)
+    images = create_image_generator(settings)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        if settings.worker_in_api:
+            await app.state.worker.start()
         yield
-        await app.state.turns.close()
-        await llm.close()
-        await database.dispose()
+        await _close(app)
 
     app = FastAPI(title="Melio API", version="0.1.0", lifespan=lifespan)
     app.state.settings = settings
@@ -108,11 +115,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.ids = Uuid7IdGenerator()
     app.state.clock = SystemClock()
     app.state.llm = llm
+    app.state.images = images
     app.state.storage = LocalFileStorage(settings.data_dir / "files")
     instructions = load_instructions(settings.agent_instructions or CURRENT_VERSION)
+    open_context = context_opener(app.state)
+
+    async def make(job: ImageJob) -> None:
+        await make_image(open_context, images, job)
+
+    app.state.worker = Worker(open_context, make)
     app.state.turns = TurnRunner(
         Agent(
-            open_context=context_opener(app.state),
+            open_context=open_context,
             provider=llm,
             storage=app.state.storage,
             instructions=instructions,
@@ -136,6 +150,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     return app
 
 
+async def _close(app: FastAPI) -> None:
+    await asyncio.gather(app.state.turns.close(), app.state.worker.close())
+    await app.state.llm.close()
+    await app.state.images.close()
+    await app.state.database.dispose()
+
+
 def migrate(settings: Settings) -> None:
     """Bring the database up to date. Safe to repeat."""
     config = Config(BACKEND_DIR / "alembic.ini")
@@ -150,3 +171,30 @@ def run() -> None:
     migrate(settings)
     # Our own middleware writes the line per request, so Uvicorn's is off.
     uvicorn.run(create_app(settings), host=HOST, port=PORT, access_log=False)
+
+
+async def work_until(settings: Settings, stop: asyncio.Event) -> None:
+    """Only the worker, without serving any request."""
+    app = create_app(settings)
+    try:
+        await app.state.worker.start()
+        await stop.wait()
+    finally:
+        await _close(app)
+
+
+def run_worker() -> None:
+    """The command for running the worker on its own, apart from the API."""
+    settings = get_settings()
+    refuse_outside_local(settings)
+    if settings.worker_in_api:
+        sys.exit("The API already runs the worker. Set MELIO_WORKER_IN_API=false first")
+    migrate(settings)
+
+    async def work() -> None:
+        stop = asyncio.Event()
+        for name in (signal.SIGINT, signal.SIGTERM):
+            asyncio.get_running_loop().add_signal_handler(name, stop.set)
+        await work_until(settings, stop)
+
+    asyncio.run(work())

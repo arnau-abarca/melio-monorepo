@@ -11,7 +11,13 @@ from melio.modules.ai.application.hq import (
     get_conversations_of_brands,
     get_visible_messages,
 )
+from melio.modules.ai.application.images import (
+    fail_image,
+    requeue_unfinished_images,
+    take_pending_images,
+)
 from melio.modules.ai.domain.conversation import Conversation
+from melio.modules.ai.domain.images import ImageJob
 from melio.modules.ai.ports import (
     ActionCall,
     ActionDefinition,
@@ -55,6 +61,7 @@ __all__ = [
     "ImageContent",
     "ImageError",
     "ImageGenerator",
+    "ImageJob",
     "ImageRequest",
     "ImageShape",
     "ImageUsage",
@@ -71,7 +78,10 @@ __all__ = [
     "TurnRequest",
     "TurnResult",
     "VisibleMessage",
+    "fail_image",
     "get_ai_cost_micro_usd",
     "get_conversations_of_brands",
     "get_visible_messages",
+    "requeue_unfinished_images",
+    "take_pending_images",
 ]
