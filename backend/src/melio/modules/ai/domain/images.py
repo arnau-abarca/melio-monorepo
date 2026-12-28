@@ -1,0 +1,65 @@
+"""The images of a brand that are waiting, being made or finished (task 5.4)."""
+
+from dataclasses import dataclass
+from datetime import datetime
+from enum import StrEnum
+from uuid import UUID
+
+from melio.kernel.errors import ConflictError
+
+
+class ImageKind(StrEnum):
+    LOGO = "logo"
+    MAIN = "main"
+    PACKAGING = "packaging"
+    DISH = "dish"
+
+
+class ImageStatus(StrEnum):
+    PENDING = "pending"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+
+
+@dataclass(slots=True, kw_only=True)
+class ImageJob:
+    """One image to make. It only changes with the methods below."""
+
+    id: UUID
+    conversation_id: UUID
+    brand_id: UUID
+    kind: ImageKind
+    dish_id: UUID | None = None  # only for the image of a dish
+    status: ImageStatus = ImageStatus.PENDING
+    attempts: int = 0
+    # Of all the attempts together, because a failed one can cost something too.
+    cost_micro_usd: int = 0
+    file_id: UUID | None = None  # once it succeeds
+    error: str | None = None  # the code of the last failure, while it is failed
+    created_at: datetime
+
+    def __post_init__(self) -> None:
+        if (self.kind is ImageKind.DISH) != (self.dish_id is not None):
+            raise ValueError("The image of a dish needs its dish, and the others have none")
+
+    def start(self) -> None:
+        self._must_be(ImageStatus.PENDING)
+        self.status = ImageStatus.RUNNING
+        self.attempts += 1
+
+    def succeed(self, file_id: UUID, *, cost_micro_usd: int) -> None:
+        self._must_be(ImageStatus.RUNNING)
+        self.status = ImageStatus.SUCCEEDED
+        self.file_id = file_id
+        self.cost_micro_usd += cost_micro_usd
+
+    def fail(self, error: str, *, cost_micro_usd: int) -> None:
+        self._must_be(ImageStatus.RUNNING)
+        self.status = ImageStatus.FAILED
+        self.error = error
+        self.cost_micro_usd += cost_micro_usd
+
+    def _must_be(self, status: ImageStatus) -> None:
+        if self.status is not status:
+            raise ConflictError(f"This image is {self.status.value}", code="image_status_conflict")

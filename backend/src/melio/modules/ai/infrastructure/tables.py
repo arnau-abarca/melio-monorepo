@@ -1,4 +1,4 @@
-"""Database tables of the ai module (task 2.9)."""
+"""Database tables of the ai module (tasks 2.9 and 5.4)."""
 
 from datetime import datetime
 from typing import Any
@@ -50,3 +50,20 @@ class RunRecord(RecordMixin, Base):
     cost_micro_usd: Mapped[int]
     duration_ms: Mapped[int]
     result: Mapped[str] = mapped_column(String(20))
+
+
+class ImageJobRecord(RecordMixin, Base):
+    __tablename__ = "ai_image_jobs"
+
+    conversation_id: Mapped[UUID] = mapped_column(
+        ForeignKey("ai_conversations.id", ondelete="CASCADE"), index=True
+    )
+    # The brand, the dish and the file belong to other modules, so they are not database links.
+    brand_id: Mapped[UUID] = mapped_column(index=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    dish_id: Mapped[UUID | None]
+    status: Mapped[str] = mapped_column(String(20), index=True)
+    attempts: Mapped[int]
+    cost_micro_usd: Mapped[int]
+    file_id: Mapped[UUID | None]
+    error: Mapped[str | None] = mapped_column(String(50))

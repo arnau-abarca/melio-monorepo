@@ -640,13 +640,15 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [x] **5.2** Add `GeminiImageGenerator` for `gemini-nano-banana-3`, with the logo format chosen in ADR 0005, time limits and cost recording. The Google Gen AI SDK is imported only here.
   - Needs: 5.1, 0.8
   - Check: unit tests use sample responses with no network. Optionally, one real smoke call costing a few cents, with your agreement.
-  - Done 2026-12-28: logos are PNG, without the hidden color behind the transparency, and the rest JPEG. An image has at most 3 attempts and 3 minutes. An image that Google does not allow has its own error, because repeating it would fail again. Its cost is worked out with the prices of December 2026: $0.0336 per image and a little for the text. Storing the cost is part of 5.8. Tested without network: the real call is pending, because there is no `GEMINI_API_KEY` in `backend/.env`. 734 tests pass.
-- [ ] **5.3** **Only if ADR 0005 chose SVG logos:** clean SVG logos before storing them, removing scripts, event handlers and external links.
+  - Done 2026-12-28: logos are PNG, without the hidden color behind the transparency, and the rest JPEG. An image has at most 3 attempts and 3 minutes. An image that Google does not allow has its own error, because repeating it would fail again. Its cost is worked out with the prices of December 2026: $0.0336 per image and a little for the text. Storing the cost is part of 5.8. 734 tests pass. On the same day, one real logo ($0.0517, 18 s) and one real dish photo ($0.0464, 16 s) for La Yaya Pepi: the name is spelled right, and the background of the logo is really transparent. The thinking of the model adds about 40% to the published price.
+- [x] **5.3** **Only if ADR 0005 chose SVG logos:** clean SVG logos before storing them, removing scripts, event handlers and external links.
   - Needs: 5.2
   - Check: a unit test with a harmful SVG stores a clean version. If PNG was chosen, tick this box with a note: "not needed, PNG chosen".
-- [ ] **5.4** Add image jobs and the `ai_image_jobs` table: brand, conversation, type (`logo`, `main`, `packaging` or `dish`), dish, status (`pending`, `running`, `succeeded` or `failed`), attempts, cost, resulting file and error. Include its migration.
+  - Done 2026-12-28: not needed, PNG chosen (ADR 0005).
+- [x] **5.4** Add image jobs and the `ai_image_jobs` table: brand, conversation, type (`logo`, `main`, `packaging` or `dish`), dish, status (`pending`, `running`, `succeeded` or `failed`), attempts, cost, resulting file and error. Include its migration.
   - Needs: 1.11, 2.9
   - Check: `alembic upgrade head` and a repository test pass.
+  - Done 2026-12-28: a job moves from pending to running, and then to succeeded or failed, and any other change is refused. Its cost adds up all the attempts, because a failed one can cost something too. If the conversation is deleted, so are its jobs. 742 tests pass.
 - [ ] **5.5** Add the background worker: it starts with the API, picks up pending jobs from the database, runs a few at a time, and picks up jobs left unfinished after a restart. `worker.py` can also run on its own, which prepares the alignment in D2.
   - Needs: 5.4
   - Check: a test stops and restarts the application with a pending job, and the job runs.
