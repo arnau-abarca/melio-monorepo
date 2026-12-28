@@ -58,6 +58,16 @@ class ImageJobRepository:
         )
         return [_to_job(record) for record in await self._session.scalars(query)]
 
+    async def count(self, conversation_id: UUID) -> int:
+        """The ones made and the ones on their way, but not the failed ones."""
+        total = await self._session.scalar(
+            select(func.count()).where(
+                ImageJobRecord.conversation_id == conversation_id,
+                ImageJobRecord.status != ImageStatus.FAILED.value,
+            )
+        )
+        return total or 0
+
     async def total_cost_micro_usd(self, conversation_id: UUID) -> int:
         total = await self._session.scalar(
             select(func.sum(ImageJobRecord.cost_micro_usd)).where(

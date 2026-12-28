@@ -669,9 +669,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 5.5, 5.7, 5.1, 4.1
   - Check: tests show a stored file, the event, the cost in the conversation total, and no contact details in the request.
   - Done 2026-12-28: the image request is written in `ai/application/image_requests.py`, in simple words for now (its fine-tuning is in the separate spec). It uses the brand as it is at that moment, and never the creator profile or the brand story. Each of the three logos asks for a different style. Generated images are saved with the files of the creator, who can download them, but marked as generated: they do not use up the 10 attached files and the agent does not get them. A failed image keeps its cost, and one that is no longer needed, such as that of a removed dish, costs nothing. 771 tests pass. One real logo ($0.0494, 12 s) and one real dish photo ($0.0474, 18 s) for a sample La Yaya Pepi, with the automatic requests: the name is spelled right, the background is transparent and the photo matches the dish.
-- [ ] **5.9** Limit each conversation to 40 successfully generated images. Failed images do not count. The limit applies when jobs are created, on retries and in `request_image`.
+- [x] **5.9** Limit each conversation to 40 successfully generated images. Failed images do not count. The limit applies when jobs are created, on retries and in `request_image`.
   - Needs: 5.8
   - Check: tests at 39, 40 and 41 images, plus a test that failures do not count.
+  - Done 2026-12-28: `ask_for_images` in `ai/application/images.py` is the only way to add images, and it checks the limit: either all the images fit or none is added (409 `too_many_images`, with how many are left). Images waiting or being made also count, so that asking quickly many times does not go past 40. The first images are 13 at most, so the limit never stops a creator from accepting. The check for retries is ready (`check_room_for_images`), and 5.10 and 5.11 must use these two. 776 tests pass.
 - [ ] **5.10** `POST /v1/studio/brands/{id}/images/{image_id}/retry`: only failed images can be retried. The attempt count goes up.
   - Needs: 5.9
   - Check: tests show a failed image succeeding on retry, and that a successful image cannot be retried.

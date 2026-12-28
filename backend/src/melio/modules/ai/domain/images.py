@@ -1,4 +1,5 @@
-"""The images of a brand that are waiting, being made or finished (task 5.4)."""
+"""The images of a brand that are waiting, being made or finished (task 5.4), and how many a
+conversation can have (task 5.9)."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -6,6 +7,8 @@ from enum import StrEnum
 from uuid import UUID
 
 from melio.kernel.errors import ConflictError
+
+MAX_IMAGES = 40  # per conversation (FR-25)
 
 
 class ImageKind(StrEnum):
@@ -68,3 +71,13 @@ class ImageJob:
     def _must_be(self, status: ImageStatus) -> None:
         if self.status is not status:
             raise ConflictError(f"This image is {self.status.value}", code="image_status_conflict")
+
+
+def check_room(images: int, more: int) -> None:
+    """`images` are the ones made and the ones on their way. Failed ones do not count."""
+    if images + more > MAX_IMAGES:
+        raise ConflictError(
+            f"A conversation can have at most {MAX_IMAGES} images",
+            code="too_many_images",
+            details={"max_images": MAX_IMAGES, "left": max(MAX_IMAGES - images, 0)},
+        )

@@ -1,6 +1,8 @@
 """Asking for the images of a brand (task 5.7), and making them (tasks 5.5 and 5.8)."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from functools import partial
 from uuid import UUID
 
@@ -14,7 +16,7 @@ from melio.kernel.ids import IdGenerator
 from melio.modules import brands, files
 from melio.modules.ai.application.image_requests import logo_request, photo_request
 from melio.modules.ai.domain.conversation import Conversation
-from melio.modules.ai.domain.images import ImageJob, ImageKind, ImageStatus
+from melio.modules.ai.domain.images import ImageJob, ImageKind, ImageStatus, check_room
 from melio.modules.ai.domain.pricing import image_cost_in_micro_usd
 from melio.modules.ai.infrastructure.images import ImageJobRepository
 from melio.modules.ai.infrastructure.repository import ConversationRepository
@@ -27,13 +29,16 @@ LOGO_OPTIONS = 3
 _FILE_TYPES = {"image/png": files.FileType.PNG, "image/jpeg": files.FileType.JPG}
 
 
-def first_images(brand: brands.Brand) -> list[tuple[ImageKind, UUID | None]]:
-    """What to make when the concept is accepted (FR-23), with the dish of each, if any.
+type Wanted = tuple[ImageKind, UUID | None]  # with its dish, if it is the image of one
+
+
+def first_images(brand: brands.Brand) -> list[Wanted]:
+    """What to make when the concept is accepted (FR-23).
 
     The logos go first, because the creator has to choose one.
     """
     logos = LOGO_OPTIONS if brand.logo_file_id is None else 0  # FR-24: they brought their own
-    wanted: list[tuple[ImageKind, UUID | None]] = [(ImageKind.LOGO, None)] * logos
+    wanted: list[Wanted] = [(ImageKind.LOGO, None)] * logos
     wanted.append((ImageKind.MAIN, None))
     if brand.identity.packaging_idea is not None:
         wanted.append((ImageKind.PACKAGING, None))
@@ -49,17 +54,37 @@ async def _ask_for_first_images(
         return
     brand = await brands.read_brand(session, event.record_id, creator_id=event.creator_id)
     conversation = (await ConversationRepository(session).of_brands([brand.id]))[brand.id]
-    await ImageJobRepository(session).add(
+    await ask_for_images(session, ids, conversation, first_images(brand), event.occurred_at)
+
+
+async def check_room_for_images(session: AsyncSession, conversation_id: UUID, more: int) -> None:
+    """Call it in the transaction that adds or retries them, so that nobody gets in between."""
+    check_room(await ImageJobRepository(session).count(conversation_id), more)
+
+
+async def ask_for_images(
+    session: AsyncSession,
+    ids: IdGenerator,
+    conversation: Conversation,
+    wanted: Sequence[Wanted],
+    now: datetime,
+) -> list[ImageJob]:
+    """The only way to add images, so that the limit always applies: either all fit or none is
+    added. The worker makes them later."""
+    await check_room_for_images(session, conversation.id, len(wanted))
+    jobs = [
         ImageJob(
             id=ids.new_id(),
             conversation_id=conversation.id,
-            brand_id=brand.id,
+            brand_id=conversation.brand_id,
             kind=kind,
             dish_id=dish_id,
-            created_at=event.occurred_at,
+            created_at=now,
         )
-        for kind, dish_id in first_images(brand)
-    )
+        for kind, dish_id in wanted
+    ]
+    await ImageJobRepository(session).add(jobs)
+    return jobs
 
 
 def register_subscribers(events: EventBus, ids: IdGenerator) -> None:
