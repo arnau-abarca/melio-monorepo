@@ -14,9 +14,9 @@ from pathlib import PurePath
 import docx
 import pypdf
 import structlog
-from docx.document import Document
-from docx.table import Table, _Cell
-from docx.text.paragraph import Paragraph
+from docx.oxml.ns import qn
+from docx.oxml.text.run import CT_R
+from docx.oxml.xmlchemy import BaseOxmlElement
 from PIL import Image, ImageOps
 
 from melio.kernel.errors import ValidationFailedError
@@ -52,7 +52,8 @@ def detect_type(content: bytes, name: str) -> FileType:
         return FileType.PDF
     if content.startswith(b"PK\x03\x04") and _is_word(content):
         return FileType.DOCX
-    if _decoded(content) is not None:
+    # RTF is written with plain characters, but the creator's words are mixed with its codes.
+    if not content.startswith(b"{\\rtf") and _decoded(content) is not None:
         is_markdown = PurePath(name).suffix.lower() in (".md", ".markdown")
         return FileType.MD if is_markdown else FileType.TXT
     raise ValidationFailedError(
@@ -89,6 +90,9 @@ def _image(content: bytes) -> Prepared:
                 return Prepared(problem=Problem.TOO_LARGE)
             image.draft("RGB", (COPY_SIDE, COPY_SIDE))  # reads a large JPG faster
             upright = ImageOps.exif_transpose(image)
+            if upright.mode.startswith("I;16"):
+                # Grays from 0 to 65535, as in some scans: without this, almost all become white.
+                upright = upright.point(lambda gray: gray / 256).convert("L")
             copy = upright.convert("RGBA" if upright.has_transparency_data else "RGB")
     copy.thumbnail((COPY_SIDE, COPY_SIDE))
     saved = io.BytesIO()
@@ -104,7 +108,13 @@ def _pdf(content: bytes) -> Prepared:
     pages = len(reader.pages)
     if pages == 0:
         return Prepared(problem=Problem.DAMAGED)
-    text, is_cut = _joined(page.extract_text() for page in reader.pages)
+    try:
+        text, is_cut = _joined(page.extract_text() for page in reader.pages)
+    except Exception as error:
+        # Only its text is a problem, such as an unusual font. Like a scanned one, its pages can
+        # still be seen.
+        logger.info("pdf_text_not_readable", error=type(error).__name__)
+        text, is_cut = "", False
     # A scanned one has no text, but the agent can still see its pages.
     whole = Prepared(read_as=ReadAs.PDF, text=text or None, text_is_cut=is_cut)
     return whole if pages <= MAX_PDF_PAGES else only_text(whole)
@@ -114,19 +124,54 @@ def _word(content: bytes) -> Prepared:
     with zipfile.ZipFile(io.BytesIO(content)) as parts:
         if sum(part.file_size for part in parts.infolist()) > MAX_UNZIPPED:
             return Prepared(problem=Problem.TOO_LARGE)
-    return _text(*_joined(_word_lines(docx.Document(io.BytesIO(content)))))
+    return _text(*_joined(_word_lines(docx.Document(io.BytesIO(content)).element.body)))
 
 
-def _word_lines(container: Document | _Cell) -> Iterator[str]:
-    """Paragraphs and tables, in the order in which they are read."""
-    for block in container.iter_inner_content():
-        if isinstance(block, Paragraph):
-            yield block.text
-        elif isinstance(block, Table):
-            for row in block.rows:
-                # A merged cell appears once for each column that it covers.
-                cells = {id(cell._tc): cell for cell in row.cells}.values()
-                yield " | ".join("\n".join(_word_lines(cell)).strip() for cell in cells)
+# Word puts these around text that people see as any other: form fields, links, and what was
+# added with "track changes". What was deleted is not here, so it stays out.
+_AROUND_TEXT = {
+    qn(f"w:{name}")
+    for name in (
+        "sdt", "sdtContent", "ins", "moveTo", "smartTag", "customXml", "hyperlink", "fldSimple",
+    )
+}  # fmt: skip
+
+
+def _inside(element: BaseOxmlElement) -> Iterator[BaseOxmlElement]:
+    """What it contains, also inside those."""
+    for child in element:
+        if child.tag in _AROUND_TEXT:
+            yield from _inside(child)
+        else:
+            yield child
+
+
+def _word_lines(container: BaseOxmlElement) -> Iterator[str]:
+    """Paragraphs, their text boxes and tables, in the order in which they are read."""
+    for block in _inside(container):
+        if block.tag == qn("w:p"):
+            yield "".join(run.text for run in _inside(block) if isinstance(run, CT_R))
+            for box in block.iter(qn("w:txbxContent")):
+                if _is_box_of(box, block):
+                    yield from _word_lines(box)
+        elif block.tag == qn("w:tbl"):
+            for row in _inside(block):
+                if row.tag == qn("w:tr"):
+                    cells = [cell for cell in _inside(row) if cell.tag == qn("w:tc")]
+                    yield " | ".join("\n".join(_word_lines(cell)).strip() for cell in cells)
+
+
+def _is_box_of(box: BaseOxmlElement, paragraph: BaseOxmlElement) -> bool:
+    """Not of another box inside it, nor the copy that Word keeps for its old versions."""
+    for outer in box.iterancestors():
+        if outer.tag == qn("w:p"):
+            return outer is paragraph
+        if outer.tag == _OLD_WORD_COPY:
+            return False
+    return False
+
+
+_OLD_WORD_COPY = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
 
 
 def _plain(content: bytes) -> Prepared:

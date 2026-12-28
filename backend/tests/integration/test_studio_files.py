@@ -7,6 +7,8 @@ from uuid import uuid7
 import httpx
 import pytest
 
+from melio.integrations.storage.local import LocalFileStorage
+from melio.modules.files import check_upload, store_upload
 from tests.files import image, pdf, word
 from tests.integration.test_studio_conversations import CONVERSATIONS, new_creator
 
@@ -117,6 +119,23 @@ async def test_refused_files_are_not_kept(
     response = await attach(client, ana, url, content, "recipe.pdf", rights)
     assert (response.status_code, response.json()["code"]) == (status, code)
     assert not (tmp_path / "files").exists()
+
+
+async def test_nothing_is_left_behind_if_the_copy_cannot_be_stored(
+    storage: LocalFileStorage, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    upload = check_upload("photo.png", image(), rights_confirmed=True)
+    save = storage.save
+
+    async def full_disk(content: bytes) -> str:
+        if content != upload.content:
+            raise OSError("No space left")
+        return await save(content)
+
+    monkeypatch.setattr(storage, "save", full_disk)
+    with pytest.raises(OSError, match="No space left"):
+        await store_upload(storage, upload)
+    assert list((tmp_path / "files").iterdir()) == []
 
 
 async def test_the_eleventh_file(

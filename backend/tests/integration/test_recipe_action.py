@@ -60,7 +60,7 @@ async def kitchen(app: FastAPI, client: httpx.AsyncClient) -> Kitchen:
 
 
 def save(**given: Any) -> tuple[str, dict[str, Any]]:
-    return "save_recipe", {"name": "Croquetas de la àvia", **given}
+    return "save_recipe", {"name": "Croquetas de la àvia"} | given
 
 
 async def test_a_recipe_in_a_message(kitchen: Kitchen) -> None:
@@ -116,6 +116,48 @@ async def test_a_photo_of_a_recipe_is_copied_by_the_agent(kitchen: Kitchen, cont
     assert saved["saved"] is True
     [recipe] = (await kitchen.brand())["recipes"]
     assert (recipe["original_text"], recipe["is_transcription"]) == ("1 l de leche", True)
+
+
+async def test_a_scanned_pdf_with_a_little_text_is_copied_too(kitchen: Kitchen) -> None:
+    await kitchen.attach(pdf("Scanned with CamScanner", "Scanned with CamScanner"), "scan.pdf")
+    words = "Croquetas de la àvia: 1 l de leche y 100 g de harina"
+    given = {"source": "file", "file_number": 1, "transcription": words}
+    [saved] = await kitchen.say("My recipe", save(**given))
+    assert saved["saved"] is True
+    [recipe] = (await kitchen.brand())["recipes"]
+    assert (recipe["original_text"], recipe["is_transcription"]) == (words, True)
+
+
+async def test_the_text_of_a_pdf_is_used_instead_of_a_copy(kitchen: Kitchen) -> None:
+    await kitchen.attach(pdf("Croquetas de la àvia: 1 l de leche"), "recipe.pdf")
+    given = {"source": "file", "file_number": 1, "transcription": "Croquettes: 1 l of milk"}
+    [refused] = await kitchen.say("My recipe", save(**given))
+    assert refused["code"] == "transcription_not_needed"
+
+
+async def test_a_recipe_that_may_be_cut_is_not_saved(kitchen: Kitchen) -> None:
+    text = "x " * 24_980 + "Croquetas: 1 l de leche. " + "Freír. " * 10
+    await kitchen.attach(text.encode(), "book.txt")
+    given = {"source": "file", "file_number": 1, "starts_with": "Croquetas:"}
+    [refused, saved] = await kitchen.say(
+        "My recipe", save(**given), save(**given, ends_with="de leche.")
+    )
+    assert refused["code"] == "recipe_may_be_cut"
+    assert saved["saved"] is True
+    [recipe] = (await kitchen.brand())["recipes"]
+    assert recipe["original_text"] == "Croquetas: 1 l de leche."
+
+
+async def test_many_recipes_can_be_saved_one_by_one(kitchen: Kitchen) -> None:
+    llm = kitchen.app.state.llm
+    names = [f"Recipe {number}" for number in range(1, 9)]
+    steps = [PreparedReply(actions=(save(name=name, source="message"),)) for name in names]
+    llm.prepare(*steps, PreparedReply(text="Done!"))
+    response = await kitchen.client.post(
+        f"{kitchen.url}/messages", headers=kitchen.creator, json={"text": RECIPE}
+    )
+    assert "event: done" in response.text
+    assert [recipe["name"] for recipe in (await kitchen.brand())["recipes"]] == names
 
 
 async def test_the_original_never_changes(kitchen: Kitchen) -> None:

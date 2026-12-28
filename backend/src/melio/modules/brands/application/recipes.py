@@ -1,5 +1,6 @@
 """Saving the creator's recipes (task 4.9, FR-14)."""
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from uuid import UUID
@@ -80,6 +81,8 @@ async def original_from_file(
             )
         return Original(text=transcription, source=source, is_transcription=True)
     if transcription is not None:
+        if file.read_as is files.ReadAs.PDF and _cannot_be_in(file.text, transcription):
+            return Original(text=transcription, source=source, is_transcription=True)
         raise invalid(
             "transcription_not_needed",
             "The text of this file is already known, so leave transcription out",
@@ -89,7 +92,27 @@ async def original_from_file(
         raise ValidationFailedError(
             _NOT_FOUND, code="recipe_text_not_found", details={"field": "starts_with"}
         )
+    if file.text_is_cut and part.ends_with is None:
+        raise ConflictError(
+            "This file is too long and only its first part is known, so the end of the recipe "
+            "could be missing. Say where it ends or, if those words are not there, ask the "
+            "creator to send the recipe on its own",
+            code="recipe_may_be_cut",
+        )
     return Original(text=text, source=source)
+
+
+def _cannot_be_in(text: str, transcription: str) -> bool:
+    """Whether a PDF is scanned although it has some text, such as "Scanned with CamScanner".
+
+    It has far fewer different words than the recipe. If it has enough of them, its own text is
+    used, because the agent could have changed something.
+    """
+    return 2 * len(_different_words(text)) < len(_different_words(transcription))
+
+
+def _different_words(text: str) -> set[str]:
+    return set(re.findall(r"\w+", text.casefold()))
 
 
 async def save_recipe(

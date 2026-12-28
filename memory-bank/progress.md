@@ -51,6 +51,7 @@ Last updated: 2026-12-28
 - Phase 4, tasks 4.6 to 4.10: the agent sees the files as untrusted content, and saves recipes with their original text, word for word, in the brand, its versions and HQ.
 - Phase 4, tasks 4.11 to 4.13: agent instructions `brand_builder_v6` (v2 plus files and recipes), two more quality samples (15 in total) and a test of the whole flow. 694 tests and the free run of the samples pass.
 - Phase 4, task 4.14: the founder tried a PDF recipe and a damaged file with the real Claude ($0.27), and both work.
+- Phase 4, code review of pull request #7, with its twelve findings fixed (recipes saved cut short, from the wrong message or as a scanner's watermark, words of a recipe that were not found, text lost in Word documents, good PDFs reported as damaged, 16-bit scans seen as blank, RTF accepted as text, files not mentioned after a refusal, too few steps for several recipes, and files left behind by a failed upload). 707 tests pass.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending

@@ -27,7 +27,12 @@ class LocalFileStorage:
     def _write(self, path: Path, content: bytes) -> None:
         self._folder.mkdir(parents=True, exist_ok=True)
         with path.open("xb") as file:  # never over another file
-            file.write(content)
+            try:
+                file.write(content)
+                file.flush()
+            except BaseException:  # such as a full disk: half a file is no use to anybody
+                path.unlink(missing_ok=True)
+                raise
 
     def _path(self, location: str) -> Path:
         if not _LOCATION.fullmatch(location):

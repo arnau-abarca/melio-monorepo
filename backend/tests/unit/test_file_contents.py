@@ -3,8 +3,11 @@
 import io
 import zipfile
 
+import docx
 import pypdf
 import pytest
+from docx.oxml import parse_xml
+from docx.oxml.ns import nsdecls
 from PIL import Image
 
 from melio.kernel.errors import ValidationFailedError
@@ -61,6 +64,7 @@ def zipped(name: str) -> bytes:
         zipped("run.exe"),
         zipped("xl/workbook.xml"),
         b"GIF89a\x01\x00\x01\x00",
+        rb"{\rtf1\ansi\f0\fs24 Croquetas de jam\'f3n\par 1 l de leche}",
     ],
 )
 def test_other_types_are_refused_whatever_their_name(content: bytes) -> None:
@@ -114,6 +118,17 @@ def test_a_copy_is_upright_keeps_transparency_and_drops_private_data() -> None:
         assert seen.convert("RGBA").getpixel((5, 5))[3] == 0  # type: ignore[index]
 
 
+def test_a_scan_with_many_grays_does_not_turn_white() -> None:
+    scan = io.BytesIO()
+    Image.new("I;16", (40, 30), 25_600).save(scan, "PNG")
+    copy = prepare(FileType.PNG, scan.getvalue()).smaller_copy
+    assert copy is not None
+    with Image.open(io.BytesIO(copy)) as seen:
+        gray = seen.convert("L").getpixel((5, 5))
+    assert isinstance(gray, int)
+    assert abs(gray - 100) < 5
+
+
 def test_an_enormous_image_is_not_opened(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(contents, "MAX_PIXELS", 100)
     assert prepare(FileType.PNG, image()) == Prepared(problem=Problem.TOO_LARGE)
@@ -125,6 +140,27 @@ def test_a_word_file_in_reading_order() -> None:
         read_as=ReadAs.TEXT,
         text="Croquetas\nPara 4\nHarina | 100 g\nLeche | 1 l\nAfter the table",
     )
+
+
+def test_no_text_of_a_word_file_is_lost() -> None:
+    box = "<w:txbxContent><w:p><w:r><w:t>In a box</w:t></w:r></w:p></w:txbxContent>"
+    mc = 'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"'
+    blocks = [
+        "<w:sdt {0}><w:sdtContent><w:p><w:r><w:t>In a field</w:t></w:r></w:p></w:sdtContent>"
+        "</w:sdt>",
+        '<w:p {0}><w:r><w:t>1 l </w:t></w:r><w:del w:id="1" w:author="a"><w:r><w:delText>of water'
+        '</w:delText></w:r></w:del><w:ins w:id="2" w:author="a"><w:r><w:t>of milk</w:t></w:r>'
+        "</w:ins></w:p>",
+        f"<w:p {{0}} {mc}><w:r><mc:AlternateContent><mc:Choice>{box}</mc:Choice><mc:Fallback>{box}"
+        "</mc:Fallback></mc:AlternateContent></w:r></w:p>",
+    ]
+    document = docx.Document()
+    for number, block in enumerate(blocks):
+        document.element.body.insert(number, parse_xml(block.format(nsdecls("w"))))
+    saved = io.BytesIO()
+    document.save(saved)
+    text = prepare(FileType.DOCX, saved.getvalue()).text
+    assert text == "In a field\n1 l of milk\n\nIn a box"
 
 
 def test_a_word_file_that_grows_too_much(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -154,6 +190,14 @@ def test_a_pdf_stays_as_it_is_and_its_text_is_known() -> None:
     )
     # A scanned one has no text, but its pages can be seen.
     assert prepare(FileType.PDF, pdf("")) == Prepared(read_as=ReadAs.PDF)
+
+
+def test_a_pdf_whose_text_cannot_be_read_is_still_seen(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(_: pypdf.PageObject) -> str:
+        raise KeyError("/Font")
+
+    monkeypatch.setattr(pypdf.PageObject, "extract_text", fail)
+    assert prepare(FileType.PDF, pdf("Hola")) == Prepared(read_as=ReadAs.PDF)
 
 
 def test_a_long_pdf_is_read_as_text() -> None:

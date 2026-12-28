@@ -50,11 +50,13 @@ def check_upload(name: str, content: bytes, *, rights_confirmed: bool) -> Checke
 async def store_upload(storage: FileStorage, upload: CheckedUpload) -> StoredUpload:
     """The original is always kept, also when it cannot be read."""
     copy = upload.prepared.smaller_copy
-    return StoredUpload(
-        upload=upload,
-        location=await storage.save(upload.content),
-        copy_location=await storage.save(copy) if copy is not None else None,
-    )
+    location = await storage.save(upload.content)
+    try:
+        copy_location = await storage.save(copy) if copy is not None else None
+    except BaseException:
+        await storage.delete(location)  # otherwise nobody would ever find it
+        raise
+    return StoredUpload(upload=upload, location=location, copy_location=copy_location)
 
 
 async def discard_upload(storage: FileStorage, stored: StoredUpload) -> None:

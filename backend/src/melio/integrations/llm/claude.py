@@ -272,8 +272,8 @@ def _llm_error(error: Exception) -> LlmError:
     )
     if isinstance(error, anthropic.BadRequestError) and _ABOUT_A_FILE.search(error.message):
         return LlmFileError(
-            "The assistant could not open an attached file. Please write your message again and "
-            "attach the file in another format"
+            "The assistant could not open an attached file. Please write your message again, "
+            "attach that file in another format and, if there were others, attach them again too"
         )
     if status is not None and 400 <= status < 500 and status not in (408, 409, 429):
         # Such as a wrong key, no credit left or an invalid request: trying again won't help.

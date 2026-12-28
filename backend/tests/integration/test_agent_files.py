@@ -15,6 +15,7 @@ from melio.modules.ai import (
     LlmError,
     LlmFileError,
     PdfContent,
+    StopReason,
     TextContent,
     TurnRequest,
 )
@@ -145,6 +146,20 @@ async def test_a_retry_sends_the_same_files(
     assert (await say(client, ana, url, "Look"))[0] == "error"
     await client.post(f"{url}/retry", headers=ana)
     assert llm.requests[1] == llm.requests[0]
+
+
+async def test_after_a_refusal_the_creator_knows_to_attach_the_files_again(
+    client: httpx.AsyncClient, llm: FakeLlmProvider, ana: dict[str, str], url: str
+) -> None:
+    refused = PreparedReply(stop_reason=StopReason.REFUSED)
+    llm.prepare(refused, refused, PreparedReply(text="Ok"))
+    await attach(client, ana, url, b"Hola", "a.txt")
+    _, error = await say(client, ana, url, "Look")
+    assert (error["code"], "attach its files again" in error["message"]) == ("ai_refused", True)
+    _, error = await say(client, ana, url, "Hola?")
+    assert (error["code"], "files" in error["message"]) == ("ai_refused", False)
+    assert await say(client, ana, url, "Croquetas") == ("done", {})
+    assert seen(llm.requests[-1]) == []
 
 
 async def test_a_file_that_the_provider_cannot_open_is_left_out(

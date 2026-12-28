@@ -76,6 +76,25 @@ def test_what_is_refused() -> None:
         brand.change_recipe(brand.recipes[0].id, adapted_text="x")
 
 
+def test_words_that_are_repeated_do_not_mark_a_recipe() -> None:
+    source = "Index: Croquetas\n\nCroquetas\nFreír bien.\nReposar.\nFreír bien. Listo"
+    with pytest.raises(ValidationFailedError, match="more than once"):
+        excerpt(source, starts_with="Croquetas", ends_with=None)
+    with pytest.raises(ValidationFailedError, match="more than once"):
+        excerpt(source, starts_with="Croquetas Freír", ends_with="Freír bien.")
+    found = excerpt(source, starts_with="Croquetas Freír", ends_with="Reposar. Freír bien.")
+    assert found == "Croquetas\nFreír bien.\nReposar.\nFreír bien."
+
+
+def test_words_of_a_pdf_are_found_although_they_are_written_differently() -> None:
+    # One character for "fi", a curved apostrophe and an accent that is a character of its own.
+    source = "1. Patatas con\ufb01tadas amb l\u2019oli\n2. Jamo\u0301n y cafe\u0301\n3. Fin"
+    found = excerpt(source, starts_with="Patatas confitadas", ends_with="amb l'oli")
+    assert found == "Patatas con\ufb01tadas amb l\u2019oli"
+    found = excerpt(source, starts_with="Jamón", ends_with="y café")
+    assert found == "Jamo\u0301n y cafe\u0301"
+
+
 SOURCE = "Hola! Esta es la receta:\n\nCroquetas (4 pers.)\n1  l de leche\nFreír. ¡Listo!\nGracias"
 
 
@@ -94,6 +113,7 @@ SOURCE = "Hola! Esta es la receta:\n\nCroquetas (4 pers.)\n1  l de leche\nFreír
         ("Croquetas de jamón", None, None),
         ("Croquetas", "Hola!", None),  # it is before the start
         (".*", None, None),
+        ("CROQUETAS", "Freir. ¡Listo!", "Croquetas (4 pers.)\n1  l de leche\nFreír. ¡Listo!"),
     ],
 )
 def test_the_part_with_the_recipe(

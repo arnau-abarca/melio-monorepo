@@ -55,8 +55,9 @@ from melio.modules.ai.prompts import Instructions, load_instructions
 
 logger = structlog.get_logger("melio.agent")
 
-# Calls to the model in one turn. Normally two: one to save the concept and one to reply.
-MAX_STEPS = 6
+# Calls to the model in one turn. Normally two: one to save the concept and one to reply. The
+# most is for a new brand with a recipe for each dish, if the agent saves them one by one.
+MAX_STEPS = 12
 MAX_MESSAGE_LENGTH = 20_000
 
 
@@ -176,6 +177,12 @@ _STOPPED = {
         RunResult.TOO_LONG, "ai_reply_too_long", "The reply was too long. Please try again",
     ),
 }  # fmt: skip
+_REFUSED_WITH_FILES = (
+    RunResult.REFUSED,
+    "ai_refused",
+    "The assistant cannot answer this message. Please write it in another way and attach its "
+    "files again",
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -280,6 +287,9 @@ class Agent:
                 # Not stored: the model rejects a history with a cut-off or empty reply.
                 if result.stop_reason is StopReason.REFUSED:
                     await self._save(conversation_id, [RefusalMark()])
+                    if _has_files(_newest_message(history)):
+                        # They are left out together with the message.
+                        raise _TurnStoppedError(*_REFUSED_WITH_FILES)
                 if result.stop_reason in _STOPPED:
                     raise _TurnStoppedError(*_STOPPED[result.stop_reason])
                 raise LlmError("The AI assistant did not reply. Please try again")
@@ -355,6 +365,10 @@ class Agent:
 
 def _has_files(history: Sequence[HistoryItem]) -> bool:
     return any(isinstance(item, CreatorMessage) and item.files for item in history)
+
+
+def _newest_message(history: Sequence[HistoryItem]) -> Sequence[HistoryItem]:
+    return [item for item in history if isinstance(item, CreatorMessage)][-1:]
 
 
 def _has_readable_reply(history: Sequence[HistoryItem]) -> bool:

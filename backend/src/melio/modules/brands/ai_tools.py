@@ -314,13 +314,13 @@ class SaveRecipeInput(ActionInput):
         None,
         min_length=1,
         description="The first five to ten words of the recipe, copied exactly. Only if the "
-        "message or the file has something else before it.",
+        "message or the file has something else before it, or if it is in an earlier message.",
     )
     ends_with: str | None = Field(
         None,
         min_length=1,
         description="The last five to ten words of the recipe, copied exactly. Only if the "
-        "message or the file has something else after it.",
+        "message or the file has something else after it, or if it is in an earlier message.",
     )
     transcription: str | None = Field(
         None,
@@ -434,9 +434,11 @@ AGENT_ACTIONS: tuple[AgentAction[Any], ...] = (
         description=(
             "Saves a recipe that the creator gave in a message or a file, and links it to its "
             "dish. You only say where it is: Melio copies the original word for word, and it "
-            "never changes. Without `starts_with` and `ends_with`, it keeps the whole message or "
-            "file. Call it once for each recipe. The dish must be on the menu already, so save "
-            "the menu first. It returns all the saved recipes and what is still missing."
+            "never changes. Without `starts_with` and `ends_with`, it keeps the whole file or, "
+            "with `message`, the creator's whole latest message. If the recipe is in an earlier "
+            "message, always send both. Call it once for each recipe. The dish must be on the "
+            "menu already, so save the menu first. It returns all the saved recipes and what is "
+            "still missing."
         ),
         input_type=SaveRecipeInput,
         approval=ApprovalLevel.AUTO,
