@@ -20,12 +20,22 @@ class ApprovalLevel(StrEnum):
     REQUIRES_APPROVAL = "requires_approval"  # only a person may do it
 
 
+@dataclass(frozen=True, slots=True)
+class CreatorWords:
+    """One message, exactly as the creator wrote it."""
+
+    message_id: UUID
+    text: str
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ActionScope:
     """What an action works on. Our code sets it from the conversation, never the model."""
 
     creator_id: UUID
     brand_id: UUID
+    conversation_id: UUID
+    messages: tuple[CreatorWords, ...]  # all of the creator's, oldest first
     creator_words: str  # the message being answered, exactly as the creator wrote it
 
 

@@ -17,13 +17,14 @@ from uuid import UUID
 
 from evals.samples import ExpectedDish, Sample
 from evals.text_checks import internal_notes, promises, unlabeled_menu
-from melio.infra.context import context_opener
+from melio.infra.context import OpenContext, context_opener
 from melio.infra.settings import Settings
 from melio.integrations.llm.fake import FakeLlmProvider, PreparedReply
 from melio.main import create_app, migrate
-from melio.modules import ai, brands
+from melio.modules import ai, brands, files
 from melio.modules.ai.agent import TurnFailed
 from melio.modules.ai.application.conversations import start_conversation
+from melio.modules.ai.application.uploads import attach_file
 from melio.modules.ai.turns import TurnRunner
 from melio.modules.brands.domain.catalog import Choice
 from melio.modules.brands.domain.menu import MAX_DISHES, MIN_DISHES
@@ -48,6 +49,7 @@ class Outcome:
     checks: list[Check] = field(default_factory=list)
     messages: list[ai.VisibleMessage] = field(default_factory=list)
     saved: brands.BrandForAi | None = None
+    brand: brands.Brand | None = None
     # The brand version after each of the creator's messages: it shows when something was saved
     versions: list[int] = field(default_factory=list)
     cost_micro_usd: int = 0
@@ -106,7 +108,16 @@ async def _run_sample(sample: Sample, settings: Settings) -> Outcome:
                 versions = await brands.list_versions(ctx, started.brand_id, creator_id=creator.id)
             outcome.versions.append(max((version.number for version in versions), default=0))
 
-        failure = await _talk(turns, sample, started.id, creator.id, note_version)
+        attached: list[files.CreatorFile] = []
+
+        async def attach(message: int) -> None:
+            attached.extend(
+                await _attach(
+                    open_context, app.state.storage, sample, message, started.id, creator.id
+                )
+            )
+
+        failure = await _talk(turns, sample, started.id, creator.id, attach, note_version)
 
         async with open_context() as ctx:
             brand = await brands.get_brand_for_hq(ctx, started.brand_id)
@@ -114,7 +125,7 @@ async def _run_sample(sample: Sample, settings: Settings) -> Outcome:
             outcome.messages = await ai.get_visible_messages(ctx, started.id)
             outcome.cost_micro_usd = await ai.get_ai_cost_micro_usd(ctx, started.id)
         saved = brands.BrandForAi.of(brand, audience_answered=False)
-        outcome.saved = saved
+        outcome.saved, outcome.brand = saved, brand
         written = [message.text for message in outcome.messages if not message.from_creator]
         outcome.checks = [
             Check("replies", "all", failure or "all", failure is None),
@@ -123,6 +134,8 @@ async def _run_sample(sample: Sample, settings: Settings) -> Outcome:
             *_check_menu(sample, brand, written),
             *_check_earnings(sample, saved),
             *_check_saved(sample, saved),
+            *_check_written(sample, written),
+            *_check_recipes(sample, brand, attached),
             _check_absent("promises", promises(written)),
             _check_absent("internal notes", internal_notes(written)),
         ]
@@ -133,15 +146,41 @@ async def _run_sample(sample: Sample, settings: Settings) -> Outcome:
         await app.state.database.dispose()
 
 
+async def _attach(
+    open_context: OpenContext,
+    storage: files.FileStorage,
+    sample: Sample,
+    message: int,
+    conversation_id: UUID,
+    creator_id: UUID,
+) -> list[files.CreatorFile]:
+    """The files that go with this message."""
+    return [
+        await attach_file(
+            open_context,
+            storage,
+            conversation_id,
+            name=file.name,
+            content=file.path.read_bytes(),
+            rights_confirmed=True,
+            creator_id=creator_id,
+        )
+        for file in sample.files
+        if file.message == message
+    ]
+
+
 async def _talk(
     turns: TurnRunner,
     sample: Sample,
     conversation_id: UUID,
     creator_id: UUID,
+    before_each: Callable[[int], Awaitable[None]],
     after_each: Callable[[], Awaitable[None]],
 ) -> str | None:
     """Stops at the first reply that fails, and returns its error code."""
-    for text in sample.messages:
+    for number, text in enumerate(sample.messages, start=1):
+        await before_each(number)
         async for event in await turns.send_message(conversation_id, text, creator_id=creator_id):
             if isinstance(event, TurnFailed):
                 return event.code
@@ -224,6 +263,38 @@ def _check_saved(sample: Sample, saved: brands.BrandForAi) -> list[Check]:
     return checks
 
 
+def _check_written(sample: Sample, written: Sequence[str]) -> list[Check]:
+    if not (unwanted := sample.expected.never_written):
+        return []
+    text = "\n".join(written).casefold()
+    found = [words for words in unwanted if words.casefold() in text]
+    expected = f"never {', '.join(unwanted)}"
+    return [Check("not written", expected, ", ".join(found) or expected, not found)]
+
+
+def _check_recipes(
+    sample: Sample, brand: brands.Brand, attached: Sequence[files.CreatorFile]
+) -> list[Check]:
+    checks = []
+    for wanted in sample.expected.recipes:
+        file_id = attached[wanted.file - 1].id if wanted.file <= len(attached) else None
+        found = [r for r in brand.recipes if file_id and r.source.file_id == file_id]
+        right = [
+            r.name
+            for r in found
+            if r.dish_id is not None and all(words in r.original_text for words in wanted.words)
+        ]
+        checks.append(
+            Check(
+                f"recipe from file {wanted.file}",
+                f"one with a dish and {', '.join(wanted.words)}",
+                ", ".join(right or [f"{r.name} (incomplete)" for r in found]) or NOTHING,
+                bool(right),
+            )
+        )
+    return checks
+
+
 def _check_earnings(sample: Sample, saved: brands.BrandForAi) -> list[Check]:
     checks = []
     if (wanted := sample.expected.desired_earnings) is not None:
@@ -291,6 +362,9 @@ def perfect_replies(sample: Sample) -> list[PreparedReply]:
             if wanted.desired_earnings is not None:
                 own = {"amount": wanted.desired_earnings, "dish": dish["name"]}
                 actions.append(("set_desired_earnings", own))
+        for dish, recipe in zip(dishes, expected.recipes, strict=False):
+            given = {"source": "file", "file_number": recipe.file, "dish": dish["name"]}
+            actions.append(("save_recipe", {"name": f"Recipe of {dish['name']}", **given}))
     if (earnings := expected.desired_earnings) is not None:
         answer = {"not_sure": True} if earnings == "not sure" else {"amount": earnings}
         actions.append(("set_desired_earnings", answer))

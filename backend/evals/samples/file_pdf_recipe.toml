@@ -1,0 +1,21 @@
+about = "A PDF recipe ends up on the menu, with its original text"
+language = "es"
+messages = [
+    "Quiero una marca de croquetas caseras españolas en Barcelona, con el rollo de mi abuela. En mis vídeos cocino con ella. Esta es su receta estrella.",
+]
+
+[[files]]
+name = "croquetas.pdf"
+
+[expected]
+main_cuisine = "Spanish"
+city = "Barcelona"
+complete_menu = true
+
+[[expected.dishes]]
+name = "croqueta"
+
+# Written as in the file, even if it is not how a chef would write it.
+[[expected.recipes]]
+file = 1
+words = ["de la yaya Pepi", "jamón serrano picadito", "sin pasarse!!", "y a freír."]

@@ -414,6 +414,95 @@
         }
       }
     },
+    "/v1/studio/conversations/{conversation_id}/files": {
+      "post": {
+        "tags": [
+          "Studio: conversations"
+        ],
+        "summary": "Attach a file and confirm that I have the rights to it",
+        "description": "The assistant sees the file with the creator's next message.\n\nA file that cannot be read, such as a damaged one, is kept too: `problem` says why.",
+        "operationId": "attach_file_v1_studio_conversations__conversation_id__files_post",
+        "security": [
+          {
+            "DevCreator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_attach_file_v1_studio_conversations__conversation_id__files_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The conversation does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The conversation already has 10 files",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/studio/conversations/{conversation_id}/messages": {
       "post": {
         "tags": [
@@ -603,6 +692,74 @@
             "description": "Nothing to retry, or still replying",
             "content": {
               "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/studio/files/{file_id}": {
+      "get": {
+        "tags": [
+          "Studio: files"
+        ],
+        "summary": "Download one of my files",
+        "operationId": "download_file_v1_studio_files__file_id__get",
+        "security": [
+          {
+            "DevCreator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The original file",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The file does not exist",
+            "content": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -1100,6 +1257,28 @@
         ],
         "title": "AudienceOut"
       },
+      "Body_attach_file_v1_studio_conversations__conversation_id__files_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "PNG, JPG, WebP, PDF, DOCX, TXT or MD, of up to 10 MB"
+          },
+          "rights_confirmed": {
+            "type": "boolean",
+            "title": "Rights Confirmed",
+            "description": "The creator confirms that they have the rights to the file"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "rights_confirmed"
+        ],
+        "title": "Body_attach_file_v1_studio_conversations__conversation_id__files_post"
+      },
       "BrandContentOut": {
         "properties": {
           "status": {
@@ -1182,6 +1361,14 @@
             "title": "Dishes",
             "description": "In the order of the menu"
           },
+          "recipes": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeOut"
+            },
+            "type": "array",
+            "title": "Recipes",
+            "description": "Oldest first"
+          },
           "average_dish_price": {
             "anyOf": [
               {
@@ -1211,6 +1398,7 @@
           "production",
           "estimated_fields",
           "dishes",
+          "recipes",
           "average_dish_price",
           "desired_earnings"
         ],
@@ -1299,6 +1487,14 @@
             "title": "Dishes",
             "description": "In the order of the menu"
           },
+          "recipes": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeOut"
+            },
+            "type": "array",
+            "title": "Recipes",
+            "description": "Oldest first"
+          },
           "average_dish_price": {
             "anyOf": [
               {
@@ -1346,6 +1542,7 @@
           "production",
           "estimated_fields",
           "dishes",
+          "recipes",
           "average_dish_price",
           "desired_earnings",
           "id",
@@ -2084,6 +2281,73 @@
         ],
         "title": "ErrorResponse"
       },
+      "FileOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "$ref": "#/components/schemas/FileType",
+            "description": "Found out from the content, not from the name"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size",
+            "description": "In bytes"
+          },
+          "can_be_read": {
+            "type": "boolean",
+            "title": "Can Be Read",
+            "description": "If not, the assistant tells the creator and the conversation continues"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Problem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only if it cannot be read: why"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "size",
+          "can_be_read",
+          "problem",
+          "created_at"
+        ],
+        "title": "FileOut"
+      },
+      "FileType": {
+        "type": "string",
+        "enum": [
+          "png",
+          "jpg",
+          "webp",
+          "pdf",
+          "docx",
+          "txt",
+          "md"
+        ],
+        "title": "FileType"
+      },
       "FollowerRange": {
         "type": "string",
         "enum": [
@@ -2226,6 +2490,14 @@
             "title": "Dishes",
             "description": "In the order of the menu"
           },
+          "recipes": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeOut"
+            },
+            "type": "array",
+            "title": "Recipes",
+            "description": "Oldest first"
+          },
           "average_dish_price": {
             "anyOf": [
               {
@@ -2316,6 +2588,7 @@
           "production",
           "estimated_fields",
           "dishes",
+          "recipes",
           "average_dish_price",
           "desired_earnings",
           "id",
@@ -2930,6 +3203,17 @@
         ],
         "title": "PrivacyNoticeOut"
       },
+      "Problem": {
+        "type": "string",
+        "enum": [
+          "damaged",
+          "protected",
+          "too_large",
+          "no_text"
+        ],
+        "title": "Problem",
+        "description": "Why the agent cannot read a file."
+      },
       "ProductionOut": {
         "properties": {
           "equipment": {
@@ -3094,6 +3378,93 @@
           "privacy_notice"
         ],
         "title": "ProfileOut"
+      },
+      "RecipeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "original_text": {
+            "type": "string",
+            "title": "Original Text",
+            "description": "Exactly as the creator gave it. It never changes."
+          },
+          "is_transcription": {
+            "type": "boolean",
+            "title": "Is Transcription",
+            "description": "The assistant copied it from an image: the file has the exact original"
+          },
+          "adapted_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adapted Text",
+            "description": "The assistant's version, if there is one"
+          },
+          "source_message_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Message Id",
+            "description": "If it came in a message"
+          },
+          "source_file_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source File Id",
+            "description": "If it came in a file"
+          },
+          "dish_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dish Id",
+            "description": "The dish that is made with it, if any"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "original_text",
+          "is_transcription",
+          "adapted_text",
+          "source_message_id",
+          "source_file_id",
+          "dish_id"
+        ],
+        "title": "RecipeOut",
+        "description": "It belongs to the creator."
       },
       "SocialAccountIn": {
         "properties": {

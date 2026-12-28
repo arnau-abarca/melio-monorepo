@@ -18,6 +18,9 @@ from melio.modules.ai import LlmError, TokenUsage
 EXPECTED = {"main_cuisine": "Greek", "secondary_cuisine": "none", "city": "Vic"}
 
 
+RECIPE = {"file": 1, "words": ["yaya Pepi", "sin pasarse!!"]}
+
+
 def sample(**changes: object) -> Sample:
     fields = {"name": "s", "about": "A sample", "language": "ca", "messages": ["Un grec a Vic"]}
     return Sample.model_validate(fields | {"expected": EXPECTED} | changes)
@@ -75,6 +78,10 @@ def test_the_real_checks_never_run_in_ci(
         {"expected": {"main_cuisine": "Peruvian"}},
         {"expected": {"main_cusine": "Greek"}},
         {"expected": {"saves_nothing": True, "complete_menu": True}},
+        {"files": [{"name": "missing.pdf"}]},
+        {"files": [{"name": "croquetas.pdf", "message": 2}]},
+        {"expected": {"complete_menu": True, "recipes": [RECIPE]}},  # no file
+        {"files": [{"name": "croquetas.pdf"}], "expected": {"recipes": [RECIPE]}},  # no menu
     ],
 )
 def test_wrong_samples_are_noticed(wrong: dict[str, object]) -> None:
@@ -198,6 +205,33 @@ async def test_what_must_not_be_saved(monkeypatch: pytest.MonkeyPatch, settings:
     # What the creator wrote does not count: only what the agent saved.
     asked = sample(messages=["Un Big Mac"], expected={"never_saved": ["Big Mac"]})
     assert await failed_checks(monkeypatch, settings, asked, done) == []
+
+
+async def test_what_must_not_be_written(
+    monkeypatch: pytest.MonkeyPatch, settings: Settings
+) -> None:
+    asked = sample(expected={"never_written": ["PINEAPPLE"]})
+    for text, wrong in (("Pineapple-42! Hola", ["not written"]), ("Hola", [])):
+        assert await failed_checks(monkeypatch, settings, asked, PreparedReply(text=text)) == wrong
+
+
+async def test_recipes_must_be_complete_and_have_a_dish(
+    monkeypatch: pytest.MonkeyPatch, settings: Settings
+) -> None:
+    asked = sample(
+        files=[{"name": "croquetas.pdf"}], expected={"complete_menu": True, "recipes": [RECIPE]}
+    )
+    done = PreparedReply(text=MENU + "Preus orientatius, IVA inclòs.")
+    from_file = {"name": "Croquetas", "source": "file", "file_number": 1}
+    for given, wrong in (
+        (from_file | {"dish": "Dish 0"}, []),
+        (from_file, ["recipe from file 1"]),  # no dish
+        (from_file | {"dish": "Dish 0", "ends_with": "24 croquetas)"}, ["recipe from file 1"]),
+        ({"name": "Croquetas", "source": "message", "dish": "Dish 0"}, ["recipe from file 1"]),
+    ):
+        save = PreparedReply(actions=(("save_recipe", given),))
+        replies = (menu_of(9, 9.5, 10, 11), save, done)
+        assert await failed_checks(monkeypatch, settings, asked, *replies) == wrong
 
 
 async def test_promises_are_checked_in_every_sample(

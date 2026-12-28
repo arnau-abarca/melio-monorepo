@@ -11,11 +11,12 @@ import logging
 import readline  # noqa: F401 - lets `input` edit the line and recall earlier ones
 import sys
 from collections.abc import AsyncIterator, Sequence
+from pathlib import Path
 from uuid import UUID
 
 import structlog
 
-from evals.report import dollars, message_lines, saved_lines
+from evals.report import dollars, message_lines, recipe_lines, saved_lines
 from melio.dev import create_sample_creator
 from melio.infra.context import context_opener
 from melio.infra.settings import Settings, get_settings
@@ -24,11 +25,15 @@ from melio.main import create_app
 from melio.modules import ai, brands
 from melio.modules.ai.agent import TurnEvent, TurnFailed
 from melio.modules.ai.application.conversations import start_conversation
+from melio.modules.ai.application.uploads import attach_file
 from melio.modules.ai.prompts import CURRENT_VERSION, versions
 from melio.modules.ai.turns import TurnRunner
 from melio.modules.partners.application.profile import accept_privacy_notice
 
-HELP = "/brand: what has been saved. /retry: after a failure. /exit: finish."
+HELP = (
+    "/file and its path: attach a file that you have the rights to. "
+    "/brand: what has been saved. /retry: after a failure. /exit: finish."
+)
 
 
 class Chat:
@@ -40,6 +45,7 @@ class Chat:
         self._turns: TurnRunner = self._app.state.turns
         self._conversation_id: UUID
         self.brand_id: UUID
+        self._attached: list[str] = []
 
     async def start(self) -> None:
         async with self._open_context() as ctx:
@@ -52,6 +58,25 @@ class Chat:
         await self._show(
             await self._turns.send_message(self._conversation_id, text, creator_id=self._creator_id)
         )
+
+    async def attach(self, given: Path) -> str:
+        """Returns what to tell the person."""
+        try:
+            content = await asyncio.to_thread(given.read_bytes)
+        except OSError as error:
+            return f"This file cannot be opened: {error.strerror}"
+        file = await attach_file(
+            self._open_context,
+            self._app.state.storage,
+            self._conversation_id,
+            name=given.name,
+            content=content,
+            rights_confirmed=True,
+            creator_id=self._creator_id,
+        )
+        result = f"cannot be read ({file.problem.value})" if file.problem else "attached"
+        self._attached.append(f"  File {len(self._attached) + 1}: {file.name}, {result}")
+        return f"{file.name}: {result}. The agent sees it with your next message."
 
     async def retry(self) -> None:
         await self._show(
@@ -73,9 +98,9 @@ class Chat:
 
     async def saved(self) -> list[str]:
         async with self._open_context() as ctx:
-            return saved_lines(
-                await brands.get_brand_for_ai(ctx, self.brand_id, creator_id=self._creator_id)
-            )
+            known = await brands.get_brand_for_ai(ctx, self.brand_id, creator_id=self._creator_id)
+            brand = await brands.get_brand(ctx, self.brand_id, creator_id=self._creator_id)
+            return [*saved_lines(known), *recipe_lines(brand)]
 
     async def transcript(self) -> str | None:
         """Everything said and saved, or nothing if nobody wrote."""
@@ -86,7 +111,15 @@ class Chat:
         instructions = self._settings.agent_instructions
         title = f"Model: {self._app.state.llm.model}. Instructions: {instructions}."
         cost = f"Cost: {dollars(await self.cost())}. Brand: {self.brand_id}"
-        lines = [title, cost, "", *message_lines(messages), "", *await self.saved()]
+        lines = [
+            title,
+            cost,
+            "",
+            *self._attached,
+            *message_lines(messages),
+            "",
+            *await self.saved(),
+        ]
         return "\n".join(lines) + "\n"
 
     async def close(self) -> None:
@@ -157,6 +190,10 @@ def _talk(runner: asyncio.Runner, chat: Chat) -> None:
                     print("\n".join(runner.run(chat.saved())))
                 case "/retry":
                     runner.run(chat.retry())
+                case _ if text.startswith("/file "):
+                    # Dragging a file to the terminal can add quotes around its path.
+                    path = Path(text.removeprefix("/file ").strip(" '\"")).expanduser()
+                    print(f"[{runner.run(chat.attach(path))}]")
                 case _ if text.startswith("/"):
                     print(HELP)
                 case _:

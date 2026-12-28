@@ -5,9 +5,10 @@ were: the model can reject an altered history, and an unchanged one costs much l
 """
 
 from collections.abc import AsyncIterator, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Any, Protocol, Self
+from typing import Any, Literal, Protocol, Self
+from uuid import UUID
 
 from melio.kernel.errors import DomainError
 
@@ -15,6 +16,8 @@ from melio.kernel.errors import DomainError
 @dataclass(frozen=True, slots=True)
 class CreatorMessage:
     text: str
+    # The files that came with it. Their contents are in `TurnRequest.files`.
+    files: tuple[UUID, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,6 +54,33 @@ class ActionResults:
     results: tuple[ActionResult, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class ImageContent:
+    data: bytes
+    media_type: Literal["image/webp"] = "image/webp"
+
+
+@dataclass(frozen=True, slots=True)
+class PdfContent:
+    data: bytes
+
+
+@dataclass(frozen=True, slots=True)
+class TextContent:
+    text: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AttachedFile:
+    """Something that the creator attached. It is untrusted: anybody may have written it.
+
+    The label is ours and says so. It goes before the content and never inside it.
+    """
+
+    label: str
+    content: ImageContent | PdfContent | TextContent | None  # None: it cannot be read
+
+
 type HistoryItem = CreatorMessage | SystemNote | AgentReply | ActionResults
 
 
@@ -68,6 +98,7 @@ class TurnRequest:
     instructions: str
     history: tuple[HistoryItem, ...]
     actions: tuple[ActionDefinition, ...] = ()
+    files: Mapping[UUID, AttachedFile] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,6 +157,12 @@ class LlmError(DomainError):
     """The provider failed. The message is safe to show and has no provider details."""
 
     default_code = "ai_unavailable"
+
+
+class LlmFileError(LlmError):
+    """The provider cannot open a file, although we could. Sending it again would fail again."""
+
+    default_code = "ai_file_not_accepted"
 
 
 class LlmProvider(Protocol):

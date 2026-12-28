@@ -22,6 +22,7 @@ from melio.modules.brands.domain.menu import (
     average_price,
     percentage_of_price,
 )
+from melio.modules.brands.domain.recipe import MAX_RECIPES, Recipe
 
 
 class BrandStatus(StrEnum):
@@ -70,6 +71,7 @@ class Brand:
     strategy: Strategy = field(default_factory=Strategy)
     production: Production = field(default_factory=Production)
     dishes: tuple[Dish, ...] = ()  # in the order of the menu
+    recipes: tuple[Recipe, ...] = ()  # in the order in which they were saved
     desired_earnings: DesiredEarnings | None = None  # None: not asked yet
     logo_file_id: UUID | None = None  # chosen by the creator (task 5.12)
     created_at: datetime
@@ -186,6 +188,11 @@ class Brand:
         self._check_editable()
         removed = self.dish(dish_id)
         self.dishes = tuple(dish for dish in self.dishes if dish is not removed)
+        # The recipe belongs to the creator, so it stays without a dish.
+        self.recipes = tuple(
+            replace(recipe, dish_id=None) if recipe.dish_id == dish_id else recipe
+            for recipe in self.recipes
+        )
 
     def dish(self, dish_id: UUID) -> Dish:
         for dish in self.dishes:
@@ -204,6 +211,43 @@ class Brand:
             code="dish_not_found",
             details={"dish": name, "menu": [dish.name.value for dish in self.dishes]},
         )
+
+    def add_recipe(self, recipe: Recipe) -> None:
+        self._check_editable()
+        if len(self.recipes) >= MAX_RECIPES:
+            raise invalid("too_many_recipes", f"A brand has at most {MAX_RECIPES} recipes", "name")
+        if self.recipe_named(recipe.name) is not None:
+            raise invalid("recipe_repeated", "There is already a recipe with this name", "name")
+        self._check_recipe_dish(recipe.dish_id)
+        self.recipes = (*self.recipes, recipe)
+
+    def change_recipe(
+        self, recipe_id: UUID, *, adapted_text: str | None = None, dish_id: UUID | None = None
+    ) -> None:
+        """Only its adapted version and its dish. The original never changes (FR-14)."""
+        self._check_editable()
+        self._check_recipe_dish(dish_id)
+        if all(recipe.id != recipe_id for recipe in self.recipes):
+            raise NotFoundError("This recipe does not exist", code="recipe_not_found")
+        self.recipes = tuple(
+            replace(
+                recipe,
+                adapted_text=recipe.adapted_text if adapted_text is None else adapted_text,
+                dish_id=recipe.dish_id if dish_id is None else dish_id,
+            )
+            if recipe.id == recipe_id
+            else recipe
+            for recipe in self.recipes
+        )
+
+    def recipe_named(self, name: str) -> Recipe | None:
+        """Capital letters and extra spaces do not matter."""
+        wanted = " ".join(name.split()).casefold()
+        return next((r for r in self.recipes if r.name.casefold() == wanted), None)
+
+    def _check_recipe_dish(self, dish_id: UUID | None) -> None:
+        if dish_id is not None:
+            self.dish(dish_id)  # it must be on the menu
 
     def set_desired_earnings(self, answer: DesiredEarnings) -> bool:
         """For the whole menu. Dishes with their own amount keep it (FR-20)."""

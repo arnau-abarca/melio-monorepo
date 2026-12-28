@@ -4,13 +4,13 @@ from collections.abc import AsyncIterator
 from typing import Annotated, Any, assert_never
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 
-from melio.infra.context import RequestContext
+from melio.infra.context import RequestContext, context_opener
 from melio.infra.dev_login import CurrentCreatorId
 from melio.infra.errors import ErrorResponse
-from melio.modules import brands
+from melio.modules import brands, files
 from melio.modules.ai.agent import ConceptSaved, TurnDone, TurnEvent, TurnFailed
 from melio.modules.ai.api.schemas import (
     ConversationDetailOut,
@@ -19,7 +19,7 @@ from melio.modules.ai.api.schemas import (
     MessageIn,
     MessageOut,
 )
-from melio.modules.ai.application import conversations
+from melio.modules.ai.application import conversations, uploads
 from melio.modules.ai.ports import TextPiece
 from melio.modules.ai.turns import TurnRunner
 
@@ -66,6 +66,44 @@ async def open_conversation(
         is_replying=is_replying,
         can_retry=opened.is_unanswered and not is_replying,
     )
+
+
+@router.post(
+    "/{conversation_id}/files",
+    status_code=201,
+    summary="Attach a file and confirm that I have the rights to it",
+    responses={
+        **_NOT_FOUND,
+        409: {"model": ErrorResponse, "description": "The conversation already has 10 files"},
+    },
+)
+async def attach_file(
+    request: Request,
+    creator_id: CurrentCreatorId,
+    conversation_id: UUID,
+    file: Annotated[
+        UploadFile, File(description="PNG, JPG, WebP, PDF, DOCX, TXT or MD, of up to 10 MB")
+    ],
+    rights_confirmed: Annotated[
+        bool, Form(description="The creator confirms that they have the rights to the file")
+    ],
+) -> files.FileOut:
+    """The assistant sees the file with the creator's next message.
+
+    A file that cannot be read, such as a damaged one, is kept too: `problem` says why.
+    """
+    # One byte more than allowed is enough to know that it is too big.
+    content = await file.read(files.MAX_FILE_SIZE + 1)
+    attached = await uploads.attach_file(
+        context_opener(request.app.state),
+        request.app.state.storage,
+        conversation_id,
+        name=file.filename or "",
+        content=content,
+        rights_confirmed=rights_confirmed,
+        creator_id=creator_id,
+    )
+    return files.FileOut.from_domain(attached)
 
 
 async def _send_message(

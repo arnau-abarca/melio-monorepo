@@ -3,7 +3,7 @@
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import JSON, ForeignKey, String, UniqueConstraint
+from sqlalchemy import JSON, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from melio.infra.database import Base, RecordMixin
@@ -58,6 +58,9 @@ class BrandRecord(RecordMixin, Base):
     dishes: Mapped[list[DishRecord]] = relationship(
         order_by="DishRecord.position", cascade="all, delete-orphan", passive_deletes=True
     )
+    recipes: Mapped[list[RecipeRecord]] = relationship(
+        order_by="RecipeRecord.position", cascade="all, delete-orphan", passive_deletes=True
+    )
 
 
 class DishRecord(RecordMixin, Base):
@@ -78,6 +81,25 @@ class DishRecord(RecordMixin, Base):
     # Only if this dish has its own amount. Otherwise the one for the menu applies.
     own_earnings_minor: Mapped[int | None]
     own_earnings_currency: Mapped[str | None] = mapped_column(String(3))
+
+
+class RecipeRecord(RecordMixin, Base):
+    __tablename__ = "brands_recipes"
+
+    brand_id: Mapped[UUID] = mapped_column(
+        ForeignKey("brands_brands.id", ondelete="CASCADE"), index=True
+    )
+    position: Mapped[int]
+    name: Mapped[str] = mapped_column(String(100))
+    original_text: Mapped[str] = mapped_column(Text)
+    is_transcription: Mapped[bool]
+    adapted_text: Mapped[str | None] = mapped_column(Text)
+    # One of the two. They belong to the ai and files modules, so they are not database links.
+    source_message_id: Mapped[UUID | None]
+    source_file_id: Mapped[UUID | None]
+    dish_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("brands_dishes.id", ondelete="SET NULL"), index=True
+    )
 
 
 class BrandVersionRecord(RecordMixin, Base):

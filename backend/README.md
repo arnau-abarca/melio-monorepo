@@ -68,7 +68,7 @@ The easiest way to try the agent. Each time you run it, it starts a new brand wi
 uv run python -m evals.chat
 ```
 
-It always talks to the real Claude, whatever `MELIO_LLM_PROVIDER` says, so it needs your `ANTHROPIC_API_KEY` in `.env` and **costs money**: about $0.40 to $0.60 per complete brand. It shows the cost after each reply. Write `/brand` to see everything that has been saved, `/retry` after a failure and `/exit` to finish. The brand stays in your local database, and the conversation is saved in `data/evals/`. Add `--free` to try the command itself with the fixed test reply, or `--instructions brand_builder_v1` to talk with an earlier version of the agent instructions.
+It always talks to the real Claude, whatever `MELIO_LLM_PROVIDER` says, so it needs your `ANTHROPIC_API_KEY` in `.env` and **costs money**: about $0.40 to $0.60 per complete brand. It shows the cost after each reply. Write `/file` and the path of a file to attach it, such as `/file evals/samples/files/croquetas.pdf` or, to try a damaged one, `/file evals/samples/files/damaged.docx`: the agent sees it with your next message. Write `/brand` to see everything that has been saved, including the original text of the recipes, `/retry` after a failure and `/exit` to finish. The brand stays in your local database, and the conversation is saved in `data/evals/`. Add `--free` to try the command itself with the fixed test reply, or `--instructions brand_builder_v1` to talk with an earlier version of the agent instructions.
 
 ### In `/docs`
 
@@ -88,13 +88,13 @@ On `/docs`, as HQ (**DevHQ**):
 
 ## Check the quality of the agent
 
-`evals/samples/` has sample ideas, one per file, with what the agent should understand, save and never save. To try the command for free, with prepared replies:
+`evals/samples/` has sample ideas, one per file, with what the agent should understand, save and never save. The files that some of them attach are in `evals/samples/files/`. To try the command for free, with prepared replies:
 
 ```bash
 uv run python -m evals --dry-run
 ```
 
-Without `--dry-run` it asks the real Claude, using the `ANTHROPIC_API_KEY` in `.env`. **This costs money**, probably about $3 for all the samples. The three `long_` ones cost the most. `--instructions` works here too, to compare versions. To run only some, add their names: `uv run python -m evals vague_followers`. It prints each conversation, everything that was saved (also what creators are not told, such as the equipment), what failed and the cost. The checks on what the agent writes, such as promises, only look for certain words, so read the conversations too. It never touches your local data, and the real one never runs on GitHub.
+Without `--dry-run` it asks the real Claude, using the `ANTHROPIC_API_KEY` in `.env`. **This costs money**, probably about $3.50 for all the samples. The three `long_` ones cost the most. `--instructions` works here too, to compare versions. To run only some, add their names: `uv run python -m evals vague_followers`. It prints each conversation, everything that was saved (also what creators are not told, such as the equipment), what failed and the cost. The checks on what the agent writes, such as promises, only look for certain words, so read the conversations too. It never touches your local data, and the real one never runs on GitHub.
 
 ## Settings
 

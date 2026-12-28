@@ -32,7 +32,8 @@ class Conversation:
 
 @dataclass(frozen=True, slots=True)
 class RefusalMark:
-    """The provider's safety filters refused the creator's message before this mark."""
+    """The provider refused the creator's message before this mark, because of its safety filters
+    or because it could not open an attached file."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +49,7 @@ type StoredItem = HistoryItem | RefusalMark | CompleteMark
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class StoredMessage:
+    id: UUID
     position: int  # 1, 2, 3... within the conversation
     item: StoredItem
     created_at: datetime

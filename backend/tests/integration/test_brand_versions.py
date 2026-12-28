@@ -150,6 +150,15 @@ async def test_versions_from_before_the_logo_and_packaging_ideas_can_be_read(
     assert (await versions(ctx, brand))[0].brand == brand
 
 
+async def test_versions_from_before_the_recipes_can_be_read(ctx: Context, brand: Brand) -> None:
+    brand.add_dish(new_dish())
+    await change(ctx, brand)
+    [record] = await ctx.session.scalars(select(BrandVersionRecord))
+    record.content = {k: v for k, v in record.content.items() if k != "recipes"}
+    await ctx.session.flush()
+    assert (await versions(ctx, brand))[0].brand == brand
+
+
 async def test_not_asked_and_not_sure_are_told_apart(ctx: Context, brand: Brand) -> None:
     brand.add_dish(new_dish())
     await change(ctx, brand)

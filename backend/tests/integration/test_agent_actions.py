@@ -9,7 +9,13 @@ from uuid import uuid7
 import pytest
 from sqlalchemy import select
 
-from melio.infra.agent_actions import ActionInput, ActionScope, AgentAction, ApprovalLevel
+from melio.infra.agent_actions import (
+    ActionInput,
+    ActionScope,
+    AgentAction,
+    ApprovalLevel,
+    CreatorWords,
+)
 from melio.infra.context import Context
 from melio.infra.events import EventRecord
 from melio.kernel.errors import ConflictError
@@ -27,7 +33,13 @@ WORDS = "Un griego-mexicano en Vic, con humor!"
 @pytest.fixture
 async def scope(ctx: Context, ana: Creator) -> ActionScope:
     brand = await brands.create_empty_brand(ctx, ana.id)
-    return ActionScope(creator_id=ana.id, brand_id=brand.id, creator_words=WORDS)
+    return ActionScope(
+        creator_id=ana.id,
+        brand_id=brand.id,
+        conversation_id=uuid7(),
+        messages=(CreatorWords(uuid7(), WORDS),),
+        creator_words=WORDS,
+    )
 
 
 async def run(ctx: Context, scope: ActionScope, **given: Any) -> tuple[ActionResult, Any]:
@@ -52,7 +64,9 @@ def field_names(schema: Any) -> set[str]:
 
 
 def test_the_agent_has_exactly_these_actions() -> None:
-    names = ["save_restaurant_concept", "save_brand_draft", "set_desired_earnings"]
+    names = [
+        "save_restaurant_concept", "save_brand_draft", "set_desired_earnings", "save_recipe",
+    ]  # fmt: skip
     assert [a.name for a in brand_builder_actions.definitions] == names
     assert {a.approval for a in brands.AGENT_ACTIONS} == {ApprovalLevel.AUTO}
 

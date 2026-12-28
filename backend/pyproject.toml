@@ -13,6 +13,10 @@ dependencies = [
     "alembic>=1.17",
     "structlog>=25.4",
     "anthropic>=2.25",
+    "pillow>=12",
+    "python-docx>=1.2",
+    "pypdf>=6",
+    "python-multipart>=0.0.20",
 ]
 
 [project.scripts]

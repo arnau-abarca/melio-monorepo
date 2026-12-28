@@ -13,14 +13,18 @@ from uuid import UUID
 
 import structlog
 
-from melio.infra.agent_actions import ActionScope
+from melio.infra.agent_actions import ActionScope, CreatorWords
 from melio.infra.context import Context, OpenContext
 from melio.kernel.errors import ConflictError, ValidationFailedError
 from melio.kernel.events import ActorType, DomainEvent
 from melio.kernel.languages import Language
-from melio.modules import brands, partners
+from melio.modules import brands, files, partners
 from melio.modules.ai.application.actions import ActionRegistry, brand_builder_actions
-from melio.modules.ai.application.agent_context import build_request, note_if_changed
+from melio.modules.ai.application.agent_context import (
+    attached_files,
+    build_request,
+    note_if_changed,
+)
 from melio.modules.ai.domain.conversation import (
     AiRun,
     CompleteMark,
@@ -40,6 +44,7 @@ from melio.modules.ai.ports import (
     CreatorMessage,
     HistoryItem,
     LlmError,
+    LlmFileError,
     LlmProvider,
     StopReason,
     TextPiece,
@@ -50,8 +55,9 @@ from melio.modules.ai.prompts import Instructions, load_instructions
 
 logger = structlog.get_logger("melio.agent")
 
-# Calls to the model in one turn. Normally two: one to save the concept and one to reply.
-MAX_STEPS = 6
+# Calls to the model in one turn. Normally two: one to save the concept and one to reply. The
+# most is for a new brand with a recipe for each dish, if the agent saves them one by one.
+MAX_STEPS = 12
 MAX_MESSAGE_LENGTH = 20_000
 
 
@@ -82,6 +88,8 @@ async def add_creator_message(
 ) -> None:
     """Saves the message exactly as written, with what we know now if that has changed.
 
+    The files attached since the last message go with it.
+
     The first message is what starts the conversation for the success metric (spec, section 9).
     """
     if not text.strip():
@@ -96,9 +104,19 @@ async def add_creator_message(
         )
     repository = ConversationRepository(ctx.session)
     conversation = await repository.get(conversation_id, creator_id=creator_id)
-    history = usable_history(await repository.messages(conversation_id))
-    note = await note_if_changed(ctx, conversation, history)
-    new: list[HistoryItem] = [CreatorMessage(text)]
+    messages = await repository.messages(conversation_id)
+    note = await note_if_changed(ctx, conversation, usable_history(messages))
+    # Of every message, also refused ones: the agent does not get the same file twice.
+    sent = {
+        file_id
+        for message in messages
+        if isinstance(message.item, CreatorMessage)
+        for file_id in message.item.files
+    }
+    attached = await files.list_files(ctx, conversation_id, creator_id=creator_id)
+    new: list[HistoryItem] = [
+        CreatorMessage(text, tuple(file.id for file in attached if file.id not in sent))
+    ]
     if note is not None:
         new.append(note)
     now = ctx.clock.now()
@@ -159,12 +177,19 @@ _STOPPED = {
         RunResult.TOO_LONG, "ai_reply_too_long", "The reply was too long. Please try again",
     ),
 }  # fmt: skip
+_REFUSED_WITH_FILES = (
+    RunResult.REFUSED,
+    "ai_refused",
+    "The assistant cannot answer this message. Please write it in another way and attach its "
+    "files again",
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Agent:
     open_context: OpenContext
     provider: LlmProvider
+    storage: files.FileStorage
     actions: ActionRegistry = brand_builder_actions
     instructions: Instructions = field(default_factory=load_instructions)
 
@@ -180,6 +205,11 @@ class Agent:
             async for event in self._steps(conversation_id, creator_id, tally):
                 yield event
             tally.result = RunResult.COMPLETED
+        except LlmFileError as error:
+            # Left out from now on, like a refused message. Otherwise the file would make every
+            # later message fail too.
+            await self._save(conversation_id, [RefusalMark()])
+            ending = TurnFailed(error.code, error.message, can_retry=False)
         except LlmError as error:
             ending = TurnFailed(error.code, error.message)
         except _TurnStoppedError as stopped:
@@ -200,10 +230,19 @@ class Agent:
         async with self.open_context() as ctx:
             repository = ConversationRepository(ctx.session)
             conversation = await repository.get(conversation_id, creator_id=creator_id)
-            history = usable_history(await repository.messages(conversation_id))
+            messages = await repository.messages(conversation_id)
+            history = usable_history(messages)
+            found = await files.list_files(ctx, conversation_id, creator_id=creator_id)
+        attached = await attached_files(self.storage, found) if _has_files(history) else {}
         scope = ActionScope(
             creator_id=creator_id,
             brand_id=conversation.brand_id,
+            conversation_id=conversation_id,
+            messages=tuple(
+                CreatorWords(message.id, message.item.text)
+                for message in messages
+                if isinstance(message.item, CreatorMessage)
+            ),
             creator_words=_words_to_answer(history),
         )
 
@@ -212,7 +251,7 @@ class Agent:
         for _ in range(MAX_STEPS):
             result: TurnResult | None = None
             first_piece = True
-            request = build_request(self.instructions, self.actions, history)
+            request = build_request(self.instructions, self.actions, history, attached)
             async for item in self.provider.stream_turn(request):
                 if isinstance(item, TurnResult):
                     result = item
@@ -248,6 +287,9 @@ class Agent:
                 # Not stored: the model rejects a history with a cut-off or empty reply.
                 if result.stop_reason is StopReason.REFUSED:
                     await self._save(conversation_id, [RefusalMark()])
+                    if _has_files(_newest_message(history)):
+                        # They are left out together with the message.
+                        raise _TurnStoppedError(*_REFUSED_WITH_FILES)
                 if result.stop_reason in _STOPPED:
                     raise _TurnStoppedError(*_STOPPED[result.stop_reason])
                 raise LlmError("The AI assistant did not reply. Please try again")
@@ -319,6 +361,14 @@ class Agent:
                     created_at=ctx.clock.now(),
                 )
             )
+
+
+def _has_files(history: Sequence[HistoryItem]) -> bool:
+    return any(isinstance(item, CreatorMessage) and item.files for item in history)
+
+
+def _newest_message(history: Sequence[HistoryItem]) -> Sequence[HistoryItem]:
+    return [item for item in history if isinstance(item, CreatorMessage)][-1:]
 
 
 def _has_readable_reply(history: Sequence[HistoryItem]) -> bool:

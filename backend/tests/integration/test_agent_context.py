@@ -101,6 +101,7 @@ async def test_the_note_says_what_is_known_and_missing(
         },
         "brand": {},
         "menu": [],
+        "recipes": [],
         "desired_earnings": "not asked",
     }
 
