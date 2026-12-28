@@ -912,7 +912,7 @@
           "Studio: brands"
         ],
         "summary": "Accept the written concept",
-        "description": "Only the creator can do it, never the assistant. The logos and images are made next, in\nthe background.\n\nWhat it needs is in `missing.to_accept` of the brand. Accepting again changes nothing.",
+        "description": "Only the creator can do it, never the assistant. The logos and images are made next, in\nthe background.\n\nWhat it needs is in `missing.to_accept` of the brand. Accepting again changes nothing,\nand it is refused once the brand is confirmed.",
         "operationId": "accept_concept_v1_studio_brands__brand_id__accept_concept_post",
         "security": [
           {

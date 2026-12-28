@@ -72,6 +72,13 @@ class BrandRepository:
         """Another creator's brand is "not found", so nobody learns that it exists."""
         return _to_brand(await self._record(brand_id, creator_id))
 
+    async def get_to_change(self, brand_id: UUID, *, creator_id: UUID) -> Brand:
+        """Every way of changing a brand starts here, so that a confirmed one is refused before
+        anything else is checked, and always with the same error (FR-28)."""
+        brand = await self.get(brand_id, creator_id=creator_id)
+        brand.check_editable()
+        return brand
+
     async def get_for_hq(self, brand_id: UUID) -> Brand:
         """Whoever it belongs to. Never use it in a creator's request."""
         record = await self._session.get(BrandRecord, brand_id, options=_WHOLE)

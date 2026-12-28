@@ -30,7 +30,7 @@ async def save_brand_draft(
     ctx: Context, brand_id: UUID, draft: BrandDraft, *, creator_id: UUID, actor: ActorType
 ) -> Brand:
     """Saves everything or, if any part is wrong, nothing."""
-    brand = await BrandRepository(ctx.session).get(brand_id, creator_id=creator_id)
+    brand = await BrandRepository(ctx.session).get_to_change(brand_id, creator_id=creator_id)
     brand.update_details(
         identity=draft.identity, strategy=draft.strategy, production=draft.production
     )
@@ -60,7 +60,7 @@ async def set_desired_earnings(
 
     "Not sure" about one dish removes its own amount, so the one for the menu applies to it.
     """
-    brand = await BrandRepository(ctx.session).get(brand_id, creator_id=creator_id)
+    brand = await BrandRepository(ctx.session).get_to_change(brand_id, creator_id=creator_id)
     if dish_name is None:
         brand.set_desired_earnings(answer)
     else:

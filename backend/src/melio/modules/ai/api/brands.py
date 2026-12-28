@@ -91,7 +91,8 @@ async def accept_concept(
     """Only the creator can do it, never the assistant. The logos and images are made next, in
     the background.
 
-    What it needs is in `missing.to_accept` of the brand. Accepting again changes nothing.
+    What it needs is in `missing.to_accept` of the brand. Accepting again changes nothing,
+    and it is refused once the brand is confirmed.
     """
     view = await brands.accept_concept(ctx, brand_id, creator_id=creator_id)
     return await _with_images(ctx, view)

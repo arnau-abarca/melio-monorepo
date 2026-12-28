@@ -82,9 +82,8 @@ async def save_restaurant_concept(
     Records `ConceptIdentified` when the main cuisine is first known, and again each time
     the creator changes direction.
     """
-    update = concept.check()
-    brand = await get_brand(ctx, brand_id, creator_id=creator_id)
-    changed = brand.update_concept(update)
+    brand = await BrandRepository(ctx.session).get_to_change(brand_id, creator_id=creator_id)
+    changed = brand.update_concept(concept.check())
     now = ctx.clock.now()
     await save_change(ctx.session, ctx.events, brand, actor=actor, now=now)
     if changed and brand.main_cuisine is not None:

@@ -753,9 +753,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Check: tests cover confirmation, refusal with the exact missing list, and that the agent's action list has no confirm action.
   - Done 2026-12-28: an incomplete brand is refused with the code `brand_incomplete`. Confirming again changes nothing and records nothing.
   - To decide (you): FR-27 does not ask for an accepted concept, so a creator with their own logo can confirm without accepting it, and then no images are made.
-- [ ] **6.2** Make confirmed brands read-only: every way of changing a brand (each agent action, logo choice, image retry, concept acceptance) refuses a confirmed brand. The agent gets a clear action error.
+- [x] **6.2** Make confirmed brands read-only: every way of changing a brand (each agent action, logo choice, image retry, concept acceptance) refuses a confirmed brand. The agent gets a clear action error.
   - Needs: 6.1
   - Check: one test for each way of changing a brand.
+  - Done 2026-12-28: all are refused with `brand_confirmed`, before anything else is checked. A new city in the creator's profile does not change a confirmed brand either.
 - [ ] **6.3** Write the next version of the agent instructions: explain that only the creator can accept and confirm, and point to what is still missing before confirmation.
   - Needs: 6.1
   - Check: the version number increases, and runs record it.

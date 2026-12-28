@@ -13,11 +13,12 @@ from melio.modules.brands.infrastructure.repository import BrandRepository
 
 async def accept_concept(ctx: Context, brand_id: UUID, *, creator_id: UUID) -> BrandView:
     """Accepting it again changes nothing, so whatever `ConceptAccepted` starts happens once.
+    A confirmed brand is refused, like any other change.
 
     It is not a new version, because the brand itself does not change.
     """
     repository = BrandRepository(ctx.session)
-    brand = await repository.get(brand_id, creator_id=creator_id)
+    brand = await repository.get_to_change(brand_id, creator_id=creator_id)
     if brand.concept_accepted_at is not None:
         return await view_of(ctx, brand)
     check_complete(

@@ -69,10 +69,11 @@ Last updated: 2026-12-28
 - Phase 5, task 5.15: the founder went from an idea to the chosen logo with the real Claude and Nano Banana ("Mar i Múscul", 11 images, $0.92) and confirmed that it works. How the agent behaves needs serious improvement, in a separate spec: their feedback is in 5.17. The code review of pull request 8 found four problems, all fixed and tested, but not tried with the real providers. 817 tests pass.
 - Phase 5 (logos and images) complete and merged through pull request #8 on 2026-12-28. Milestone B reached.
 - Phase 6, task 6.1: the creator confirms the brand (`POST /v1/studio/brands/{id}/confirm`), or gets the exact list of what is missing. The agent cannot. 825 tests pass.
+- Phase 6, task 6.2: a confirmed brand cannot be changed in any way, and the agent is told why. 839 tests pass.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: phases 6 and 7, continuing with task 6.2. Fine-tuning how the agent behaves (5.17, 7.7 to 7.9 and 7.15) moved to a separate spec, not written yet.
+- Implement the AI Brand Builder backend: phases 6 and 7, continuing with task 6.3. Fine-tuning how the agent behaves (5.17, 7.7 to 7.9 and 7.15) moved to a separate spec, not written yet.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.

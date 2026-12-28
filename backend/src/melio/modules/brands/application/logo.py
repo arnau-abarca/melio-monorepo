@@ -44,7 +44,7 @@ async def choose_logo(
     actor: ActorType,
 ) -> BrandView:
     """It can be changed for another one until the brand is confirmed."""
-    brand = await BrandRepository(ctx.session).get(brand_id, creator_id=creator_id)
+    brand = await BrandRepository(ctx.session).get_to_change(brand_id, creator_id=creator_id)
     await check_logo(ctx, file_id, generated_logos=generated_logos, creator_id=creator_id)
     brand.choose_logo(file_id)
     await save_change(ctx.session, ctx.events, brand, actor=actor, now=ctx.clock.now())
