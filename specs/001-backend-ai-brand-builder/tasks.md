@@ -793,9 +793,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 6.6, 6.7
   - Check: tests show an event for each view and export.
   - Done 2026-12-28: events `BrandViewed`, `BrandsExported` (level, filters and number of brands) and `CreatorDataExported` (number of creators). They are saved with the request: if it cannot be recorded, nothing is shown. The creators' export has no filters. Opening only the list of brands or creators is not recorded.
-- [ ] **6.9** Complete the HQ brand view: brand, conversation, files, versions, image jobs, AI cost and the event timeline (FR-32). Add `GET /v1/hq/files/{id}` so HQ can open files, and record every download with the HQ user (C11).
+- [x] **6.9** Complete the HQ brand view: brand, conversation, files, versions, image jobs, AI cost and the event timeline (FR-32). Add `GET /v1/hq/files/{id}` so HQ can open files, and record every download with the HQ user (C11).
   - Needs: 5.13, 4.10
   - Check: an integration test opens a full brand, downloads one of its files as HQ, and finds the download record.
+  - Done 2026-12-28: the brand now shows the attached files, each image with its attempts and cost, and its history: everything recorded about the brand, its conversation, files and images, including who in HQ opened or downloaded something before. `GET /v1/hq/files/{id}` downloads attached files and generated images, and records `FileDownloaded` with the HQ user but without the name of the file, which the creator wrote. A download that fails is not recorded.
 - [ ] **6.10** `GET /v1/hq/concepts/summary` counts concepts by cuisine and city, and by food format, including unfinished ones (FR-31). A fusion is counted once, as its own combination.
   - Needs: 2.21
   - Check: tests cover drafts being included, and a Greek-Mexican brand counted once.

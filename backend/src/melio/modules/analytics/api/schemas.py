@@ -6,15 +6,19 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from melio.infra.events import EventRecord
 from melio.infra.schemas import RequestModel
 from melio.kernel.cities import City
+from melio.kernel.events import ActorType
 from melio.kernel.languages import Language
-from melio.modules import ai, brands, partners
+from melio.modules import ai, brands, files, partners
 from melio.modules.analytics.api.exports import ExportLevel
 from melio.modules.analytics.application.brands import HqBrand, HqBrandPage, OpenedBrand
 from melio.modules.analytics.application.creators import HqCreator, HqCreatorPage
 
 Cents = Annotated[int, Field(ge=0, le=brands.MAX_AMOUNT.amount_minor, examples=[1250])]
+
+_FILES_URL = "/v1/hq/files"
 
 
 class BrandFiltersIn(RequestModel):
@@ -144,6 +148,52 @@ class HqConversationOut(BaseModel):
     messages: list[ai.MessageOut] = Field(description="What the creator reads, oldest first")
 
 
+class HqFileOut(files.FileOut):
+    download_link: str
+
+    @classmethod
+    def from_domain(cls, file: files.CreatorFile) -> Self:
+        whole = files.FileOut.from_domain(file).model_dump()
+        return cls(**whole, download_link=f"{_FILES_URL}/{file.id}")
+
+
+class HqImageOut(ai.ImageOut):
+    attempts: int
+    cost_micro_usd: int = Field(description="Of all its attempts, in millionths of a dollar")
+    created_at: datetime = Field(description="When it was asked for")
+
+    @classmethod
+    def from_hq(cls, image: ai.BrandImage) -> Self:
+        return cls(
+            **ai.ImageOut.from_domain(image, files_url=_FILES_URL).model_dump(),
+            attempts=image.job.attempts,
+            cost_micro_usd=image.job.cost_micro_usd,
+            created_at=image.job.created_at,
+        )
+
+
+class HqEventOut(BaseModel):
+    type: str = Field(examples=["ConceptAccepted"])
+    occurred_at: datetime
+    actor: ActorType = Field(description="Who did it")
+    hq_user: str | None = Field(description="Only if it was HQ: who")
+    record_type: str = Field(description="What it happened to", examples=["brand"])
+    record_id: UUID
+    details: dict[str, Any]
+
+    @classmethod
+    def from_record(cls, event: EventRecord) -> Self:
+        return cls(
+            type=event.type,
+            occurred_at=event.occurred_at,
+            actor=event.actor_type,
+            hq_user=event.actor_id if event.actor_type is ActorType.HQ else None,
+            record_type=event.record_type,
+            record_id=event.record_id,
+            details=event.details,
+        )
+
+
 class HqBrandDetailOut(HqBrandOut, brands.BrandDetailOut):
     """What the list shows, the whole brand as the creator sees it, and more."""
 
@@ -154,6 +204,12 @@ class HqBrandDetailOut(HqBrandOut, brands.BrandDetailOut):
         description="Newest first: the first one is how the brand is now"
     )
     conversation: HqConversationOut
+    files: list[HqFileOut] = Field(description="What the creator attached, oldest first")
+    images: list[HqImageOut] = Field(description="In the order in which they were asked for")
+    events: list[HqEventOut] = Field(
+        description="What has happened to the brand, its conversation, files and images, oldest "
+        "first. Each time that HQ opened or downloaded something before is here too."
+    )
 
     @classmethod
     def from_opened(cls, opened: OpenedBrand) -> Self:
@@ -169,4 +225,7 @@ class HqBrandDetailOut(HqBrandOut, brands.BrandDetailOut):
                 ai_cost_micro_usd=opened.ai_cost_micro_usd,
                 messages=[ai.MessageOut.from_domain(message) for message in opened.messages],
             ),
+            files=[HqFileOut.from_domain(file) for file in opened.files],
+            images=[HqImageOut.from_hq(image) for image in opened.images],
+            events=[HqEventOut.from_record(event) for event in opened.events],
         )

@@ -4,52 +4,24 @@ and 6.1).
 They are here because `brands` does not know how images are made.
 """
 
-from typing import Self
 from uuid import UUID
 
 from fastapi import APIRouter
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from melio.infra.context import Context, RequestContext
 from melio.infra.dev_login import CurrentCreatorId
 from melio.infra.errors import ErrorResponse
 from melio.infra.schemas import RequestModel
 from melio.modules import brands
+from melio.modules.ai.api.schemas import ImageOut
 from melio.modules.ai.application import images
-from melio.modules.ai.domain.images import ImageKind, ImageProgress
 
 router = APIRouter(
     prefix="/brands",
     tags=["Studio: brands"],
     responses={404: {"model": ErrorResponse, "description": "The brand does not exist"}},
 )
-
-
-class ImageOut(BaseModel):
-    id: UUID
-    kind: ImageKind
-    logo_number: int | None = Field(
-        description="Only for a logo made by Melio: how to refer to it in the conversation"
-    )
-    dish_id: UUID | None = Field(description="Only for the image of a dish")
-    status: ImageProgress
-    file_id: UUID | None = Field(description="Once it is ready")
-    download_link: str | None = Field(description="Once it is ready")
-    error: str | None = Field(description="Only if it failed: the code of the reason")
-
-    @classmethod
-    def from_domain(cls, image: images.BrandImage) -> Self:
-        job = image.job
-        return cls(
-            id=job.id,
-            kind=job.kind,
-            logo_number=image.logo_number,
-            dish_id=job.dish_id,
-            status=job.progress,
-            file_id=job.file_id,
-            download_link=f"/v1/studio/files/{job.file_id}" if job.file_id else None,
-            error=job.error,
-        )
 
 
 class BrandWithImagesOut(brands.BrandDetailOut):

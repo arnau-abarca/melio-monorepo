@@ -1,4 +1,4 @@
-"""HQ requests about brands (tasks 2.21, 3.12, 6.4, 6.6 and 6.8)."""
+"""HQ requests about brands (tasks 2.21, 3.12, 6.4, 6.6, 6.8 and 6.9)."""
 
 from typing import Annotated
 from uuid import UUID
@@ -57,7 +57,7 @@ async def export_brands(
 
 @router.get(
     "/{brand_id}",
-    summary="Open a brand with its versions and conversation",
+    summary="Open a brand with everything about it",
     responses={404: {"model": ErrorResponse, "description": "The brand does not exist"}},
 )
 async def open_brand(

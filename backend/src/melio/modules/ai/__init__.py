@@ -4,7 +4,7 @@ Public functions for other modules are exported here, and so are the sockets tha
 `melio.integrations` plugs providers into.
 """
 
-from melio.modules.ai.api.schemas import MessageOut
+from melio.modules.ai.api.schemas import ImageOut, MessageOut
 from melio.modules.ai.application.conversations import VisibleMessage
 from melio.modules.ai.application.hq import (
     get_ai_cost_micro_usd,
@@ -12,7 +12,9 @@ from melio.modules.ai.application.hq import (
     get_visible_messages,
 )
 from melio.modules.ai.application.images import (
+    BrandImage,
     fail_image,
+    images_of_brand,
     requeue_unfinished_images,
     take_pending_images,
 )
@@ -54,6 +56,7 @@ __all__ = [
     "ActionResults",
     "AgentReply",
     "AttachedFile",
+    "BrandImage",
     "Conversation",
     "CreatorMessage",
     "GeneratedImage",
@@ -62,6 +65,7 @@ __all__ = [
     "ImageError",
     "ImageGenerator",
     "ImageJob",
+    "ImageOut",
     "ImageRequest",
     "ImageShape",
     "ImageUsage",
@@ -82,6 +86,7 @@ __all__ = [
     "get_ai_cost_micro_usd",
     "get_conversations_of_brands",
     "get_visible_messages",
+    "images_of_brand",
     "requeue_unfinished_images",
     "take_pending_images",
 ]

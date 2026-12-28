@@ -1,4 +1,5 @@
-"""Brands as HQ sees them: with their creator and conversation (tasks 2.21, 3.12, 6.4, 6.6 and 6.8).
+"""Brands as HQ sees them: with their creator and conversation (tasks 2.21, 3.12, 6.4, 6.6,
+6.8 and 6.9).
 
 Each module is asked once per page, not once per brand.
 """
@@ -8,7 +9,8 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from melio.infra.context import Context
-from melio.modules import ai, brands, partners
+from melio.infra.events import EventRecord, events_about
+from melio.modules import ai, brands, files, partners
 from melio.modules.analytics.application.access import record_brand_view
 
 
@@ -31,7 +33,10 @@ class OpenedBrand:
     view: brands.BrandView
     versions: list[brands.BrandVersion]  # newest first
     messages: list[ai.VisibleMessage]
+    files: list[files.CreatorFile]  # attached by the creator
+    images: list[ai.BrandImage]  # made by Melio, or on their way
     ai_cost_micro_usd: int
+    events: list[EventRecord]  # oldest first
 
 
 async def _with_details(ctx: Context, found: Sequence[brands.Brand]) -> list[HqBrand]:
@@ -68,12 +73,27 @@ async def all_brands(ctx: Context, filters: brands.BrandFilters) -> list[HqBrand
 async def open_brand(ctx: Context, brand_id: UUID, *, hq_user: str) -> OpenedBrand:
     view = await brands.open_brand_for_hq(ctx, brand_id)
     [found] = await _with_details(ctx, [view.brand])
+    conversation = found.conversation
+    attached = await files.list_files(ctx, conversation.id, creator_id=found.creator.id)
+    images = await ai.images_of_brand(ctx, brand_id)
     opened = OpenedBrand(
         found=found,
         view=view,
         versions=await brands.list_versions(ctx, brand_id, creator_id=found.creator.id),
-        messages=await ai.get_visible_messages(ctx, found.conversation.id),
-        ai_cost_micro_usd=await ai.get_ai_cost_micro_usd(ctx, found.conversation.id),
+        messages=await ai.get_visible_messages(ctx, conversation.id),
+        files=attached,
+        images=images,
+        ai_cost_micro_usd=await ai.get_ai_cost_micro_usd(ctx, conversation.id),
+        events=await events_about(
+            ctx.session,
+            [
+                brand_id,
+                conversation.id,
+                *(file.id for file in attached),
+                *(image.job.id for image in images),
+                *(image.job.file_id for image in images if image.job.file_id is not None),
+            ],
+        ),
     )
     await record_brand_view(ctx, view.brand, hq_user=hq_user)
     return opened

@@ -2072,7 +2072,7 @@
         "tags": [
           "HQ: brands"
         ],
-        "summary": "Open a brand with its versions and conversation",
+        "summary": "Open a brand with everything about it",
         "description": "Every time that somebody opens a brand is recorded with their name.",
         "operationId": "open_brand_v1_hq_brands__brand_id__get",
         "security": [
@@ -2125,6 +2125,75 @@
           },
           "404": {
             "description": "The brand does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/hq/files/{file_id}": {
+      "get": {
+        "tags": [
+          "HQ: files"
+        ],
+        "summary": "Download a creator's file or an image made for them",
+        "description": "Every download is recorded with your name.",
+        "operationId": "download_file_v1_hq_files__file_id__get",
+        "security": [
+          {
+            "DevHQ": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The original file",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The file does not exist",
             "content": {
               "application/json": {
                 "schema": {
@@ -3582,6 +3651,30 @@
           },
           "conversation": {
             "$ref": "#/components/schemas/HqConversationOut"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/HqFileOut"
+            },
+            "type": "array",
+            "title": "Files",
+            "description": "What the creator attached, oldest first"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/HqImageOut"
+            },
+            "type": "array",
+            "title": "Images",
+            "description": "In the order in which they were asked for"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/HqEventOut"
+            },
+            "type": "array",
+            "title": "Events",
+            "description": "What has happened to the brand, its conversation, files and images, oldest first. Each time that HQ opened or downloaded something before is here too."
           }
         },
         "type": "object",
@@ -3611,7 +3704,10 @@
           "conversation_started_at",
           "original_words",
           "versions",
-          "conversation"
+          "conversation",
+          "files",
+          "images",
+          "events"
         ],
         "title": "HqBrandDetailOut",
         "description": "What the list shows, the whole brand as the creator sees it, and more."
@@ -4057,6 +4153,233 @@
           "confirmed_brands"
         ],
         "title": "HqCreatorWithBrandsOut"
+      },
+      "HqEventOut": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "examples": [
+              "ConceptAccepted"
+            ]
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          },
+          "actor": {
+            "$ref": "#/components/schemas/ActorType",
+            "description": "Who did it"
+          },
+          "hq_user": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hq User",
+            "description": "Only if it was HQ: who"
+          },
+          "record_type": {
+            "type": "string",
+            "title": "Record Type",
+            "description": "What it happened to",
+            "examples": [
+              "brand"
+            ]
+          },
+          "record_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Record Id"
+          },
+          "details": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "occurred_at",
+          "actor",
+          "hq_user",
+          "record_type",
+          "record_id",
+          "details"
+        ],
+        "title": "HqEventOut"
+      },
+      "HqFileOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "$ref": "#/components/schemas/FileType",
+            "description": "Found out from the content, not from the name"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size",
+            "description": "In bytes"
+          },
+          "can_be_read": {
+            "type": "boolean",
+            "title": "Can Be Read",
+            "description": "If not, the assistant tells the creator and the conversation continues"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Problem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only if it cannot be read: why"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "download_link": {
+            "type": "string",
+            "title": "Download Link"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "size",
+          "can_be_read",
+          "problem",
+          "created_at",
+          "download_link"
+        ],
+        "title": "HqFileOut"
+      },
+      "HqImageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ImageKind"
+          },
+          "logo_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Number",
+            "description": "Only for a logo made by Melio: how to refer to it in the conversation"
+          },
+          "dish_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dish Id",
+            "description": "Only for the image of a dish"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ImageProgress"
+          },
+          "file_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id",
+            "description": "Once it is ready"
+          },
+          "download_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Download Link",
+            "description": "Once it is ready"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Only if it failed: the code of the reason"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "cost_micro_usd": {
+            "type": "integer",
+            "title": "Cost Micro Usd",
+            "description": "Of all its attempts, in millionths of a dollar"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "When it was asked for"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "logo_number",
+          "dish_id",
+          "status",
+          "file_id",
+          "download_link",
+          "error",
+          "attempts",
+          "cost_micro_usd",
+          "created_at"
+        ],
+        "title": "HqImageOut"
       },
       "IdentityOut": {
         "properties": {

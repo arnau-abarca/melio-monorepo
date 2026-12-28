@@ -1,16 +1,16 @@
-"""Event records and in-process subscribers (task 1.14).
+"""Event records and in-process subscribers (tasks 1.14 and 6.9).
 
 An event is saved in the same transaction as the change that caused it, and its
 subscribers run in that transaction too. If anything fails, everything is undone.
 """
 
 from collections import defaultdict
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import JSON, Enum, String
+from sqlalchemy import JSON, Enum, String, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -61,3 +61,13 @@ class EventBus:
         await session.flush()
         for subscriber in self._subscribers[event.type]:
             await subscriber(session, event)
+
+
+async def events_about(session: AsyncSession, record_ids: Iterable[UUID]) -> list[EventRecord]:
+    """What has happened to these records, oldest first."""
+    query = (
+        select(EventRecord)
+        .where(EventRecord.record_id.in_(set(record_ids)))
+        .order_by(EventRecord.occurred_at, EventRecord.id)
+    )
+    return list(await session.scalars(query))

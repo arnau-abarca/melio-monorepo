@@ -39,6 +39,7 @@ from melio.modules.ai.turns import TurnRunner
 from melio.modules.analytics.api import creators as analytics_creators
 from melio.modules.analytics.api import hq as analytics_hq
 from melio.modules.brands.api import studio as brands_studio
+from melio.modules.files.api import hq as files_hq
 from melio.modules.files.api import studio as files_studio
 from melio.modules.partners.api import hq as partners_hq
 from melio.modules.partners.api import studio as partners_studio
@@ -151,6 +152,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     hq.include_router(partners_hq.router)
     hq.include_router(analytics_creators.router)
     hq.include_router(analytics_hq.router)
+    hq.include_router(files_hq.router)
     app.include_router(studio)
     app.include_router(hq)
     return app
