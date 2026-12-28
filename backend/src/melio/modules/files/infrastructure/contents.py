@@ -1,0 +1,183 @@
+"""Finds out what a file is and prepares it for the agent (tasks 4.3 and 4.4).
+
+Everything here works on contents that anyone could have made on purpose to cause trouble, so
+whatever goes wrong while reading them means "it cannot be read", never a failure of ours.
+"""
+
+import io
+import re
+import warnings
+import zipfile
+from collections.abc import Callable, Iterator
+from pathlib import PurePath
+
+import docx
+import pypdf
+import structlog
+from docx.document import Document
+from docx.table import Table, _Cell
+from docx.text.paragraph import Paragraph
+from PIL import Image, ImageOps
+
+from melio.kernel.errors import ValidationFailedError
+from melio.modules.files.domain.file import (
+    MAX_PDF_PAGES,
+    MAX_TEXT_LENGTH,
+    FileType,
+    Prepared,
+    Problem,
+    ReadAs,
+    only_text,
+)
+
+logger = structlog.get_logger("melio.files")
+
+COPY_SIDE = 1568  # pixels of the longest side: more costs more and is not read any better
+MAX_PIXELS = 60_000_000  # a small file can hold an enormous image
+MAX_UNZIPPED = 100 * 1024 * 1024  # a small Word file too
+
+_IMAGES = {FileType.PNG: "PNG", FileType.JPG: "JPEG", FileType.WEBP: "WEBP"}
+_NOT_IN_TEXT = re.compile(r"[\x00-\x08\x0b\x0e-\x1f\x7f]")
+
+
+def detect_type(content: bytes, name: str) -> FileType:
+    """From the content. The name only tells Markdown from plain text, which look the same."""
+    if content.startswith(b"\x89PNG\r\n\x1a\n"):
+        return FileType.PNG
+    if content.startswith(b"\xff\xd8\xff"):
+        return FileType.JPG
+    if content.startswith(b"RIFF") and content[8:12] == b"WEBP":
+        return FileType.WEBP
+    if content.startswith(b"%PDF-"):
+        return FileType.PDF
+    if content.startswith(b"PK\x03\x04") and _is_word(content):
+        return FileType.DOCX
+    if _decoded(content) is not None:
+        is_markdown = PurePath(name).suffix.lower() in (".md", ".markdown")
+        return FileType.MD if is_markdown else FileType.TXT
+    raise ValidationFailedError(
+        "This type of file is not accepted",
+        code="file_type_not_accepted",
+        details={"field": "file", "accepted": [t.value for t in FileType]},
+    )
+
+
+def prepare(file_type: FileType, content: bytes) -> Prepared:
+    """What the agent will see. A file that cannot be read is marked, and never fails (FR-15)."""
+    read: Callable[[bytes], Prepared]
+    if file_type in _IMAGES:
+        read = _image
+    elif file_type is FileType.PDF:
+        read = _pdf
+    elif file_type is FileType.DOCX:
+        read = _word
+    else:
+        read = _plain
+    try:
+        return read(content)
+    except Exception as error:
+        # Only the kind of error: the text could repeat what is in the file.
+        logger.info("file_not_readable", type=file_type.value, error=type(error).__name__)
+        return Prepared(problem=Problem.DAMAGED)
+
+
+def _image(content: bytes) -> Prepared:
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", Image.DecompressionBombWarning)  # we check it ourselves
+        with Image.open(io.BytesIO(content), formats=tuple(_IMAGES.values())) as image:
+            if image.width * image.height > MAX_PIXELS:
+                return Prepared(problem=Problem.TOO_LARGE)
+            image.draft("RGB", (COPY_SIDE, COPY_SIDE))  # reads a large JPG faster
+            upright = ImageOps.exif_transpose(image)
+            copy = upright.convert("RGBA" if upright.has_transparency_data else "RGB")
+    copy.thumbnail((COPY_SIDE, COPY_SIDE))
+    saved = io.BytesIO()
+    # Nothing else is copied, such as where a photo was taken.
+    copy.save(saved, "WEBP", quality=85)
+    return Prepared(read_as=ReadAs.IMAGE, smaller_copy=saved.getvalue())
+
+
+def _pdf(content: bytes) -> Prepared:
+    reader = pypdf.PdfReader(io.BytesIO(content))
+    if reader.is_encrypted:  # Claude refuses these, even if they open without a password
+        return Prepared(problem=Problem.PROTECTED)
+    pages = len(reader.pages)
+    if pages == 0:
+        return Prepared(problem=Problem.DAMAGED)
+    text, is_cut = _joined(page.extract_text() for page in reader.pages)
+    # A scanned one has no text, but the agent can still see its pages.
+    whole = Prepared(read_as=ReadAs.PDF, text=text or None, text_is_cut=is_cut)
+    return whole if pages <= MAX_PDF_PAGES else only_text(whole)
+
+
+def _word(content: bytes) -> Prepared:
+    with zipfile.ZipFile(io.BytesIO(content)) as parts:
+        if sum(part.file_size for part in parts.infolist()) > MAX_UNZIPPED:
+            return Prepared(problem=Problem.TOO_LARGE)
+    return _text(*_joined(_word_lines(docx.Document(io.BytesIO(content)))))
+
+
+def _word_lines(container: Document | _Cell) -> Iterator[str]:
+    """Paragraphs and tables, in the order in which they are read."""
+    for block in container.iter_inner_content():
+        if isinstance(block, Paragraph):
+            yield block.text
+        elif isinstance(block, Table):
+            for row in block.rows:
+                # A merged cell appears once for each column that it covers.
+                cells = {id(cell._tc): cell for cell in row.cells}.values()
+                yield " | ".join("\n".join(_word_lines(cell)).strip() for cell in cells)
+
+
+def _plain(content: bytes) -> Prepared:
+    text = _decoded(content)
+    if text is None:
+        return Prepared(problem=Problem.DAMAGED)
+    return _text(*_joined([text]))
+
+
+def _text(text: str, is_cut: bool) -> Prepared:
+    if not text:
+        return Prepared(problem=Problem.NO_TEXT)
+    return Prepared(read_as=ReadAs.TEXT, text=text, text_is_cut=is_cut)
+
+
+def _joined(pieces: Iterator[str] | list[str]) -> tuple[str, bool]:
+    """Stops reading at the limit. Returns whether something was left out."""
+    kept: list[str] = []
+    length = 0
+    for piece in pieces:
+        # What a database or the provider would refuse: broken characters and empty bytes.
+        clean = piece.encode("utf-8", "ignore").decode("utf-8").replace("\x00", "")
+        kept.append(clean)
+        length += len(clean) + 1
+        if length > MAX_TEXT_LENGTH + 1:
+            break
+    text = "\n".join(kept)
+    if not text.strip():
+        return "", False
+    return text[:MAX_TEXT_LENGTH], len(text) > MAX_TEXT_LENGTH
+
+
+def _is_word(content: bytes) -> bool:
+    try:
+        with zipfile.ZipFile(io.BytesIO(content)) as parts:
+            return "word/document.xml" in parts.namelist()
+    except zipfile.BadZipFile, NotImplementedError, ValueError:
+        # Damaged. The names of its parts can still be read, so the creator can be told.
+        return b"word/" in content
+
+
+def _decoded(content: bytes) -> str | None:
+    """The text, or nothing if this is not text."""
+    if content.startswith((b"\xff\xfe", b"\xfe\xff")):
+        encodings = ["utf-16"]
+    else:
+        encodings = ["utf-8-sig", "cp1252"]  # the second one is common in old Windows files
+    for encoding in encodings:
+        try:
+            text = content.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+        return None if _NOT_IN_TEXT.search(text) else text
+    return None

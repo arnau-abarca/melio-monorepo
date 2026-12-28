@@ -1,6 +1,6 @@
 # Technical Context
 
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 
 ## Foundational architecture
 - Shared backend for Studio, Kitchen and HQ; organize modules by business capability, not by product.
@@ -17,6 +17,7 @@ Last updated: 2026-12-27
 ## Choices for spec 001 (solution design approved)
 - Conversation: Claude Opus 5.5 (`claude-opus-5-5`). Images: Nano Banana 3 (`gemini-nano-banana-3`). Both sit behind ports and can be replaced.
 - Modules: `partners`, `brands`, `ai`, `files` and `analytics`.
+- Files: Pillow (images), pypdf (PDF text and pages), python-docx (Word) and python-multipart (uploads). Stored in the local data folder behind the `FileStorage` port.
 - Deviations from the proposal: SQLite locally and PostgreSQL once deployed, a worker that starts with the API, a local stand-in for login, `creator_id` instead of `organization_id`, and no external monitoring tools yet.
 - AI accounts: the founder's personal accounts for internal testing, then company accounts before inviting creators. Anthropic: $5 prepaid, $15 monthly limit. Google AI Studio project `melio-phase0`: Tier 1 prepay, €5.
 - Phase 0 findings (ADR 0005): logos are PNG with a transparent background requested in the brief. The Gemini API rejects `image_config.background` and `image_config.task`. Images take 10 to 25 s, so they run in the background worker. Claude Opus 5.6 (same price) is a candidate for the phase 7 model comparison.

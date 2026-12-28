@@ -3,10 +3,11 @@
 import json
 from collections.abc import Mapping
 from typing import Any
+from uuid import uuid7
 
 import pytest
 
-from melio.infra.agent_actions import ActionScope
+from melio.infra.agent_actions import ActionScope, CreatorWords
 from melio.infra.context import Context
 from melio.modules import brands
 from melio.modules.ai import ActionCall, ActionResult
@@ -26,7 +27,13 @@ MENU = [{"name": f"Dish {number}", "price": 10 + number} for number in range(1, 
 @pytest.fixture
 async def scope(ctx: Context, ana: Creator) -> ActionScope:
     brand = await brands.create_empty_brand(ctx, ana.id)
-    return ActionScope(creator_id=ana.id, brand_id=brand.id, creator_words="Tacos!")
+    return ActionScope(
+        creator_id=ana.id,
+        brand_id=brand.id,
+        conversation_id=uuid7(),
+        messages=(CreatorWords(uuid7(), "Tacos!"),),
+        creator_words="Tacos!",
+    )
 
 
 async def run(

@@ -18,6 +18,7 @@ from melio.infra.logging import RequestLoggingMiddleware, configure_logging
 from melio.infra.settings import BACKEND_DIR, Settings, get_settings
 from melio.integrations.llm.claude import AnthropicLlmProvider
 from melio.integrations.llm.fake import FakeLlmProvider, PreparedReply
+from melio.integrations.storage.local import LocalFileStorage
 from melio.kernel.clock import SystemClock
 from melio.kernel.ids import Uuid7IdGenerator
 from melio.modules import brands
@@ -28,6 +29,7 @@ from melio.modules.ai.prompts import CURRENT_VERSION, load_instructions
 from melio.modules.ai.turns import TurnRunner
 from melio.modules.analytics.api import hq as analytics_hq
 from melio.modules.brands.api import studio as brands_studio
+from melio.modules.files.api import studio as files_studio
 from melio.modules.partners.api import hq as partners_hq
 from melio.modules.partners.api import studio as partners_studio
 
@@ -94,9 +96,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.ids = Uuid7IdGenerator()
     app.state.clock = SystemClock()
     app.state.llm = llm
+    app.state.storage = LocalFileStorage(settings.data_dir / "files")
     instructions = load_instructions(settings.agent_instructions or CURRENT_VERSION)
     app.state.turns = TurnRunner(
-        Agent(open_context=context_opener(app.state), provider=llm, instructions=instructions)
+        Agent(
+            open_context=context_opener(app.state),
+            provider=llm,
+            storage=app.state.storage,
+            instructions=instructions,
+        )
     )
 
     install_error_handlers(app)
@@ -107,6 +115,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     studio, hq = studio_section(), hq_section()
     studio.include_router(partners_studio.router)
     studio.include_router(ai_studio.router)
+    studio.include_router(files_studio.router)
     studio.include_router(brands_studio.router)
     hq.include_router(partners_hq.router)
     hq.include_router(analytics_hq.router)

@@ -5,7 +5,7 @@ from typing import Any
 
 from evals.runner import Outcome
 from melio.modules.ai import VisibleMessage
-from melio.modules.brands import BrandForAi
+from melio.modules.brands import Brand, BrandForAi
 
 
 def dollars(micro_usd: int) -> str:
@@ -44,6 +44,20 @@ def saved_lines(brand: BrandForAi) -> list[str]:
     return [*lines, f"    still_missing: {_text(missing) or 'nothing'}"]
 
 
+def recipe_lines(brand: Brand) -> list[str]:
+    """With the original text, to compare it with what the creator gave."""
+    lines = []
+    for recipe in brand.recipes:
+        dish = brand.dish(recipe.dish_id).name.value if recipe.dish_id else "none"
+        copied = " (copied from an image)" if recipe.is_transcription else ""
+        lines += [f"    Recipe: {recipe.name}. Dish: {dish}. Original{copied}:"]
+        lines += [f"      | {line}" for line in recipe.original_text.splitlines()]
+        if recipe.adapted_text is not None:
+            lines += ["      Adapted version:"]
+            lines += [f"      | {line}" for line in recipe.adapted_text.splitlines()]
+    return lines
+
+
 def _text(value: Any) -> str:
     return ", ".join(map(str, value)) if isinstance(value, list) else str(value)
 
@@ -52,9 +66,12 @@ def _sample(outcome: Outcome) -> list[str]:
     sample = outcome.sample
     result = "PASSED" if outcome.passed else "FAILED"
     lines = [f"=== {sample.name}: {result} ({dollars(outcome.cost_micro_usd)})", sample.about, ""]
+    lines += [f"  File {n}: {file.name}" for n, file in enumerate(sample.files, start=1)]
     lines += message_lines(outcome.messages)
     if outcome.saved is not None:
         lines += ["", *saved_lines(outcome.saved)]
+    if outcome.brand is not None:
+        lines += recipe_lines(outcome.brand)
     if any(outcome.versions):
         lines.append(f"  Version after each message: {', '.join(map(str, outcome.versions))}")
     lines.append("")

@@ -6,7 +6,7 @@ the model can never reword them (FR-11).
 
 from collections.abc import Mapping
 from decimal import Decimal
-from typing import Annotated, Any, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import Field, WithJsonSchema, model_validator
 
@@ -26,6 +26,13 @@ from melio.modules.brands.application.for_ai import (
     concept_for_ai,
     earnings_for_ai,
     missing_for_ai,
+    recipes_for_ai,
+)
+from melio.modules.brands.application.recipes import (
+    RecipePart,
+    original_from_file,
+    original_from_messages,
+    save_recipe,
 )
 from melio.modules.brands.domain.brand import Brand
 from melio.modules.brands.domain.catalog import Choice, Cuisine, Equipment, FoodFormat
@@ -292,6 +299,86 @@ async def _set_desired_earnings(
     return await _saved(ctx, brand, desired_earnings=earnings_for_ai(brand))
 
 
+class SaveRecipeInput(ActionInput):
+    name: str = Field(
+        description="What the recipe is called, up to 100 characters. The name of a saved recipe "
+        "changes that one."
+    )
+    source: Literal["message", "file"] | None = Field(
+        None,
+        description="Where the creator gave the recipe. Leave it out only to change a recipe that "
+        "is already saved.",
+    )
+    file_number: int | None = Field(None, description="Only with `file`: the number of the file.")
+    starts_with: str | None = Field(
+        None,
+        min_length=1,
+        description="The first five to ten words of the recipe, copied exactly. Only if the "
+        "message or the file has something else before it.",
+    )
+    ends_with: str | None = Field(
+        None,
+        min_length=1,
+        description="The last five to ten words of the recipe, copied exactly. Only if the "
+        "message or the file has something else after it.",
+    )
+    transcription: str | None = Field(
+        None,
+        description="Only if the file is an image or a scanned document: every word of the "
+        "recipe, exactly as it is written, without correcting or translating it.",
+    )
+    adapted_text: str | None = Field(
+        None,
+        description="Your version of the recipe, for example so that it travels well. Only if the "
+        "creator wants one. It never replaces the original.",
+    )
+    dish: str | None = Field(
+        None, description="The name of the dish on the menu that is made with this recipe."
+    )
+
+    @model_validator(mode="after")
+    def _one_source(self) -> Self:
+        if (self.file_number is not None) is not (self.source == "file"):
+            raise ValueError("file_number goes with the source file, and only with it")
+        if self.transcription is not None and self.source != "file":
+            raise ValueError("transcription is only for files")
+        if self.source is None and (self.starts_with or self.ends_with):
+            raise ValueError("starts_with and ends_with need a source")
+        for words in (self.starts_with, self.ends_with):
+            if words is not None and not words.strip():
+                raise ValueError("starts_with and ends_with cannot be blank")
+        return self
+
+
+async def _save_recipe(
+    ctx: Context, scope: ActionScope, given: SaveRecipeInput
+) -> Mapping[str, Any]:
+    part = RecipePart(starts_with=given.starts_with, ends_with=given.ends_with)
+    original = None
+    if given.file_number is not None:
+        original = await original_from_file(
+            ctx,
+            scope.conversation_id,
+            given.file_number,
+            part,
+            transcription=given.transcription,
+            creator_id=scope.creator_id,
+        )
+    elif given.source is not None:
+        original = original_from_messages(scope.messages, part)
+    brand = await save_recipe(
+        ctx,
+        scope.brand_id,
+        given.name,
+        original,
+        adapted_text=given.adapted_text,
+        dish_name=given.dish,
+        creator_id=scope.creator_id,
+        actor=ActorType.AGENT,
+    )
+    return await _saved(ctx, brand, recipes=recipes_for_ai(brand))
+
+
 async def _saved(ctx: Context, brand: Brand, **shown: Any) -> dict[str, Any]:
     """Every action ends by saying what is still missing (FR-8)."""
     audience_answered = await partners.has_answered_audience(ctx, brand.creator_id)
@@ -341,5 +428,18 @@ AGENT_ACTIONS: tuple[AgentAction[Any], ...] = (
         input_type=SetDesiredEarningsInput,
         approval=ApprovalLevel.AUTO,
         run=_set_desired_earnings,
+    ),
+    AgentAction(
+        name="save_recipe",
+        description=(
+            "Saves a recipe that the creator gave in a message or a file, and links it to its "
+            "dish. You only say where it is: Melio copies the original word for word, and it "
+            "never changes. Without `starts_with` and `ends_with`, it keeps the whole message or "
+            "file. Call it once for each recipe. The dish must be on the menu already, so save "
+            "the menu first. It returns all the saved recipes and what is still missing."
+        ),
+        input_type=SaveRecipeInput,
+        approval=ApprovalLevel.AUTO,
+        run=_save_recipe,
     ),
 )

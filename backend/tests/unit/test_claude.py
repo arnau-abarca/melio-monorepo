@@ -2,9 +2,11 @@
 
 import asyncio
 import json
+from base64 import b64decode
 from collections.abc import AsyncIterator, Callable
 from dataclasses import replace
 from typing import Any
+from uuid import uuid7
 
 import anthropic
 import httpx2
@@ -17,10 +19,15 @@ from melio.modules.ai import (
     ActionResult,
     ActionResults,
     AgentReply,
+    AttachedFile,
     CreatorMessage,
+    ImageContent,
     LlmError,
+    LlmFileError,
+    PdfContent,
     StopReason,
     SystemNote,
+    TextContent,
     TextPiece,
     TokenUsage,
     TurnRequest,
@@ -210,6 +217,55 @@ async def test_what_is_sent_to_claude() -> None:
     ]
     # Opus 5.5 rejects these.
     assert not {"temperature", "top_p", "top_k", "tool_choice", "thinking"} & set(body)
+
+
+async def test_attached_files_are_sent_before_the_words() -> None:
+    sent: list[dict[str, Any]] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        sent.append(json.loads(request.content))
+        return reply(sample(stop_reason="end_turn"))
+
+    photo, recipe, notes, broken = (uuid7() for _ in range(4))
+    files = {
+        photo: AttachedFile(label="File 1.", content=ImageContent(b"\xff\xfeimage")),
+        recipe: AttachedFile(label="File 2.", content=PdfContent(b"%PDF-1.4" * 20)),
+        notes: AttachedFile(label="File 3.", content=TextContent("1 l de leche")),
+        broken: AttachedFile(label="File 4. It cannot be read.", content=None),
+    }
+    history = (CreatorMessage("my recipe", (photo, recipe, notes, broken)),)
+    await play(handler, TurnRequest(instructions="Be kind.", history=history, files=files))
+
+    [message] = sent[0]["messages"]
+    label, image, label_2, pdf, label_3, text, label_4, words = message["content"]
+    assert [b["text"] for b in (label, label_2, label_3, label_4, words)] == [
+        "File 1.", "File 2.", "File 3.", "File 4. It cannot be read.", "my recipe",
+    ]  # fmt: skip
+    assert (image["type"], image["source"]["type"]) == ("image", "base64")
+    assert image["source"]["media_type"] == "image/webp"
+    assert b64decode(image["source"]["data"], validate=True) == b"\xff\xfeimage"
+    assert (pdf["type"], pdf["source"]["media_type"]) == ("document", "application/pdf")
+    assert b64decode(pdf["source"]["data"], validate=True) == b"%PDF-1.4" * 20  # no line breaks
+    assert text == {
+        "type": "document",
+        "source": {"type": "text", "media_type": "text/plain", "data": "1 l de leche"},
+    }
+    assert "File 1" not in json.dumps(sent[0]["system"])
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [
+        ("messages.0.content.1.pdf.source.base64.data: The PDF specified was not valid.", True),
+        ("Could not process image", True),
+        ("Your credit balance is too low", False),
+    ],
+)
+async def test_a_file_that_claude_cannot_open(message: str, expected: bool) -> None:
+    body = {"type": "error", "error": {"type": "invalid_request_error", "message": message}}
+    with pytest.raises(LlmError) as caught:
+        await play(lambda _: httpx2.Response(400, json=body))
+    assert isinstance(caught.value, LlmFileError) is expected
 
 
 NEW_ACTION = replace(SAVE, description="Saves the concept and the language")

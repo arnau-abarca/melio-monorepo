@@ -16,6 +16,7 @@ from melio.modules.brands.domain.catalog import Choice, Cuisine, Equipment, Food
 from melio.modules.brands.domain.checklist import Item, MissingItem
 from melio.modules.brands.domain.details import ComplexityLevel, Detail, known_details
 from melio.modules.brands.domain.menu import DesiredEarnings, Dish
+from melio.modules.brands.domain.recipe import Recipe
 from melio.modules.brands.domain.version import BrandVersion
 
 
@@ -172,6 +173,34 @@ class DishOut(BaseModel):
         )
 
 
+class RecipeOut(BaseModel):
+    """It belongs to the creator."""
+
+    id: UUID
+    name: str
+    original_text: str = Field(description="Exactly as the creator gave it. It never changes.")
+    is_transcription: bool = Field(
+        description="The assistant copied it from an image: the file has the exact original"
+    )
+    adapted_text: str | None = Field(description="The assistant's version, if there is one")
+    source_message_id: UUID | None = Field(description="If it came in a message")
+    source_file_id: UUID | None = Field(description="If it came in a file")
+    dish_id: UUID | None = Field(description="The dish that is made with it, if any")
+
+    @classmethod
+    def from_domain(cls, recipe: Recipe) -> Self:
+        return cls(
+            id=recipe.id,
+            name=recipe.name,
+            original_text=recipe.original_text,
+            is_transcription=recipe.is_transcription,
+            adapted_text=recipe.adapted_text,
+            source_message_id=recipe.source.message_id,
+            source_file_id=recipe.source.file_id,
+            dish_id=recipe.dish_id,
+        )
+
+
 class BrandContentOut(BaseModel):
     """Everything in a brand, now or in an earlier version."""
 
@@ -188,6 +217,7 @@ class BrandContentOut(BaseModel):
         description=f"Of identity, strategy and production. {_ESTIMATED}"
     )
     dishes: list[DishOut] = Field(description="In the order of the menu")
+    recipes: list[RecipeOut] = Field(description="Oldest first")
     average_dish_price: Money | None = Field(description="Of the dishes that have a price")
     desired_earnings: DesiredEarningsOut = Field(description="The answer for the whole menu")
 
@@ -230,6 +260,7 @@ class BrandContentOut(BaseModel):
             ),
             estimated_fields=_estimates(identity, strategy, production),
             dishes=[DishOut.from_domain(brand, dish) for dish in brand.dishes],
+            recipes=[RecipeOut.from_domain(recipe) for recipe in brand.recipes],
             average_dish_price=brand.average_dish_price,
             desired_earnings=DesiredEarningsOut.from_domain(brand.desired_earnings),
             **more,

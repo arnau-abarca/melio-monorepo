@@ -101,6 +101,7 @@ class ConversationRepository:
         )
         return [
             StoredMessage(
+                id=record.id,
                 position=record.position,
                 item=_to_item(record.author, record.content),
                 created_at=record.created_at,
@@ -171,8 +172,8 @@ def _to_conversation(record: ConversationRecord) -> Conversation:
 
 def _to_stored(item: StoredItem) -> tuple[str, Any]:
     match item:
-        case CreatorMessage(text):
-            return "creator", {"text": text}
+        case CreatorMessage(text, files):
+            return "creator", {"text": text, "files": [str(file_id) for file_id in files]}
         case AgentReply(content, text, origin):
             blocks = [dict(block) for block in content]
             return "agent", {"text": text, "origin": origin, "content": blocks}
@@ -194,7 +195,9 @@ def _to_stored(item: StoredItem) -> tuple[str, Any]:
 def _to_item(author: str, content: Any) -> StoredItem:
     match author:
         case "creator":
-            return CreatorMessage(content["text"])
+            # Messages from before there were files do not have the list.
+            attached = tuple(UUID(file_id) for file_id in content.get("files", ()))
+            return CreatorMessage(content["text"], attached)
         case "agent":
             return AgentReply(
                 tuple(content["content"]), text=content["text"], origin=content.get("origin", "")

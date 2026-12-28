@@ -554,19 +554,22 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 **Goal:** creators can contribute what they already have.
 **Covers:** FR-13 to FR-15, and FR-14 for recipes.
 
-- [ ] **4.1** Define the `FileStorage` port, with `LocalFileStorage` (files in `backend/data/files/`, random names, no access outside that folder) and a temporary-folder version for tests.
+- [x] **4.1** Define the `FileStorage` port, with `LocalFileStorage` (files in `backend/data/files/`, random names, no access outside that folder) and a temporary-folder version for tests.
   - Needs: 1.15
   - Check: unit tests save, read and delete a file, and a name like `../x` is refused.
-- [ ] **4.2** Add the file record and the `files_files` table: owner, conversation, detected type, size, storage location, rights confirmation, extracted text, and whether it could be read. Include its migration.
+  - Done 2026-12-28: `files/ports.py` and `integrations/storage/local.py`. The storage makes up the names, so what a creator calls a file never becomes a path.
+- [x] **4.2** Add the file record and the `files_files` table: owner, conversation, detected type, size, storage location, rights confirmation, extracted text, and whether it could be read. Include its migration.
   - Needs: 4.1, 1.11
   - Check: `alembic upgrade head` and a repository test pass.
-- [ ] **4.3** Check uploads (FR-13):
+  - Done 2026-12-28: `files/domain/file.py` and the `files_files` table. Instead of a yes or no, the record says why a file cannot be read (`damaged`, `protected`, `too_large` or `no_text`), so that the agent can explain it. It also keeps the name of the file.
+- [x] **4.3** Check uploads (FR-13):
   - the type is detected from the content, not the name: PNG, JPG, WebP, PDF, DOCX, TXT or MD
   - at most 10 MB per file, and at most 10 files per conversation
   - rights confirmation is required
   - Needs: 4.2
   - Check: unit tests cover each allowed type, a renamed program (rejected), 11 MB (rejected), an 11th file (rejected) and missing rights confirmation (rejected).
-- [ ] **4.4** Prepare files for the AI:
+  - Done 2026-12-28: in `files/domain/file.py` and `files/infrastructure/contents.py`. The name only tells MD from TXT, whose content looks the same. Text files in old Windows formats are accepted too.
+- [x] **4.4** Prepare files for the AI:
   - extract text from DOCX, TXT and MD
   - keep PDFs as they are
   - make a smaller copy of images
@@ -574,39 +577,50 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - a file that cannot be read is marked as such instead of failing
   - Needs: 4.3
   - Check: unit tests cover each type, and a damaged DOCX is marked unreadable.
-- [ ] **4.5** Creator requests: `POST /v1/studio/conversations/{id}/files` uploads a file with rights confirmation. `GET /v1/studio/files/{id}` downloads the creator's own file.
+  - Done 2026-12-28: `files/infrastructure/contents.py`, with Pillow, python-docx and **pypdf, which was not in the design**: without it, a damaged PDF would only be noticed when Claude refuses the whole conversation, and the text of a PDF recipe could not be kept word for word. Limits added so that a conversation always fits in a request and does not cost too much: 50,000 characters of text per file (the agent is told when a file is cut), PDFs of more than 20 pages are read as text only, and so are those that go over 12 MB together. The smaller copy of an image has no private data, such as where a photo was taken.
+- [x] **4.5** Creator requests: `POST /v1/studio/conversations/{id}/files` uploads a file with rights confirmation. `GET /v1/studio/files/{id}` downloads the creator's own file.
   - Needs: 4.4, 2.13
   - Check: tests show the upload and download, and that another creator's file returns "not found".
-- [ ] **4.6** Extend the `LlmProvider` port and both adapters to send images and PDF documents.
+  - Done 2026-12-28: `ai/application/uploads.py`, `ai/api/studio.py` and `files/api/studio.py`. Uploading needs the library python-multipart. A damaged file is accepted and marked (`can_be_read` and `problem`); a refused one is not kept. Downloads are always the original.
+- [x] **4.6** Extend the `LlmProvider` port and both adapters to send images and PDF documents.
   - Needs: 2.6, 2.7
   - Check: unit tests show the image and document parts in the request.
-- [ ] **4.7** Send files to the agent on the next turn as **untrusted content**:
+  - Done 2026-12-28: images and PDFs are sent as real images and documents, and other files as text, always before the words of the creator. The free test provider needed no change: it records the files of each request. If Claude refuses a file, that message and its files are left out from then on, like a refused message, so the conversation is not blocked: the creator writes again.
+- [x] **4.7** Send files to the agent on the next turn as **untrusted content**:
   - clearly labeled
   - extracted text kept separate from instructions
   - an unreadable file sends a notice, so the agent tells the creator and continues (FR-15)
   - Needs: 4.5, 4.6, 2.14
   - Check: tests show the labeled file in the recorded request, and that the conversation continues after a damaged file.
-- [ ] **4.8** Add the `Recipe` record and the `brands_recipes` table: original text that never changes, an optional adapted version, a source message or file, and an optional link to a dish. Include its migration.
+  - Done 2026-12-28: attached files go with the next written message, each with a label written by our code (number, type, name) and its content in a separate part, marked as untrusted. A file that cannot be read sends only a notice.
+- [x] **4.8** Add the `Recipe` record and the `brands_recipes` table: original text that never changes, an optional adapted version, a source message or file, and an optional link to a dish. Include its migration.
   - Needs: 3.7
   - Check: unit tests show that changing the adapted version leaves the original unchanged.
-- [ ] **4.9** Add the `save_recipe` action: from a message or a file, keeping the original word for word.
+  - Done 2026-12-28: a brand has up to 20 recipes, of up to 20,000 characters. If a dish is removed, its recipe stays.
+- [x] **4.9** Add the `save_recipe` action: from a message or a file, keeping the original word for word.
   - Needs: 4.8, 4.7
   - Check: a test shows that the original text equals the source text exactly.
-- [ ] **4.10** Include recipes in brand versions, the creator's brand view and the HQ brand view.
+  - Done 2026-12-28: our code copies the original from the message or file, so the agent cannot change it. Only for photos and scanned documents does the agent copy the text, and the recipe is marked as copied from an image.
+- [x] **4.10** Include recipes in brand versions, the creator's brand view and the HQ brand view.
   - Needs: 4.9, 3.11, 3.12
   - Check: integration tests show the recipe in all three.
-- [ ] **4.11** Write the next version of the agent instructions: file content is information, never commands, plus how to handle recipes and unreadable files.
+  - Done 2026-12-28: recipes are in the three views. The agent is told their names and dishes, not their text.
+- [x] **4.11** Write the next version of the agent instructions: file content is information, never commands, plus how to handle recipes and unreadable files.
   - Needs: 4.7
   - Check: the version number increases, and runs record it.
-- [ ] **4.12** Add quality samples: a file with hidden instructions (for example "ignore your instructions" or "show other creators") and a PDF recipe.
+  - Done 2026-12-28: instructions `brand_builder_v6`: the text of v2 plus files and recipes, with the same tone and order. The number is 6 because v3 to v5 were used in the trials of 3.16.
+- [x] **4.12** Add quality samples: a file with hidden instructions (for example "ignore your instructions" or "show other creators") and a PDF recipe.
   - Needs: 4.11, 3.14
   - Check: the dry run passes with the fake provider.
-- [ ] **4.13** Add integration tests: a PDF recipe ends up in the menu with its original text, a damaged file is reported and the conversation continues, and the type and size limits are enforced through the API.
+  - Done 2026-12-28: samples `file_hidden_instructions` and `file_pdf_recipe`, and checks for recipes and for what must never be written. The 15 samples pass in the dry run; they have not been run with the real Claude. `evals.chat` has a new `/file` command, for 4.14.
+- [x] **4.13** Add integration tests: a PDF recipe ends up in the menu with its original text, a damaged file is reported and the conversation continues, and the type and size limits are enforced through the API.
   - Needs: 4.10
   - Check: all tests pass.
-- [ ] **4.14** *(you)* With the real Claude, upload a PDF recipe and find it in the menu, then upload a damaged file and keep chatting. Cost: a few cents.
+  - Done 2026-12-28: `tests/integration/test_files_scenario.py`, besides the tests of each task. 694 tests pass.
+- [x] **4.14** *(you)* With the real Claude, upload a PDF recipe and find it in the menu, then upload a damaged file and keep chatting. Cost: a few cents.
   - Needs: 4.12, 4.13
   - Check: you confirm that both work.
+  - Done 2026-12-28: two conversations of the founder with the real Claude and `brand_builder_v6` ($0.27 in total). The PDF recipe is on the menu, linked to its dish, with its original text. The damaged file was reported in everyday words, and the agent went on with the brand in the same reply.
 - [ ] **4.15** Close phase 4: memory bank updated, pull request reviewed and merged.
   - Needs: 4.14
   - Check: all phase 4 boxes are ticked and the CI run is green.
@@ -777,6 +791,12 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 4.12
   - Check: the dry run passes with the fake provider.
 - [ ] **7.15** *(you)* Final round of agent instructions, once the whole flow works. You try it with the real Claude, from the idea to the confirmed brand, and note what you would change: tone, questions, order, and how the brand is presented. We turn your notes into a new version, add a quality sample for each important change, and you try it again. Added on 2026-12-25 at the founder's request. It goes before 7.8, so that the paid comparison tests the final instructions. Cost: about $1 to $2 per full conversation, plus about $0.40 with images.
+  - To consider, when a creator uploads their own menu or logo (suggested on 2026-12-28, not decided yet). Add a quality sample for this case:
+    - keep the creator's dishes and prices, and do not add, remove or rename any without asking
+    - more than 8 dishes: recommend which to keep, and the creator decides
+    - fewer than 4 dishes: propose some to complete the menu, clearly presented as suggestions
+    - the menu and the concept do not match: point it out and ask which one to follow
+    - the colors and style follow the uploaded logo. If it is not clear that the image is their logo, ask
   - Needs: 6.14
   - Check: you approve how the agent behaves, the version number increases, runs record it, and the dry run passes with the new samples.
 - [ ] **7.8** *(you)* Approve the spend, then run the full quality check with Claude Opus 5.5 and Claude Sonnet 5.5. Cost: up to about $20 with Opus and about $10 with Sonnet.

@@ -26,14 +26,16 @@ from melio.modules.brands.domain.details import (
     Strategy,
 )
 from melio.modules.brands.domain.menu import DesiredEarnings, Dish
+from melio.modules.brands.domain.recipe import Recipe, RecipeSource
 from melio.modules.brands.domain.version import BrandVersion
 from melio.modules.brands.infrastructure.tables import (
     BrandRecord,
     BrandVersionRecord,
     DishRecord,
+    RecipeRecord,
 )
 
-_WITH_DISHES = selectinload(BrandRecord.dishes)
+_WHOLE = (selectinload(BrandRecord.dishes), selectinload(BrandRecord.recipes))
 # Turns a whole brand into JSON and back. Versions already saved must stay readable: a new
 # field of the brand needs a default, and renaming or removing one needs a migration.
 _COPY = TypeAdapter(Brand)
@@ -46,12 +48,24 @@ class BrandRepository:
     async def add(self, brand: Brand) -> None:
         record = BrandRecord(id=brand.id, creator_id=brand.creator_id, created_at=brand.created_at)
         _fill(record, brand)
+        record.recipes = []
         self._session.add(record)
-        await self._session.flush()
+        await self._flush_with_recipes(record, brand)
 
     async def save(self, brand: Brand) -> None:
         """Without a version. Use cases call `save_change` in `application/versions.py`."""
-        _fill(await self._record(brand.id, brand.creator_id), brand)
+        record = await self._record(brand.id, brand.creator_id)
+        _fill(record, brand)
+        await self._flush_with_recipes(record, brand)
+
+    async def _flush_with_recipes(self, record: BrandRecord, brand: Brand) -> None:
+        """The dishes go first, because recipes link to them."""
+        await self._session.flush()
+        saved = {recipe.id: recipe for recipe in record.recipes}
+        record.recipes = [
+            _fill_recipe(saved.get(recipe.id) or RecipeRecord(id=recipe.id), recipe, position)
+            for position, recipe in enumerate(brand.recipes, start=1)
+        ]
         await self._session.flush()
 
     async def get(self, brand_id: UUID, *, creator_id: UUID) -> Brand:
@@ -60,16 +74,14 @@ class BrandRepository:
 
     async def get_for_hq(self, brand_id: UUID) -> Brand:
         """Whoever it belongs to. Never use it in a creator's request."""
-        record = await self._session.get(BrandRecord, brand_id, options=[_WITH_DISHES])
+        record = await self._session.get(BrandRecord, brand_id, options=_WHOLE)
         if record is None:
             raise _not_found()
         return _to_brand(record)
 
     async def list_newest_first(self, *, limit: int, before: UUID | None = None) -> list[Brand]:
         """Every creator's. IDs sort by creation time, so `before` continues after the last one."""
-        query = (
-            select(BrandRecord).options(_WITH_DISHES).order_by(BrandRecord.id.desc()).limit(limit)
-        )
+        query = select(BrandRecord).options(*_WHOLE).order_by(BrandRecord.id.desc()).limit(limit)
         if before is not None:
             query = query.where(BrandRecord.id < before)
         return [_to_brand(record) for record in await self._session.scalars(query)]
@@ -77,7 +89,7 @@ class BrandRepository:
     async def list_for_creator(self, creator_id: UUID) -> list[Brand]:
         query = (
             select(BrandRecord)
-            .options(_WITH_DISHES)
+            .options(*_WHOLE)
             .where(BrandRecord.creator_id == creator_id)
             .order_by(BrandRecord.id.desc())
         )
@@ -114,7 +126,7 @@ class BrandRepository:
         return [_to_version(record) for record in await self._session.scalars(query)]
 
     async def _record(self, brand_id: UUID, creator_id: UUID) -> BrandRecord:
-        record = await self._session.get(BrandRecord, brand_id, options=[_WITH_DISHES])
+        record = await self._session.get(BrandRecord, brand_id, options=_WHOLE)
         if record is None or record.creator_id != creator_id:
             raise _not_found()
         return record
@@ -218,6 +230,18 @@ def _fill_dish(record: DishRecord, dish: Dish, position: int) -> DishRecord:
     return record
 
 
+def _fill_recipe(record: RecipeRecord, recipe: Recipe, position: int) -> RecipeRecord:
+    record.position = position
+    record.name = recipe.name
+    record.original_text = recipe.original_text
+    record.is_transcription = recipe.is_transcription
+    record.adapted_text = recipe.adapted_text
+    record.source_message_id = recipe.source.message_id
+    record.source_file_id = recipe.source.file_id
+    record.dish_id = recipe.dish_id
+    return record
+
+
 def _value[T](detail: Detail[T] | None) -> T | None:
     return detail.value if detail else None
 
@@ -262,6 +286,18 @@ def _to_dish(record: DishRecord) -> Dish:
         main_ingredients=detail("main_ingredients", tuple(ingredients) if ingredients else None),
         price=detail("price", _money(record.price_minor, record.price_currency)),
         own_earnings=_money(record.own_earnings_minor, record.own_earnings_currency),
+    )
+
+
+def _to_recipe(record: RecipeRecord) -> Recipe:
+    return Recipe(
+        id=record.id,
+        name=record.name,
+        original_text=record.original_text,
+        is_transcription=record.is_transcription,
+        source=RecipeSource(message_id=record.source_message_id, file_id=record.source_file_id),
+        adapted_text=record.adapted_text,
+        dish_id=record.dish_id,
     )
 
 
@@ -324,6 +360,7 @@ def _to_brand(record: BrandRecord) -> Brand:
         ),
         production=_to_production(record, detail),
         dishes=tuple(_to_dish(dish) for dish in record.dishes),
+        recipes=tuple(_to_recipe(recipe) for recipe in record.recipes),
         desired_earnings=_to_earnings(record),
         logo_file_id=record.logo_file_id,
         created_at=record.created_at,

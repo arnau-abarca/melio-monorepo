@@ -1,27 +1,42 @@
 """The Claude adapter (task 2.7). The only place that uses the Anthropic SDK."""
 
 import asyncio
+import base64
 import hashlib
 import json
-from collections.abc import AsyncIterator, Sequence
+import re
+from collections.abc import AsyncIterator, Mapping, Sequence
 from contextlib import AsyncExitStack
 from dataclasses import replace
 from typing import Any, Literal, cast
+from uuid import UUID
 
 import anthropic
 import structlog
-from anthropic.types import Message, MessageParam, TextBlockParam, ToolParam
+from anthropic.types import (
+    DocumentBlockParam,
+    ImageBlockParam,
+    Message,
+    MessageParam,
+    TextBlockParam,
+    ToolParam,
+)
 
 from melio.modules.ai import (
     ActionCall,
     ActionDefinition,
     ActionResults,
     AgentReply,
+    AttachedFile,
     CreatorMessage,
     HistoryItem,
+    ImageContent,
     LlmError,
+    LlmFileError,
+    PdfContent,
     StopReason,
     SystemNote,
+    TextContent,
     TextPiece,
     TokenUsage,
     TurnRequest,
@@ -88,7 +103,7 @@ class AnthropicLlmProvider:
                             output_config={"effort": self._effort},
                             system=_instructions(request.instructions),
                             tools=[_tool(action) for action in request.actions],
-                            messages=_messages(request.history, origin),
+                            messages=_messages(request.history, origin, request.files),
                             # Saves the history so far, so that the next call can reuse it.
                             cache_control={"type": "ephemeral"},
                         )
@@ -128,7 +143,9 @@ def _origin(model: str, request: TurnRequest) -> str:
     return hashlib.sha256(produced_by.encode()).hexdigest()[:16]
 
 
-def _messages(history: Sequence[HistoryItem], origin: str) -> list[MessageParam]:
+def _messages(
+    history: Sequence[HistoryItem], origin: str, files: Mapping[UUID, AttachedFile]
+) -> list[MessageParam]:
     """The conversation, in a form that Claude still accepts after we change something.
 
     Claude ties its private thinking to the model, instructions and actions that produced it,
@@ -139,7 +156,7 @@ def _messages(history: Sequence[HistoryItem], origin: str) -> list[MessageParam]
         (i for i, item in enumerate(history) if _is_from_another(item, origin)), default=-1
     )
     return [
-        _message(_without_thinking(item) if i <= changed_at else item)
+        _message(_without_thinking(item) if i <= changed_at else item, files)
         for i, item in enumerate(history)
     ]
 
@@ -155,10 +172,46 @@ def _without_thinking(item: HistoryItem) -> HistoryItem:
     return replace(item, content=tuple(b for b in item.content if b["type"] not in hidden))
 
 
-def _message(item: HistoryItem) -> MessageParam:
+def _file(file: AttachedFile) -> list[TextBlockParam | ImageBlockParam | DocumentBlockParam]:
+    """Our label, and then the content in a block of its own, so that they cannot be mixed up."""
+    label: TextBlockParam = {"type": "text", "text": file.label}
+    match file.content:
+        case ImageContent(data, media_type):
+            image: ImageBlockParam = {
+                "type": "image",
+                "source": {"type": "base64", "media_type": media_type, "data": _base64(data)},
+            }
+            return [label, image]
+        case PdfContent(data):
+            pdf: DocumentBlockParam = {
+                "type": "document",
+                "source": {
+                    "type": "base64", "media_type": "application/pdf", "data": _base64(data)
+                },
+            }  # fmt: skip
+            return [label, pdf]
+        case TextContent(text):
+            document: DocumentBlockParam = {
+                "type": "document",
+                "source": {"type": "text", "media_type": "text/plain", "data": text},
+            }
+            return [label, document]
+        case None:
+            return [label]
+
+
+def _base64(data: bytes) -> str:
+    return base64.b64encode(data).decode("ascii")
+
+
+def _message(item: HistoryItem, files: Mapping[UUID, AttachedFile]) -> MessageParam:
     match item:
-        case CreatorMessage(text):
+        case CreatorMessage(text, ()):
             return {"role": "user", "content": text}
+        case CreatorMessage(text, attached):
+            blocks = [block for file_id in attached for block in _file(files[file_id])]
+            # The files go first, as Anthropic recommends.
+            return {"role": "user", "content": [*blocks, {"type": "text", "text": text}]}
         case SystemNote(text):
             return {"role": "system", "content": text}
         case AgentReply(content):
@@ -205,6 +258,11 @@ def _result(message: Message, model: str, origin: str) -> TurnResult:
     )
 
 
+# Such as "The PDF specified was not valid" or "Could not process image". Other invalid requests,
+# such as those without credit, have nothing to do with the files.
+_ABOUT_A_FILE = re.compile(r"\b(?:pdf|image|document)\b", re.IGNORECASE)
+
+
 def _llm_error(error: Exception) -> LlmError:
     # Only the kind of error: the provider's text could repeat what the creator wrote.
     status = error.status_code if isinstance(error, anthropic.APIStatusError) else None
@@ -212,6 +270,11 @@ def _llm_error(error: Exception) -> LlmError:
     logger.warning(
         "llm_failed", error=type(error).__name__, status=status, provider_request_id=request_id
     )
+    if isinstance(error, anthropic.BadRequestError) and _ABOUT_A_FILE.search(error.message):
+        return LlmFileError(
+            "The assistant could not open an attached file. Please write your message again and "
+            "attach the file in another format"
+        )
     if status is not None and 400 <= status < 500 and status not in (408, 409, 429):
         # Such as a wrong key, no credit left or an invalid request: trying again won't help.
         return LlmError("The AI assistant is not set up correctly", code="ai_misconfigured")

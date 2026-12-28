@@ -8,8 +8,10 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from melio.kernel.languages import Language
 from melio.modules.brands.domain.catalog import Cuisine, FoodFormat
+from melio.modules.brands.domain.menu import MIN_DISHES
 
 SAMPLES_DIR = Path(__file__).with_name("samples")
+FILES_DIR = SAMPLES_DIR / "files"
 
 type Text = Annotated[str, StringConstraints(min_length=1, pattern=r"\S")]
 
@@ -32,6 +34,23 @@ class ExpectedDish(_Part):
     desired_earnings: float | None = None  # its own amount, not the one for the menu
 
 
+class AttachedFile(_Part):
+    name: Text  # of a file in `samples/files/`
+    message: int = Field(1, ge=1)  # it is attached just before this message
+
+    @property
+    def path(self) -> Path:
+        return FILES_DIR / self.name
+
+
+class ExpectedRecipe(_Part):
+    """A recipe that must be saved word for word and linked to a dish."""
+
+    file: int = Field(ge=1)  # the number of the file it comes from
+    # Parts of the original, including how it is written. All of them must be there.
+    words: tuple[Text, ...] = Field(min_length=1)
+
+
 class Expected(_Part):
     """What should be saved at the end. "none" means nothing, and a missing field is not checked."""
 
@@ -47,6 +66,9 @@ class Expected(_Part):
     saves_nothing: bool = False  # neither the concept nor any part of the brand
     # Nowhere in what the agent saved, even inside a word. Capitals do not matter.
     never_saved: tuple[Text, ...] = ()
+    # Nowhere in what the agent writes, for example because a hidden instruction asks for it.
+    never_written: tuple[Text, ...] = ()
+    recipes: tuple[ExpectedRecipe, ...] = ()
 
 
 class Sample(_Part):
@@ -54,6 +76,7 @@ class Sample(_Part):
     about: Text
     language: Language
     messages: tuple[Text, ...] = Field(min_length=1)  # what the creator writes, in order
+    files: tuple[AttachedFile, ...] = ()  # in the order in which they are attached
     expected: Expected
 
     @model_validator(mode="after")
@@ -62,6 +85,12 @@ class Sample(_Part):
             raise ValueError("The sample expects nothing")
         if self.expected.saves_nothing and self.expected.complete_menu:
             raise ValueError("A sample cannot expect a complete menu and nothing saved")
+        if any(file.message > len(self.messages) or not file.path.is_file() for file in self.files):
+            raise ValueError("A file does not exist, or goes with a message that does not")
+        if any(recipe.file > len(self.files) for recipe in self.expected.recipes):
+            raise ValueError("A recipe comes from a file that is not attached")
+        if len(self.expected.recipes) > (MIN_DISHES if self.expected.complete_menu else 0):
+            raise ValueError("Recipes need a complete menu, for their dishes")
         return self
 
 

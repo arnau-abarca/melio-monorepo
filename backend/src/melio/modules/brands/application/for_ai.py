@@ -31,6 +31,7 @@ class BrandForAi:
     restaurant_concept: Mapping[str, str | None]
     brand: Mapping[str, Any]
     menu: list[dict[str, Any]]
+    recipes: list[dict[str, Any]]  # without their text, which is already in the conversation
     desired_earnings: float | str
 
     @classmethod
@@ -40,6 +41,7 @@ class BrandForAi:
             restaurant_concept=concept_for_ai(brand),
             brand=_with_estimates(known_details(brand.identity, brand.strategy, brand.production)),
             menu=[_dish(brand, dish) for dish in brand.dishes],
+            recipes=recipes_for_ai(brand),
             desired_earnings=_menu_earnings(brand),
         )
 
@@ -79,6 +81,18 @@ def earnings_for_ai(brand: Brand) -> dict[str, Any]:
             {"dish": dish.name.value, **_dish_earnings(brand, dish)} for dish in brand.dishes
         ],
     }
+
+
+def recipes_for_ai(brand: Brand) -> list[dict[str, Any]]:
+    names = {dish.id: dish.name.value for dish in brand.dishes}
+    return [
+        {
+            "name": recipe.name,
+            "dish": names[recipe.dish_id] if recipe.dish_id is not None else None,
+            "has_adapted_version": recipe.adapted_text is not None,
+        }
+        for recipe in brand.recipes
+    ]
 
 
 def _menu_earnings(brand: Brand) -> float | str:

@@ -1,6 +1,6 @@
 # Project Progress
 
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 
 ## Completed
 - Reviewed the company brief and the Melio Studio, Melio Kitchen and Melio HQ product briefs.
@@ -47,10 +47,14 @@ Last updated: 2026-12-27
 - Phase 3, tasks 3.16, 3.21 and 3.22: the founder tried several versions of the instructions and went back to the original v2 on 2026-12-27. The others were deleted, and the review of how the agent talks is postponed to 5.17. 570 tests and the free run of the 13 samples pass.
 - Phase 3, code review of pull request #6, with its one finding fixed (a brand that was announced and saved but never shown could not be retried). 572 tests pass.
 - Phase 3 closed: pull request #6 merged into `main` on 2026-12-27. The agent creates a complete written brand that the creator can change.
+- Phase 4, tasks 4.1 to 4.5: creators attach images, PDFs, Word documents and text to a conversation, with limits and a check that each file can be read, and download them (`files` module, local storage).
+- Phase 4, tasks 4.6 to 4.10: the agent sees the files as untrusted content, and saves recipes with their original text, word for word, in the brand, its versions and HQ.
+- Phase 4, tasks 4.11 to 4.13: agent instructions `brand_builder_v6` (v2 plus files and recipes), two more quality samples (15 in total) and a test of the whole flow. 694 tests and the free run of the samples pass.
+- Phase 4, task 4.14: the founder tried a PDF recipe and a damaged file with the real Claude ($0.27), and both work.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: phases 4 to 7, starting with task 4.1.
+- Implement the AI Brand Builder backend: closing phase 4 (4.15), then phases 5 to 7.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.

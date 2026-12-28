@@ -15,6 +15,7 @@ from melio.infra.context import Context, OpenContext, context_opener
 from melio.infra.events import EventRecord
 from melio.infra.settings import Settings
 from melio.integrations.llm.fake import FakeLlmProvider, PreparedReply
+from melio.integrations.storage.local import LocalFileStorage
 from melio.kernel.cities import City
 from melio.kernel.clock import FixedClock
 from melio.kernel.errors import ConflictError, NotFoundError, ValidationFailedError
@@ -88,11 +89,13 @@ async def conversation(open_context: OpenContext, clock: FixedClock) -> Conversa
 
 
 class Chat:
-    def __init__(self, open_context: OpenContext, conversation: Conversation) -> None:
+    def __init__(
+        self, open_context: OpenContext, conversation: Conversation, storage: LocalFileStorage
+    ) -> None:
         self.open_context = open_context
         self.conversation = conversation
         self.fake = FakeLlmProvider()
-        self.agent = Agent(open_context=open_context, provider=self.fake)
+        self.agent = Agent(open_context=open_context, provider=self.fake, storage=storage)
 
     async def write(self, text: str) -> None:
         async with self.open_context() as ctx:
@@ -121,8 +124,8 @@ class Chat:
 
 
 @pytest.fixture
-def chat(open_context: OpenContext, conversation: Conversation) -> Chat:
-    return Chat(open_context, conversation)
+def chat(open_context: OpenContext, conversation: Conversation, storage: LocalFileStorage) -> Chat:
+    return Chat(open_context, conversation, storage)
 
 
 async def assert_no_retry(chat: Chat) -> None:
@@ -194,7 +197,7 @@ async def test_the_run_records_tokens_and_cost(chat: Chat, monkeypatch: pytest.M
     # 100 x $4 + 10 x $5 + 110 x $0.20 + 50 x $20, per million
     assert run.cost_micro_usd == 400 + 50 + 22 + 1000
     assert run.actions == ("save_restaurant_concept",)
-    assert (run.model, run.instructions_version) == ("claude-opus-5-5", "brand_builder_v2")
+    assert (run.model, run.instructions_version) == ("claude-opus-5-5", "brand_builder_v6")
     assert run.result is RunResult.COMPLETED
 
 
@@ -452,7 +455,7 @@ async def test_history_is_only_added_to_and_can_be_resumed(
     # The creator comes back later, after the server was started again.
     restarted = create_app(settings)
     try:
-        later = Chat(context_opener(restarted.state), chat.conversation)
+        later = Chat(context_opener(restarted.state), chat.conversation, restarted.state.storage)
         await later.write("Ja soc aquí")
         await later.answer(PreparedReply(text="Hola de nou"))
         await later.write("Seguim?")

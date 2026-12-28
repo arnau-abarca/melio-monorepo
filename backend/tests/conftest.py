@@ -18,6 +18,7 @@ from melio.infra.context import Context
 from melio.infra.database import Database
 from melio.infra.settings import Settings
 from melio.integrations.llm.fake import FakeLlmProvider
+from melio.integrations.storage.local import LocalFileStorage
 from melio.kernel.cities import City
 from melio.kernel.clock import FixedClock
 from melio.main import create_app, migrate
@@ -40,6 +41,12 @@ def settings_in(folder: Path) -> Settings:
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     return settings_in(tmp_path)
+
+
+@pytest.fixture
+def storage(tmp_path: Path) -> LocalFileStorage:
+    """The temporary-folder version of the file storage: the same one as the app in a test."""
+    return LocalFileStorage(tmp_path / "files")
 
 
 @pytest.fixture(scope="session")
