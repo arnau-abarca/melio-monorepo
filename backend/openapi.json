@@ -1074,6 +1074,95 @@
         }
       }
     },
+    "/v1/studio/brands/{brand_id}/logo": {
+      "post": {
+        "tags": [
+          "Studio: brands"
+        ],
+        "summary": "Choose the logo of my brand",
+        "description": "It can be changed for another one later. Each change is a new version of the brand.\n\nIf it is chosen before accepting the concept, no logos are made.",
+        "operationId": "choose_logo_v1_studio_brands__brand_id__logo_post",
+        "security": [
+          {
+            "DevCreator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "brand_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Brand Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The brand or the file does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`not_a_logo_of_this_brand`, `logo_not_an_image` or `brand_confirmed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/hq/creators": {
       "post": {
         "tags": [
@@ -1507,6 +1596,19 @@
           "identity": {
             "$ref": "#/components/schemas/IdentityOut"
           },
+          "logo_file_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo File Id",
+            "description": "The chosen logo: its creator downloads it with `/files/{id}`"
+          },
           "strategy": {
             "$ref": "#/components/schemas/StrategyOut"
           },
@@ -1562,6 +1664,7 @@
           "summary",
           "city",
           "identity",
+          "logo_file_id",
           "strategy",
           "production",
           "estimated_fields",
@@ -1632,6 +1735,19 @@
           },
           "identity": {
             "$ref": "#/components/schemas/IdentityOut"
+          },
+          "logo_file_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo File Id",
+            "description": "The chosen logo: its creator downloads it with `/files/{id}`"
           },
           "strategy": {
             "$ref": "#/components/schemas/StrategyOut"
@@ -1719,6 +1835,7 @@
           "summary",
           "city",
           "identity",
+          "logo_file_id",
           "strategy",
           "production",
           "estimated_fields",
@@ -2650,6 +2767,19 @@
           "identity": {
             "$ref": "#/components/schemas/IdentityOut"
           },
+          "logo_file_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo File Id",
+            "description": "The chosen logo: its creator downloads it with `/files/{id}`"
+          },
           "strategy": {
             "$ref": "#/components/schemas/StrategyOut"
           },
@@ -2779,6 +2909,7 @@
           "summary",
           "city",
           "identity",
+          "logo_file_id",
           "strategy",
           "production",
           "estimated_fields",
@@ -3297,6 +3428,22 @@
           "en"
         ],
         "title": "Language"
+      },
+      "LogoIn": {
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "File Id",
+            "description": "A logo made by Melio for this brand, or one of my own attached images"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "file_id"
+        ],
+        "title": "LogoIn"
       },
       "Market": {
         "type": "string",

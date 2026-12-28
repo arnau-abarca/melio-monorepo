@@ -26,6 +26,7 @@ from melio.modules.brands.application.hq import (
     list_brands_for_hq,
     open_brand_for_hq,
 )
+from melio.modules.brands.application.logo import choose_logo
 from melio.modules.brands.application.view import BrandView, list_versions
 from melio.modules.brands.domain.brand import Brand
 from melio.modules.brands.domain.menu import MIN_DISHES
@@ -44,6 +45,7 @@ __all__ = [
     "BrandVersionOut",
     "BrandView",
     "ConceptInput",
+    "choose_logo",
     "create_empty_brand",
     "get_brand",
     "get_brand_for_ai",

@@ -63,10 +63,11 @@ Last updated: 2026-12-28
 - Phase 5, task 5.9: at most 40 images per conversation, without counting failed ones. 776 tests pass.
 - Phase 5, task 5.10: the creator can retry a failed image (`POST /v1/studio/brands/{id}/images/{image_id}/retry`). 781 tests pass.
 - Phase 5, task 5.11: the agent can ask for more images (`request_image`) once the concept is accepted, with instructions `brand_builder_v7`. 796 tests pass.
+- Phase 5, task 5.12: the creator chooses the logo (`POST /v1/studio/brands/{id}/logo`), one that Melio made or their own, and the agent can save that choice. 802 tests pass.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: phases 5 to 7, continuing with task 5.12. Fine-tuning how the agent behaves (5.17, 7.7 to 7.9 and 7.15) moved to a separate spec, not written yet.
+- Implement the AI Brand Builder backend: phases 5 to 7, continuing with task 5.13. Fine-tuning how the agent behaves (5.17, 7.7 to 7.9 and 7.15) moved to a separate spec, not written yet.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.

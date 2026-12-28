@@ -51,6 +51,7 @@ def test_loads_the_text_and_its_version() -> None:
         "The original recipe is kept word for word",
         "Take the ingredients of the dish from the recipe",
         "only when the creator wants one",
+        "only when the creator clearly says which image they want as the logo",
         "never describe them or say how they turned out",
     ],
 )

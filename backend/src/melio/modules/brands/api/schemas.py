@@ -211,6 +211,9 @@ class BrandContentOut(BaseModel):
     summary: str | None
     city: CityOut | None
     identity: IdentityOut
+    logo_file_id: UUID | None = Field(
+        description="The chosen logo: its creator downloads it with `/files/{id}`"
+    )
     strategy: StrategyOut
     production: ProductionOut
     estimated_fields: list[str] = Field(
@@ -242,6 +245,7 @@ class BrandContentOut(BaseModel):
                 logo_idea=_value(identity.logo_idea),
                 packaging_idea=_value(identity.packaging_idea),
             ),
+            logo_file_id=brand.logo_file_id,
             strategy=StrategyOut(
                 target_customer=_value(strategy.target_customer),
                 positioning=_value(strategy.positioning),

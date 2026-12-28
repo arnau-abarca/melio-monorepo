@@ -23,6 +23,7 @@ class BrandDraft:
     remove_dishes: tuple[str, ...] = ()
     change_dishes: tuple[tuple[str, DishUpdate], ...] = ()
     add_dishes: tuple[Dish, ...] = ()
+    logo_file_id: UUID | None = None  # already checked, in `application/logo.py`
 
 
 async def save_brand_draft(
@@ -40,6 +41,8 @@ async def save_brand_draft(
         brand.change_dish(brand.dish_named(name).id, update)
     for dish in draft.add_dishes:
         brand.add_dish(dish)
+    if draft.logo_file_id is not None:
+        brand.choose_logo(draft.logo_file_id)
     await save_change(ctx.session, ctx.events, brand, actor=actor, now=ctx.clock.now())
     return brand
 

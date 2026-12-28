@@ -286,6 +286,11 @@ class Brand:
                 "dish_repeated", "The menu already has a dish with this name", "dish_name"
             )
 
+    def choose_logo(self, file_id: UUID) -> None:
+        """The caller checks first that the file can be the logo of this brand."""
+        self.check_editable()
+        self.logo_file_id = file_id
+
     def accept_concept(self, now: datetime) -> None:
         """The caller checks first that nothing is missing. The first date is kept."""
         self.check_editable()

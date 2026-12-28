@@ -119,6 +119,29 @@ async def request_images(
     )
 
 
+async def generated_logos(ctx: Context, brand_id: UUID) -> tuple[UUID | None, ...]:
+    """Their files, in the order in which they were asked for. None: not ready, or failed."""
+    jobs = await ImageJobRepository(ctx.session).of_brand(brand_id)
+    return tuple(job.file_id for job in jobs if job.kind is ImageKind.LOGO)
+
+
+async def choose_logo(
+    ctx: Context, brand_id: UUID, file_id: UUID, *, creator_id: UUID
+) -> brands.BrandView:
+    """The creator does it. `brands` checks that the brand is theirs and that it can be this one."""
+    made = [logo for logo in await generated_logos(ctx, brand_id) if logo is not None]
+    view = await brands.choose_logo(
+        ctx,
+        brand_id,
+        file_id,
+        generated_logos=made,
+        creator_id=creator_id,
+        actor=ActorType.CREATOR,
+    )
+    await partners.record_creator_activity(ctx, creator_id)
+    return view
+
+
 async def images_left(ctx: Context, conversation_id: UUID) -> int:
     return max(MAX_IMAGES - await ImageJobRepository(ctx.session).count(conversation_id), 0)
 
