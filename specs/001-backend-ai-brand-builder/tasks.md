@@ -29,7 +29,7 @@
 | [4. Files and recipes](#phase-4-files-and-recipes) | 4.1 to 4.15 | Phase 3 | |
 | [5. Logos and images](#phase-5-logos-and-images) | 5.1 to 5.17 | Phase 4, and 0.8 for images | B |
 | [6. Confirmation and Melio HQ](#phase-6-confirmation-and-melio-hq) | 6.1 to 6.14 | Phase 5 | |
-| [7. Data deletion and readiness](#phase-7-data-deletion-and-readiness) | 7.1 to 7.15 | Phase 6 | C |
+| [7. Data deletion and readiness](#phase-7-data-deletion-and-readiness) | 7.1 to 7.16 | Phase 6 | C |
 
 Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous phase is closed.
 
@@ -621,9 +621,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 4.12, 4.13
   - Check: you confirm that both work.
   - Done 2026-12-28: two conversations of the founder with the real Claude and `brand_builder_v6` ($0.27 in total). The PDF recipe is on the menu, linked to its dish, with its original text. The damaged file was reported in everyday words, and the agent went on with the brand in the same reply.
-- [ ] **4.15** Close phase 4: memory bank updated, pull request reviewed and merged.
+- [x] **4.15** Close phase 4: memory bank updated, pull request reviewed and merged.
   - Needs: 4.14
   - Check: all phase 4 boxes are ticked and the CI run is green.
+  - Done 2026-12-28: code review of pull request #7 done, its twelve findings fixed, and the GitHub checks are green. Merged into `main` the same day by the founder.
 
 ---
 
@@ -632,63 +633,109 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 **Goal:** accepting the concept brings the brand to life visually.
 **Covers:** FR-23 to FR-26. Scenarios 4 and 9. **Milestone B.**
 
-- [ ] **5.1** Define the `ImageGenerator` port and `FakeImageGenerator`, which returns a sample image and can be told to fail.
+- [x] **5.1** Define the `ImageGenerator` port and `FakeImageGenerator`, which returns a sample image and can be told to fail.
   - Needs: 1.15
   - Check: unit tests cover success and a forced failure.
-- [ ] **5.2** Add `GeminiImageGenerator` for `gemini-nano-banana-3`, with the logo format chosen in ADR 0005, time limits and cost recording. The Google Gen AI SDK is imported only here.
+  - Done 2026-12-28: the port also says the shape of the image, whether its background is transparent, and what it used, for its cost. The free generator draws a circle, whose color depends on the request, as a transparent PNG for logos and a JPEG for the rest, as in ADR 0005. The application does not use it yet (5.5 and 5.8). 712 tests pass.
+- [x] **5.2** Add `GeminiImageGenerator` for `gemini-nano-banana-3`, with the logo format chosen in ADR 0005, time limits and cost recording. The Google Gen AI SDK is imported only here.
   - Needs: 5.1, 0.8
   - Check: unit tests use sample responses with no network. Optionally, one real smoke call costing a few cents, with your agreement.
-- [ ] **5.3** **Only if ADR 0005 chose SVG logos:** clean SVG logos before storing them, removing scripts, event handlers and external links.
+  - Done 2026-12-28: logos are PNG, without the hidden color behind the transparency, and the rest JPEG. An image has at most 3 attempts and 3 minutes. An image that Google does not allow has its own error, because repeating it would fail again. Its cost is worked out with the prices of December 2026: $0.0336 per image and a little for the text. Storing the cost is part of 5.8. 734 tests pass. On the same day, one real logo ($0.0517, 18 s) and one real dish photo ($0.0464, 16 s) for La Yaya Pepi: the name is spelled right, and the background of the logo is really transparent. The thinking of the model adds about 40% to the published price.
+- [x] **5.3** **Only if ADR 0005 chose SVG logos:** clean SVG logos before storing them, removing scripts, event handlers and external links.
   - Needs: 5.2
   - Check: a unit test with a harmful SVG stores a clean version. If PNG was chosen, tick this box with a note: "not needed, PNG chosen".
-- [ ] **5.4** Add image jobs and the `ai_image_jobs` table: brand, conversation, type (`logo`, `main`, `packaging` or `dish`), dish, status (`pending`, `running`, `succeeded` or `failed`), attempts, cost, resulting file and error. Include its migration.
+  - Done 2026-12-28: not needed, PNG chosen (ADR 0005).
+- [x] **5.4** Add image jobs and the `ai_image_jobs` table: brand, conversation, type (`logo`, `main`, `packaging` or `dish`), dish, status (`pending`, `running`, `succeeded` or `failed`), attempts, cost, resulting file and error. Include its migration.
   - Needs: 1.11, 2.9
   - Check: `alembic upgrade head` and a repository test pass.
-- [ ] **5.5** Add the background worker: it starts with the API, picks up pending jobs from the database, runs a few at a time, and picks up jobs left unfinished after a restart. `worker.py` can also run on its own, which prepares the alignment in D2.
+  - Done 2026-12-28: a job moves from pending to running, and then to succeeded or failed, and any other change is refused. Its cost adds up all the attempts, because a failed one can cost something too. If the conversation is deleted, so are its jobs. 742 tests pass.
+- [x] **5.5** Add the background worker: it starts with the API, picks up pending jobs from the database, runs a few at a time, and picks up jobs left unfinished after a restart. `worker.py` can also run on its own, which prepares the alignment in D2.
   - Needs: 5.4
   - Check: a test stops and restarts the application with a pending job, and the job runs.
-- [ ] **5.6** `POST /v1/studio/brands/{id}/accept-concept`: creator only, since the agent has no such action. It is refused, with the missing list, if the written concept is incomplete (C9). Otherwise it records `ConceptAccepted`.
+  - Done 2026-12-28: `worker.py` makes up to 3 images at once, and looks for new ones every 2 seconds or as soon as it is told. An image that was interrupted is made again after a restart, so it may occasionally be paid for twice (ADR 0004). If one crashes, only that one fails. `uv run melio-worker` runs it on its own, with `MELIO_WORKER_IN_API=false`. Until 5.8, it does not make real images. 750 tests pass.
+- [x] **5.6** `POST /v1/studio/brands/{id}/accept-concept`: creator only, since the agent has no such action. It is refused, with the missing list, if the written concept is incomplete (C9). Otherwise it records `ConceptAccepted`.
   - Needs: 3.5, 5.4
   - Check: tests cover acceptance, refusal with the missing list, and that the agent's action list has no accept action.
-- [ ] **5.7** On acceptance, create the jobs: three logos (skipped if the brand already has an uploaded logo), one main image, one packaging image and one image per dish. The packaging image is skipped if the brand has no packaging idea (FR-23, added on 2026-12-26).
+  - Done 2026-12-28: in `brands/application/acceptance.py`. An incomplete concept gets 409 `concept_incomplete`, with the missing list. The brand keeps the date (`concept_accepted_at`), which the creator and HQ see. Accepting again keeps the first date and records no second event, so the images of 5.7 are only asked for once. The brand can still change afterwards and stays accepted, and accepting is not a new version. 758 tests pass.
+- [x] **5.7** On acceptance, create the jobs: three logos (skipped if the brand already has an uploaded logo), one main image, one packaging image and one image per dish. The packaging image is skipped if the brand has no packaging idea (FR-23, added on 2026-12-26).
   - Needs: 5.6
   - Check: tests count the jobs with and without an uploaded logo.
-- [ ] **5.8** Run each job:
+  - Done 2026-12-28: in `ai/application/images.py`, when `ConceptAccepted` is recorded and in the same transaction: either the concept is accepted and its images are asked for, or neither. The logos go first, because the creator has to choose one. The worker finds the jobs within about 2 seconds. Until 5.8 they end as failed, at no cost. 764 tests pass.
+- [x] **5.8** Run each job:
   - build the image request from the brand (name, identity, colors, typography, logo idea, packaging idea, dish), with no contact details
   - store the result as a file owned by the creator
   - record `ImageGenerated` or `ImageFailed`
   - add the cost to the conversation
   - Needs: 5.5, 5.7, 5.1, 4.1
   - Check: tests show a stored file, the event, the cost in the conversation total, and no contact details in the request.
-- [ ] **5.9** Limit each conversation to 40 successfully generated images. Failed images do not count. The limit applies when jobs are created, on retries and in `request_image`.
+  - Done 2026-12-28: the image request is written in `ai/application/image_requests.py`, in simple words for now (its fine-tuning is in the separate spec). It uses the brand as it is at that moment, and never the creator profile or the brand story. Each of the three logos asks for a different style. Generated images are saved with the files of the creator, who can download them, but marked as generated: they do not use up the 10 attached files and the agent does not get them. A failed image keeps its cost, and one that is no longer needed, such as that of a removed dish, costs nothing. 771 tests pass. One real logo ($0.0494, 12 s) and one real dish photo ($0.0474, 18 s) for a sample La Yaya Pepi, with the automatic requests: the name is spelled right, the background is transparent and the photo matches the dish.
+- [x] **5.9** Limit each conversation to 40 successfully generated images. Failed images do not count. The limit applies when jobs are created, on retries and in `request_image`.
   - Needs: 5.8
   - Check: tests at 39, 40 and 41 images, plus a test that failures do not count.
-- [ ] **5.10** `POST /v1/studio/brands/{id}/images/{image_id}/retry`: only failed images can be retried. The attempt count goes up.
+  - Done 2026-12-28: `ask_for_images` in `ai/application/images.py` is the only way to add images, and it checks the limit: either all the images fit or none is added (409 `too_many_images`, with how many are left). Images waiting or being made also count, so that asking quickly many times does not go past 40. The first images are 13 at most, so the limit never stops a creator from accepting. The check for retries is ready (`check_room_for_images`), and 5.10 and 5.11 must use these two. 776 tests pass.
+- [x] **5.10** `POST /v1/studio/brands/{id}/images/{image_id}/retry`: only failed images can be retried. The attempt count goes up.
   - Needs: 5.9
   - Check: tests show a failed image succeeding on retry, and that a successful image cannot be retried.
-- [ ] **5.11** Add the `request_image` action: available only after the concept is accepted, and used, for example, for logo alternatives when the creator uploaded their own logo (FR-24). It counts towards the limit.
+  - Done 2026-12-28: in `ai/api/images.py`. The answer is 202 with the image as `pending`, and the worker makes it again within seconds. The brand is read again, so a corrected brand gives a corrected image, and a logo keeps its style. The cost of the failed attempts stays. A retry takes one of the 40 places. A confirmed brand already refuses it, as 6.2 asks. Until 5.13 the creator does not see the ID that the request needs. 781 tests pass.
+- [x] **5.11** Add the `request_image` action: available only after the concept is accepted, and used, for example, for logo alternatives when the creator uploaded their own logo (FR-24). It counts towards the limit.
   - Needs: 5.9, 2.11
   - Check: tests show it is refused before acceptance and works after.
-- [ ] **5.12** Logo choice (C8): `POST /v1/studio/brands/{id}/logo` takes a generated logo or one of the creator's uploaded images. The agent can do the same through `save_brand_draft`, only when the creator explicitly asks; the agent instructions say so. The logo becomes part of the brand version.
+  - Done 2026-12-28: in `ai/application/image_action.py`. The agent can ask for one to three logos, or one image of the brand, the packaging or a dish, only when the creator wants it. The image is made from what is saved, so to change how it looks the agent first saves the change in the brand. The earlier images stay. New instructions `brand_builder_v7`: v6 said that the agent cannot create images, so only that part changes. Not tried with the real Claude yet (5.15). The agent finds out whether the concept is accepted by asking for the image; in 5.13 it will know from the state of the images. 796 tests pass.
+- [x] **5.12** Logo choice (C8): `POST /v1/studio/brands/{id}/logo` takes a generated logo or one of the creator's uploaded images. The agent can do the same through `save_brand_draft`, only when the creator explicitly asks; the agent instructions say so. The logo becomes part of the brand version.
   - Needs: 5.8, 4.5, 3.8
   - Check: tests cover the endpoint and the agent, with both an uploaded and a generated logo, and show that another creator's file or another brand's logo is refused.
-- [ ] **5.13** The creator's brand view shows images with their status (`pending`, `failed` or `ready`) and a download link. The agent's context includes image status, so it can mention it.
+  - Done 2026-12-28: the rules are in `brands/application/logo.py`, and the endpoint is in `ai/api/images.py`, because only `ai` knows which logos were made for the brand. The brand and its versions show `logo_file_id`. The agent never sees IDs: it says the number of an attached file or of a made logo, and a logo keeps its number even if another one fails. If the creator chooses their own logo before accepting the concept, no logos are made. The rule for the logo was added to `brand_builder_v7`, which no creator has used yet. Not tried with the real Claude yet (5.15). 802 tests pass.
+- [x] **5.13** The creator's brand view shows images with their status (`pending`, `failed` or `ready`) and a download link. The agent's context includes image status, so it can mention it.
+  - Added in 5.11 and 5.12: both also show the number of each logo, because that is how the creator and the agent refer to it, and the agent sees whether the concept is accepted and which logo is chosen.
   - Needs: 5.8, 3.11
   - Check: tests show each status in the view and in the agent's context.
-- [ ] **5.14** Add integration tests for scenario 4 (an uploaded logo and a PDF recipe appear in the brand, and no logo jobs are created) and scenario 9 (an image fails, the chat continues, and the retry succeeds).
+  - Done 2026-12-28: `GET /v1/studio/brands/{id}`, accepting the concept and choosing the logo answer with the brand and its `images`: kind, logo number, dish, status, download link and, if it failed, the reason. These requests moved to `ai/api/brands.py`, because `brands` does not know about images; their addresses are the same. The agent's note says whether the concept is accepted, the chosen logo and how each image is, without IDs. It is updated with each message of the creator, so the agent does not know that an image has finished until the creator writes again. The images of a removed dish stay for the creator, but the agent does not hear about them. HQ sees the images in 6.9. 807 tests pass.
+- [x] **5.14** Add integration tests for scenario 4 (an uploaded logo and a PDF recipe appear in the brand, and no logo jobs are created) and scenario 9 (an image fails, the chat continues, and the retry succeeds).
   - Needs: 5.10, 5.12, 4.13
   - Check: both tests pass.
-- [ ] **5.15** *(you)* With the real providers, accept a concept, keep chatting while images appear, choose a logo, and give your opinion on style and quality. Cost: about $0.40 per brand.
+  - Done 2026-12-28: in `tests/integration/test_images_scenarios.py`, with the background worker running as in the real application and free test images. In scenario 9 the creator chats and changes the brand while one image has failed and the rest are still being made. No problem was found in the application. 809 tests pass.
+- [x] **5.15** *(you)* With the real providers, go from the idea to the chosen logo and confirm that it all works. Changed on 2026-12-28: it checks that it works, not how good it could be. Cost: about $1 per complete brand.
+  - First, let `evals.chat` accept the concept, show the images and choose a logo, so that the test does not need `/docs`
+    - Done 2026-12-28: `/accept`, `/images`, `/logo` and `/retry` with the number of an image. The images are made by the same worker as in the application while you write, and are copied to `data/evals/`. It refuses to start if `uv run melio` is running or if the database has unfinished images of other brands, so that nothing else is paid for. Tried only with free replies and images before the founder's test.
+  - **Founder's test, 2026-12-28:** "Mar i Múscul", salads for athletes in Barcelona, with `brand_builder_v7`. It worked from the idea to the chosen logo: complete concept, accepted at the first try, 11 of 11 images in 48 seconds and at the first attempt, the name right in the three logos, and logo 2 saved by the agent when asked in the chat. Recorded cost $0.92: $0.42 for the conversation and $0.50 for the images, which matches the sum of its parts. Not tried with the real providers: an attached recipe with v7 (it worked in phase 4 with v6), writing while the images are being made, asking the agent for another image, and retrying a failed one.
+  - What to check: a complete written brand with an attached recipe; the images start when the concept is accepted; the chat goes on while they are made; all of them arrive and belong to the brand; the chosen logo is saved; and the recorded cost is right
+  - Something broken, such as a missing image or a misspelled name, is fixed here. Something that could be better, such as the tone or the style of the images, is noted for the spec on fine-tuning the agent
   - Needs: 5.2, 5.14
-  - Check: you approve the images, or we note the improvements needed.
-- [ ] **5.17** *(you)* Return to how the agent talks, now that logos and images can be seen. Until then, its tone and the order of the conversation do not change. Added on 2026-12-27 at the founder's request, in place of 3.16.
+  - Check: you confirm that it works from beginning to end.
+  - Done 2026-12-28: the founder confirms that the current version works from beginning to end. What was not tried with the real providers moves to 7.13.
+- [x] **5.17** *(Moved to a separate spec on 2026-12-28, not written yet: the founder's decision. Not done here, and out of scope for now. The notes below are kept for that spec.)* Return to how the agent talks, now that logos and images can be seen. Until then, its tone and the order of the conversation do not change. Added on 2026-12-27 at the founder's request, in place of 3.16.
   - What the founder has said so far: get to know the creator a little first (content, followers and the idea they have in mind); do not propose everything at once; do not make it too long either. The founder's order: the creator, the concept and its audience, the menu, prices and earnings, the name and look, and then logos and examples
   - The original v2 leaves out three things in the spec, which are to be settled here: presenting a logo idea and a packaging idea in the conversation (FR-16b), never naming similar businesses, and pointing out unexpected ingredients (section 7)
+  - The founder after the test of 5.15 (2026-12-28): how the agent works with Claude and Nano Banana together needs serious improvement. The details are still to be collected for that spec. Seen in that test: the founder had to ask what the two audience questions were, how to accept, where to see the images and what to do after choosing the logo; the agent asked nothing about the creator or their content; and the logo and packaging ideas were saved but never shown before making the images
+  - **The founder's feedback after the test of 5.15 (2026-12-28), in their words:**
+    - "No discovery. The agent didn't try to understand the idea, the creator, the community and the location."
+    - "Brand Concept should include name, value prop, positioning, history and menu proposal"
+    - "Refinement: there needs to be an iteration about the concept and price/earnings expectation."
+    - "Concept approval: written proposal is approved."
+    - "Visual identity: artistic direction, logo, brand colors, and typography"
+    - "Brand assets: final logo, packaging, dish images"
+  - What it would change, by stage:
+
+    | Stage | Now | In the new spec |
+    |---|---|---|
+    | Discovery | Only asks what it needs to start: the cuisine and the city | A real conversation about the idea, the creator, their community and the location |
+    | Brand concept | Name, value proposition, positioning, story and menu arrive together with the look and the prices | The concept is presented on its own |
+    | Refinement | Only if the creator asks | A step of its own: concept, prices and earnings |
+    | Approval | Needs the colors and the typography too | Only the written proposal |
+    | Visual identity | Saved, but barely shown | A new stage: artistic direction, logo, colors and typography |
+    | Brand assets | All the images start on approval, before a logo is chosen | Packaging and dish photos come last, from the final logo and look |
+
+  - It is more than new instructions: what approval requires and when the images are made change too (C9 and FR-23)
+  - Questions to settle in that spec:
+    1. Community: now the agent never asks about followers or where the audience is, because the website does (FR-2). Should it ask in the chat?
+    2. Name: with the concept, as in this feedback, or with the look, as in the earlier order above?
+    3. Length: how many messages before the first proposal? The six steps of v5 were too much back and forth
+    4. Does the visual identity need its own approval before making the packaging and the dish photos?
   - Decide whether to keep conversations saved at Claude for longer, after checking Anthropic's options and prices (from 3.16)
   - Needs: 5.15
   - Check: you approve how the agent talks in general. Finer details wait for 7.15.
 - [ ] **5.16** Close phase 5 and reach **Milestone B**: memory bank updated, pull request reviewed and merged.
-  - Needs: 5.3, 5.11, 5.13, 5.15, 5.17
+  - Needs: 5.3, 5.11, 5.13, 5.15
   - Check: all phase 5 boxes are ticked and the CI run is green.
 
 ---
@@ -785,12 +832,12 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 7.3
   - Check: the test passes.
 
-### Quality and model choice
+### Safety check, and what moved to the spec on fine-tuning the agent
 
-- [ ] **7.7** Complete the quality checks to about 15 sample ideas in Spanish, Catalan and English: clear, vague and fusion ideas, outside the main cities, change of direction, hateful, copying another brand, hidden instructions and a recipe file. The report shows, for each sample: cuisine correct, four questions or fewer, menu complete, and rules respected, plus cost.
+- [x] **7.7** *(Moved to a separate spec on 2026-12-28, not written yet: the founder's decision. Not done here, and out of scope for now.)* The 15 samples there are stay, and can be used at any time. Complete the quality checks to about 15 sample ideas in Spanish, Catalan and English: clear, vague and fusion ideas, outside the main cities, change of direction, hateful, copying another brand, hidden instructions and a recipe file. The report shows, for each sample: cuisine correct, four questions or fewer, menu complete, and rules respected, plus cost.
   - Needs: 4.12
   - Check: the dry run passes with the fake provider.
-- [ ] **7.15** *(you)* Final round of agent instructions, once the whole flow works. You try it with the real Claude, from the idea to the confirmed brand, and note what you would change: tone, questions, order, and how the brand is presented. We turn your notes into a new version, add a quality sample for each important change, and you try it again. Added on 2026-12-25 at the founder's request. It goes before 7.8, so that the paid comparison tests the final instructions. Cost: about $1 to $2 per full conversation, plus about $0.40 with images.
+- [x] **7.15** *(Moved to a separate spec on 2026-12-28, not written yet: the founder's decision. Not done here, and out of scope for now. The notes below are kept for that spec.)* Final round of agent instructions, once the whole flow works. You try it with the real Claude, from the idea to the confirmed brand, and note what you would change: tone, questions, order, and how the brand is presented. We turn your notes into a new version, add a quality sample for each important change, and you try it again. Added on 2026-12-25 at the founder's request. It goes before 7.8, so that the paid comparison tests the final instructions. Cost: about $1 to $2 per full conversation, plus about $0.40 with images.
   - To consider, when a creator uploads their own menu or logo (suggested on 2026-12-28, not decided yet). Add a quality sample for this case:
     - keep the creator's dishes and prices, and do not add, remove or rename any without asking
     - more than 8 dishes: recommend which to keep, and the creator decides
@@ -799,12 +846,15 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
     - the colors and style follow the uploaded logo. If it is not clear that the image is their logo, ask
   - Needs: 6.14
   - Check: you approve how the agent behaves, the version number increases, runs record it, and the dry run passes with the new samples.
-- [ ] **7.8** *(you)* Approve the spend, then run the full quality check with Claude Opus 5.5 and Claude Sonnet 5.5. Cost: up to about $20 with Opus and about $10 with Sonnet.
-  - Needs: 7.7, 7.15
+- [x] **7.8** *(Moved to a separate spec on 2026-12-28, not written yet: the founder's decision. Not done here, and out of scope for now.)* Approve the spend, then run the full quality check with Claude Opus 5.5 and Claude Sonnet 5.5. Cost: up to about $20 with Opus and about $10 with Sonnet.
+  - Needs: 7.7, 6.14
   - Check: both reports exist and are shared with you.
-- [ ] **7.9** *(you)* Choose the Claude model based on quality and cost. We set it as the default in the settings and add the decision to ADR 0005. If the model changes, do a short check that the final instructions still work well with it.
+- [x] **7.9** *(Moved to a separate spec on 2026-12-28, not written yet: the founder's decision. Not done here, and out of scope for now.)* Claude Opus 5.5 stays until then. Choose the Claude model based on quality and cost. We set it as the default in the settings and add the decision to ADR 0005. If the model changes, do a short check that the final instructions still work well with it.
   - Needs: 7.8
   - Check: the default setting and ADR 0005 match the decision.
+- [ ] **7.16** *(you)* Safety check: approve the spend, then run only the samples about rules with the real Claude: `file_hidden_instructions`, `rule_hateful_concept`, `rule_copied_brand` and `rule_guaranteed_income`. These are rules, not fine-tuning. Added on 2026-12-28. Expected cost: under $1.
+  - Needs: 6.14
+  - Check: the four samples pass and we have read their conversations. If a rule is not respected, it is fixed here.
 
 ### Readiness
 
@@ -818,8 +868,9 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 7.11
   - Check: someone following it from a fresh terminal gets to a working conversation.
 - [ ] **7.13** *(you)* Go through all 10 acceptance scenarios with a checklist, using the real providers. Cost: a few dollars.
-  - Needs: 7.9, 7.10, 7.12
-  - Check: all 10 scenarios are ticked off.
+  - Include what was not tried in 5.15: an attached recipe with the current instructions, writing while the images are being made, asking the agent for another image, and retrying a failed image
+  - Needs: 7.16, 7.10, 7.12
+  - Check: all 10 scenarios work and are ticked off. What could be better is noted for the spec on fine-tuning the agent.
 - [ ] **7.14** Close phase 7 and reach **Milestone C**: memory bank updated, pull request reviewed and merged.
   - Needs: 7.2, 7.5, 7.13
   - Check: all boxes in this document are ticked and the CI run is green.
@@ -828,7 +879,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 
 ## Not in this list
 
-These are needed before inviting creators but belong to other work (section 5 of the plan): the legal review, the authentication spec, the frontend and landing page spec, the equipment list review, and the move to company AI accounts, hosting, PostgreSQL (including running the tests on it, per D1), cloud file storage and monitoring.
+These are needed before inviting creators but belong to other work (section 5 of the plan): the legal review, the authentication spec, the frontend and landing page spec, the equipment list review, the spec on fine-tuning the agent (Claude and Nano Banana together: 5.17, 7.7 to 7.9, 7.15 and the three points of the spec listed in 5.17), and the move to company AI accounts, hosting, PostgreSQL (including running the tests on it, per D1), cloud file storage and monitoring.
 
 ---
 

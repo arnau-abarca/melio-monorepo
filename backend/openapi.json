@@ -769,74 +769,6 @@
         }
       }
     },
-    "/v1/studio/brands/{brand_id}": {
-      "get": {
-        "tags": [
-          "Studio: brands"
-        ],
-        "summary": "See my brand and what is still missing",
-        "operationId": "open_brand_v1_studio_brands__brand_id__get",
-        "security": [
-          {
-            "DevCreator": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "brand_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Brand Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BrandDetailOut"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not authenticated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Not valid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The brand does not exist",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/studio/brands/{brand_id}/versions": {
       "get": {
         "tags": [
@@ -895,6 +827,331 @@
           },
           "404": {
             "description": "The brand does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/studio/brands/{brand_id}": {
+      "get": {
+        "tags": [
+          "Studio: brands"
+        ],
+        "summary": "See my brand, its images and what is still missing",
+        "operationId": "open_brand_v1_studio_brands__brand_id__get",
+        "security": [
+          {
+            "DevCreator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "brand_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Brand Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandWithImagesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The brand does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/studio/brands/{brand_id}/accept-concept": {
+      "post": {
+        "tags": [
+          "Studio: brands"
+        ],
+        "summary": "Accept the written concept",
+        "description": "Only the creator can do it, never the assistant. The logos and images are made next, in\nthe background.\n\nWhat it needs is in `missing.to_accept` of the brand. Accepting again changes nothing.",
+        "operationId": "accept_concept_v1_studio_brands__brand_id__accept_concept_post",
+        "security": [
+          {
+            "DevCreator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "brand_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Brand Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandWithImagesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The brand does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`concept_incomplete`, with the list in `details.missing`, or `brand_confirmed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/studio/brands/{brand_id}/images/{image_id}/retry": {
+      "post": {
+        "tags": [
+          "Studio: brands"
+        ],
+        "summary": "Retry a failed image",
+        "description": "It is made again in the background, usually in less than a minute, so the answer is\n`pending`.",
+        "operationId": "retry_image_v1_studio_brands__brand_id__images__image_id__retry_post",
+        "security": [
+          {
+            "DevCreator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "brand_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Brand Id"
+            }
+          },
+          {
+            "name": "image_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Image Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The brand or the image does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`image_status_conflict` if it has not failed, `too_many_images` or `brand_confirmed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/studio/brands/{brand_id}/logo": {
+      "post": {
+        "tags": [
+          "Studio: brands"
+        ],
+        "summary": "Choose the logo of my brand",
+        "description": "It can be changed for another one later. Each change is a new version of the brand.\n\nIf it is chosen before accepting the concept, no logos are made.",
+        "operationId": "choose_logo_v1_studio_brands__brand_id__logo_post",
+        "security": [
+          {
+            "DevCreator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "brand_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Brand Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandWithImagesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The brand or the file does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`not_a_logo_of_this_brand`, `logo_not_an_image` or `brand_confirmed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1339,6 +1596,19 @@
           "identity": {
             "$ref": "#/components/schemas/IdentityOut"
           },
+          "logo_file_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo File Id",
+            "description": "The chosen logo: its creator downloads it with `/files/{id}`"
+          },
           "strategy": {
             "$ref": "#/components/schemas/StrategyOut"
           },
@@ -1394,6 +1664,7 @@
           "summary",
           "city",
           "identity",
+          "logo_file_id",
           "strategy",
           "production",
           "estimated_fields",
@@ -1404,153 +1675,6 @@
         ],
         "title": "BrandContentOut",
         "description": "Everything in a brand, now or in an earlier version."
-      },
-      "BrandDetailOut": {
-        "properties": {
-          "status": {
-            "$ref": "#/components/schemas/BrandStatus"
-          },
-          "main_cuisine": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/CuisineOut"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "secondary_cuisine": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/CuisineOut"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Only for a fusion"
-          },
-          "food_format": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/FoodFormatOut"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "summary": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Summary"
-          },
-          "city": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/CityOut"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "identity": {
-            "$ref": "#/components/schemas/IdentityOut"
-          },
-          "strategy": {
-            "$ref": "#/components/schemas/StrategyOut"
-          },
-          "production": {
-            "$ref": "#/components/schemas/ProductionOut"
-          },
-          "estimated_fields": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Estimated Fields",
-            "description": "Of identity, strategy and production. The fields that the assistant estimated or proposed. The creator gave the rest."
-          },
-          "dishes": {
-            "items": {
-              "$ref": "#/components/schemas/DishOut"
-            },
-            "type": "array",
-            "title": "Dishes",
-            "description": "In the order of the menu"
-          },
-          "recipes": {
-            "items": {
-              "$ref": "#/components/schemas/RecipeOut"
-            },
-            "type": "array",
-            "title": "Recipes",
-            "description": "Oldest first"
-          },
-          "average_dish_price": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Money"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Of the dishes that have a price"
-          },
-          "desired_earnings": {
-            "$ref": "#/components/schemas/DesiredEarningsOut",
-            "description": "The answer for the whole menu"
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "version": {
-            "type": "integer",
-            "title": "Version",
-            "description": "The number of the current version. 0 if it is still new."
-          },
-          "missing": {
-            "$ref": "#/components/schemas/MissingOut"
-          }
-        },
-        "type": "object",
-        "required": [
-          "status",
-          "main_cuisine",
-          "secondary_cuisine",
-          "food_format",
-          "summary",
-          "city",
-          "identity",
-          "strategy",
-          "production",
-          "estimated_fields",
-          "dishes",
-          "recipes",
-          "average_dish_price",
-          "desired_earnings",
-          "id",
-          "created_at",
-          "version",
-          "missing"
-        ],
-        "title": "BrandDetailOut"
       },
       "BrandOut": {
         "properties": {
@@ -1693,6 +1817,190 @@
           "brand"
         ],
         "title": "BrandVersionOut"
+      },
+      "BrandWithImagesOut": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/BrandStatus"
+          },
+          "main_cuisine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CuisineOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "secondary_cuisine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CuisineOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only for a fusion"
+          },
+          "food_format": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FoodFormatOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CityOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "identity": {
+            "$ref": "#/components/schemas/IdentityOut"
+          },
+          "logo_file_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo File Id",
+            "description": "The chosen logo: its creator downloads it with `/files/{id}`"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/StrategyOut"
+          },
+          "production": {
+            "$ref": "#/components/schemas/ProductionOut"
+          },
+          "estimated_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Estimated Fields",
+            "description": "Of identity, strategy and production. The fields that the assistant estimated or proposed. The creator gave the rest."
+          },
+          "dishes": {
+            "items": {
+              "$ref": "#/components/schemas/DishOut"
+            },
+            "type": "array",
+            "title": "Dishes",
+            "description": "In the order of the menu"
+          },
+          "recipes": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeOut"
+            },
+            "type": "array",
+            "title": "Recipes",
+            "description": "Oldest first"
+          },
+          "average_dish_price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of the dishes that have a price"
+          },
+          "desired_earnings": {
+            "$ref": "#/components/schemas/DesiredEarningsOut",
+            "description": "The answer for the whole menu"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "The number of the current version. 0 if it is still new."
+          },
+          "concept_accepted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept Accepted At",
+            "description": "When the creator accepted the written concept. Later changes do not undo it."
+          },
+          "missing": {
+            "$ref": "#/components/schemas/MissingOut"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/ImageOut"
+            },
+            "type": "array",
+            "title": "Images",
+            "description": "In the order in which they were asked for. Empty until the written concept is accepted. Ask again after a few seconds while any of them is `pending`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "main_cuisine",
+          "secondary_cuisine",
+          "food_format",
+          "summary",
+          "city",
+          "identity",
+          "logo_file_id",
+          "strategy",
+          "production",
+          "estimated_fields",
+          "dishes",
+          "recipes",
+          "average_dish_price",
+          "desired_earnings",
+          "id",
+          "created_at",
+          "version",
+          "concept_accepted_at",
+          "missing",
+          "images"
+        ],
+        "title": "BrandWithImagesOut"
       },
       "CityOut": {
         "properties": {
@@ -2468,6 +2776,19 @@
           "identity": {
             "$ref": "#/components/schemas/IdentityOut"
           },
+          "logo_file_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo File Id",
+            "description": "The chosen logo: its creator downloads it with `/files/{id}`"
+          },
           "strategy": {
             "$ref": "#/components/schemas/StrategyOut"
           },
@@ -2528,6 +2849,19 @@
             "title": "Version",
             "description": "The number of the current version. 0 if it is still new."
           },
+          "concept_accepted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept Accepted At",
+            "description": "When the creator accepted the written concept. Later changes do not undo it."
+          },
           "missing": {
             "$ref": "#/components/schemas/MissingOut"
           },
@@ -2584,6 +2918,7 @@
           "summary",
           "city",
           "identity",
+          "logo_file_id",
           "strategy",
           "production",
           "estimated_fields",
@@ -2594,6 +2929,7 @@
           "id",
           "created_at",
           "version",
+          "concept_accepted_at",
           "missing",
           "missing_from_concept",
           "creator",
@@ -2992,6 +3328,115 @@
         ],
         "title": "IdentityOut"
       },
+      "ImageKind": {
+        "type": "string",
+        "enum": [
+          "logo",
+          "main",
+          "packaging",
+          "dish"
+        ],
+        "title": "ImageKind"
+      },
+      "ImageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ImageKind"
+          },
+          "logo_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Number",
+            "description": "Only for a logo made by Melio: how to refer to it in the conversation"
+          },
+          "dish_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dish Id",
+            "description": "Only for the image of a dish"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ImageProgress"
+          },
+          "file_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id",
+            "description": "Once it is ready"
+          },
+          "download_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Download Link",
+            "description": "Once it is ready"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Only if it failed: the code of the reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "logo_number",
+          "dish_id",
+          "status",
+          "file_id",
+          "download_link",
+          "error"
+        ],
+        "title": "ImageOut"
+      },
+      "ImageProgress": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "ready",
+          "failed"
+        ],
+        "title": "ImageProgress",
+        "description": "What people need to know: waiting and being made are the same for them."
+      },
       "Item": {
         "type": "string",
         "enum": [
@@ -3018,6 +3463,22 @@
           "en"
         ],
         "title": "Language"
+      },
+      "LogoIn": {
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "File Id",
+            "description": "A logo made by Melio for this brand, or one of my own attached images"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "file_id"
+        ],
+        "title": "LogoIn"
       },
       "Market": {
         "type": "string",

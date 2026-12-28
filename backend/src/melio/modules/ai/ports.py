@@ -1,4 +1,5 @@
-"""The socket for a conversation model (task 2.5). Nothing here belongs to a vendor.
+"""The sockets for a conversation model (task 2.5) and an image generator (task 5.1). Nothing
+here belongs to a vendor.
 
 A conversation is only ever added to. Earlier messages must be sent again exactly as they
 were: the model can reject an altered history, and an unchanged one costs much less.
@@ -171,4 +172,56 @@ class LlmProvider(Protocol):
 
     def stream_turn(self, request: TurnRequest) -> AsyncIterator[TextPiece | TurnResult]:
         """Pieces of text as they are written, then one `TurnResult`. Raises `LlmError`."""
+        ...
+
+
+class ImageShape(StrEnum):
+    SQUARE = "square"
+    LANDSCAPE = "landscape"  # 4:3
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ImageRequest:
+    """One image. Everything the generator knows is here, so no contact details go in it."""
+
+    prompt: str
+    shape: ImageShape
+    transparent_background: bool = False  # for logos. The image is then a PNG
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ImageUsage:
+    """Separate counts, because each has its own price."""
+
+    input_tokens: int = 0
+    text_output_tokens: int = 0  # what the model thinks or writes besides the image
+    image_output_tokens: int = 0
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GeneratedImage:
+    data: bytes
+    media_type: Literal["image/png", "image/jpeg"]
+    usage: ImageUsage
+    model: str
+
+
+class ImageError(DomainError):
+    """The image could not be made. The message is safe to show and has no provider details."""
+
+    default_code = "image_unavailable"
+
+    def __init__(
+        self, message: str, *, code: str | None = None, usage: ImageUsage | None = None
+    ) -> None:
+        super().__init__(message, code=code)
+        self.usage = usage  # a failed image can cost something too
+
+
+class ImageGenerator(Protocol):
+    @property
+    def model(self) -> str: ...
+
+    async def generate(self, request: ImageRequest) -> GeneratedImage:
+        """Takes 10 to 25 seconds with a real provider. Raises `ImageError`."""
         ...

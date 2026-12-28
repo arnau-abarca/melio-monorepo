@@ -6,6 +6,7 @@ from uuid import UUID
 from melio.infra.context import Context
 from melio.modules.ai.application.conversations import VisibleMessage, visible_messages
 from melio.modules.ai.domain.conversation import Conversation
+from melio.modules.ai.infrastructure.images import ImageJobRepository
 from melio.modules.ai.infrastructure.repository import ConversationRepository
 
 
@@ -22,5 +23,7 @@ async def get_visible_messages(ctx: Context, conversation_id: UUID) -> list[Visi
 
 
 async def get_ai_cost_micro_usd(ctx: Context, conversation_id: UUID) -> int:
-    """What all the runs of a conversation cost, failed ones included, in millionths of a dollar."""
-    return await ConversationRepository(ctx.session).total_cost_micro_usd(conversation_id)
+    """What all the runs and images of a conversation cost, failed ones included, in millionths
+    of a dollar."""
+    runs = await ConversationRepository(ctx.session).total_cost_micro_usd(conversation_id)
+    return runs + await ImageJobRepository(ctx.session).total_cost_micro_usd(conversation_id)

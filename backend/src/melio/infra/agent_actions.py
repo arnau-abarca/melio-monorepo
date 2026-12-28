@@ -37,6 +37,9 @@ class ActionScope:
     conversation_id: UUID
     messages: tuple[CreatorWords, ...]  # all of the creator's, oldest first
     creator_words: str  # the message being answered, exactly as the creator wrote it
+    # The files of the logos made for the brand, in order: the first is logo 1. None: not ready
+    # or failed. The numbers never change.
+    generated_logos: tuple[UUID | None, ...] = ()
 
 
 class ActionInput(BaseModel):

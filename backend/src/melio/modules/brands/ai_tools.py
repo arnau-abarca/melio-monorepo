@@ -7,6 +7,7 @@ the model can never reword them (FR-11).
 from collections.abc import Mapping
 from decimal import Decimal
 from typing import Annotated, Any, Literal, Self
+from uuid import UUID
 
 from pydantic import Field, WithJsonSchema, model_validator
 
@@ -28,6 +29,7 @@ from melio.modules.brands.application.for_ai import (
     missing_for_ai,
     recipes_for_ai,
 )
+from melio.modules.brands.application.logo import logo_with_number
 from melio.modules.brands.application.recipes import (
     RecipePart,
     original_from_file,
@@ -164,6 +166,14 @@ class ChangedDishInput(_DishInput):
     new_name: str | None = Field(None, description="Only to rename it.")
 
 
+class LogoInput(ActionInput):
+    source: Literal["file", "generated"] = Field(
+        description="`file` is an image that the creator attached, and `generated` is a logo "
+        "made by Melio."
+    )
+    number: int = Field(description="The number of the file, or of the logo made by Melio.")
+
+
 class SaveBrandDraftInput(_MarkedInput):
     name: str | None = Field(None, description="The name of the restaurant.")
     story: str | None = Field(None, description="Up to 2000 characters.")
@@ -174,6 +184,11 @@ class SaveBrandDraftInput(_MarkedInput):
     typography: str | None = None
     logo_idea: str | None = Field(
         None, description="What the logo could look like, in one to three sentences."
+    )
+    logo: LogoInput | None = Field(
+        None,
+        description="The logo of the brand. Only when the creator clearly says which image they "
+        "want as their logo. Never choose it for them.",
     )
     packaging_idea: str | None = Field(
         None,
@@ -205,7 +220,7 @@ class SaveBrandDraftInput(_MarkedInput):
     )
 
 
-def _draft(ctx: Context, given: SaveBrandDraftInput) -> BrandDraft:
+def _draft(ctx: Context, given: SaveBrandDraftInput, logo_file_id: UUID | None) -> BrandDraft:
     colors = equipment = complexity = None
     if given.colors is not None:
         colors = tuple(Color(color.hex, color.name) for color in given.colors)
@@ -247,16 +262,19 @@ def _draft(ctx: Context, given: SaveBrandDraftInput) -> BrandDraft:
             )
             for dish in given.add_dishes
         ),
+        logo_file_id=logo_file_id,
     )
 
 
 async def _save_brand_draft(
     ctx: Context, scope: ActionScope, given: SaveBrandDraftInput
 ) -> Mapping[str, Any]:
+    logo = given.logo
+    logo_file_id = await logo_with_number(ctx, scope, logo.source, logo.number) if logo else None
     brand = await save_brand_draft(
         ctx,
         scope.brand_id,
-        _draft(ctx, given),
+        _draft(ctx, given, logo_file_id),
         creator_id=scope.creator_id,
         actor=ActorType.AGENT,
     )
@@ -406,8 +424,8 @@ AGENT_ACTIONS: tuple[AgentAction[Any], ...] = (
     AgentAction(
         name="save_brand_draft",
         description=(
-            "Saves any part of the brand: identity, strategy, production and dishes. Send only "
-            "what is new or changes; what you leave out keeps its saved value. It saves "
+            "Saves any part of the brand: identity, logo, strategy, production and dishes. Send "
+            "only what is new or changes; what you leave out keeps its saved value. It saves "
             "everything or, if something is wrong, nothing. The cuisine, food format, summary "
             "and city go in `save_restaurant_concept`. It returns the version "
             "number, the prices and desired earnings, and what is still missing."

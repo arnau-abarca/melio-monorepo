@@ -52,10 +52,25 @@ Last updated: 2026-12-28
 - Phase 4, tasks 4.11 to 4.13: agent instructions `brand_builder_v6` (v2 plus files and recipes), two more quality samples (15 in total) and a test of the whole flow. 694 tests and the free run of the samples pass.
 - Phase 4, task 4.14: the founder tried a PDF recipe and a damaged file with the real Claude ($0.27), and both work.
 - Phase 4, code review of pull request #7, with its twelve findings fixed (recipes saved cut short, from the wrong message or as a scanner's watermark, words of a recipe that were not found, text lost in Word documents, good PDFs reported as damaged, 16-bit scans seen as blank, RTF accepted as text, files not mentioned after a refusal, too few steps for several recipes, and files left behind by a failed upload). 707 tests pass.
+- Phase 4 closed: pull request #7 merged into `main` on 2026-12-28. Creators can share files, and their recipes are kept with the original text.
+- Phase 5, task 5.1: the `ImageGenerator` port and a free test generator. 712 tests pass.
+- Phase 5, task 5.2: the Nano Banana 3 adapter and the price of each image. 734 tests pass. A real logo and a real dish photo came out well ($0.10 in total).
+- Phase 5, tasks 5.3 and 5.4: SVG cleaning is not needed, and image jobs are saved in the database (`ai_image_jobs`). 742 tests pass.
+- Phase 5, task 5.5: the background worker, which starts with the API and resumes unfinished images after a restart. 750 tests pass.
+- Phase 5, task 5.6: the creator accepts the written concept (`POST /v1/studio/brands/{id}/accept-concept`). The agent cannot. 758 tests pass.
+- Phase 5, task 5.7: accepting the concept asks for its images: three logos, a main image, a packaging image and one per dish. 764 tests pass.
+- Phase 5, task 5.8: the worker makes each image from the brand, saves it with the files of the creator and adds its cost to the conversation. A real logo and dish photo made this way came out well ($0.10 together). 771 tests pass.
+- Phase 5, task 5.9: at most 40 images per conversation, without counting failed ones. 776 tests pass.
+- Phase 5, task 5.10: the creator can retry a failed image (`POST /v1/studio/brands/{id}/images/{image_id}/retry`). 781 tests pass.
+- Phase 5, task 5.11: the agent can ask for more images (`request_image`) once the concept is accepted, with instructions `brand_builder_v7`. 796 tests pass.
+- Phase 5, task 5.12: the creator chooses the logo (`POST /v1/studio/brands/{id}/logo`), one that Melio made or their own, and the agent can save that choice. 802 tests pass.
+- Phase 5, task 5.13: the creator's brand view shows the images with their status and download link, and the agent knows how they are. 807 tests pass.
+- Phase 5, task 5.14: tests of scenarios 4 (own logo and PDF recipe) and 9 (an image fails, the chat goes on and the retry succeeds). 809 tests pass.
+- Phase 5, task 5.15: the founder went from an idea to the chosen logo with the real Claude and Nano Banana ("Mar i Múscul", 11 images, $0.92) and confirmed that it works. How the agent behaves needs serious improvement, in a separate spec: their feedback is in 5.17. The code review of pull request 8 found four problems, all fixed and tested, but not tried with the real providers. 817 tests pass.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: closing phase 4 (4.15), then phases 5 to 7.
+- Implement the AI Brand Builder backend: phases 5 to 7, continuing with task 5.16. Fine-tuning how the agent behaves (5.17, 7.7 to 7.9 and 7.15) moved to a separate spec, not written yet.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.

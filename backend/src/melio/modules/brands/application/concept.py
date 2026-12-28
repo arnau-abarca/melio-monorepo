@@ -53,6 +53,11 @@ async def get_brand(ctx: Context, brand_id: UUID, *, creator_id: UUID) -> Brand:
     return await BrandRepository(ctx.session).get(brand_id, creator_id=creator_id)
 
 
+async def read_brand(session: AsyncSession, brand_id: UUID, *, creator_id: UUID) -> Brand:
+    """Like `get_brand`, for the subscribers of an event, which only have the transaction."""
+    return await BrandRepository(session).get(brand_id, creator_id=creator_id)
+
+
 async def list_brands(ctx: Context, *, creator_id: UUID) -> list[Brand]:
     return await BrandRepository(ctx.session).list_for_creator(creator_id)
 

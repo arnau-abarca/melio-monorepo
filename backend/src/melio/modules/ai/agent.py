@@ -25,6 +25,8 @@ from melio.modules.ai.application.agent_context import (
     build_request,
     note_if_changed,
 )
+from melio.modules.ai.application.image_action import REQUEST_IMAGE
+from melio.modules.ai.application.images import generated_logos
 from melio.modules.ai.domain.conversation import (
     AiRun,
     CompleteMark,
@@ -233,6 +235,7 @@ class Agent:
             messages = await repository.messages(conversation_id)
             history = usable_history(messages)
             found = await files.list_files(ctx, conversation_id, creator_id=creator_id)
+            logos = await generated_logos(ctx, conversation.brand_id)
         attached = await attached_files(self.storage, found) if _has_files(history) else {}
         scope = ActionScope(
             creator_id=creator_id,
@@ -244,6 +247,7 @@ class Agent:
                 if isinstance(message.item, CreatorMessage)
             ),
             creator_words=_words_to_answer(history),
+            generated_logos=logos,
         )
 
         any_text = False
@@ -317,7 +321,7 @@ class Agent:
                 if not outcome.is_error
             ]
             await self._save_language(ctx, conversation, done)
-            if done:
+            if any(call.name != REQUEST_IMAGE.name for call in done):
                 brand = await brands.get_brand(ctx, scope.brand_id, creator_id=scope.creator_id)
         tally.actions += [call.name for call in result.action_calls]
         return results, brand

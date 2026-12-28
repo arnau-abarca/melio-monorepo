@@ -27,4 +27,5 @@ class FileRecord(RecordMixin, Base):
     problem: Mapped[str | None] = mapped_column(String(20))
     text: Mapped[str | None] = mapped_column(Text)
     text_is_cut: Mapped[bool]
-    rights_confirmed_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    is_generated: Mapped[bool]
+    rights_confirmed_at: Mapped[datetime | None] = mapped_column(UtcDateTime)

@@ -1,12 +1,13 @@
 """Database tables of the brands module (tasks 2.3, 3.6 and 3.7)."""
 
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import JSON, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from melio.infra.database import Base, RecordMixin
+from melio.infra.database import Base, RecordMixin, UtcDateTime
 
 # Unknown is an empty cell, not the JSON word "null".
 _OPTIONAL_JSON = JSON(none_as_null=True)
@@ -54,6 +55,7 @@ class BrandRecord(RecordMixin, Base):
     desired_earnings_currency: Mapped[str | None] = mapped_column(String(3))
     # Belongs to the files module, so it is not a database link.
     logo_file_id: Mapped[UUID | None]
+    concept_accepted_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
 
     dishes: Mapped[list[DishRecord]] = relationship(
         order_by="DishRecord.position", cascade="all, delete-orphan", passive_deletes=True

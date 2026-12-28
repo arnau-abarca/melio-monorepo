@@ -10,6 +10,7 @@ from melio.infra.agent_actions import ActionScope, AgentAction, ApprovalLevel
 from melio.infra.context import Context
 from melio.kernel.errors import DomainError
 from melio.modules import brands
+from melio.modules.ai.application.image_action import REQUEST_IMAGE
 from melio.modules.ai.ports import ActionCall, ActionDefinition, ActionResult
 
 
@@ -70,5 +71,4 @@ def _json(content: Mapping[str, Any]) -> str:
     return json.dumps(content, ensure_ascii=False)
 
 
-# `ai` will add its own actions here, such as `request_image` in phase 5.
-brand_builder_actions = ActionRegistry(brands.AGENT_ACTIONS)
+brand_builder_actions = ActionRegistry([*brands.AGENT_ACTIONS, REQUEST_IMAGE])

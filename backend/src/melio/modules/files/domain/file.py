@@ -1,4 +1,4 @@
-"""A file that a creator attached, and the limits on them (tasks 4.2 and 4.3, FR-13)."""
+"""A creator's file, and the limits on the ones they attach (tasks 4.2, 4.3 and 5.8, FR-13)."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -78,8 +78,13 @@ class CreatorFile:
     problem: Problem | None
     text: str | None
     text_is_cut: bool
-    rights_confirmed_at: datetime
+    is_generated: bool = False  # Melio made it, so the creator did not attach it
+    rights_confirmed_at: datetime | None  # only of an attached one
     created_at: datetime
+
+    def __post_init__(self) -> None:
+        if self.is_generated is (self.rights_confirmed_at is not None):
+            raise ValueError("The rights are confirmed for attached files, and only for them")
 
     @property
     def can_be_read(self) -> bool:

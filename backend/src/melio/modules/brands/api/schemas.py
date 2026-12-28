@@ -211,6 +211,9 @@ class BrandContentOut(BaseModel):
     summary: str | None
     city: CityOut | None
     identity: IdentityOut
+    logo_file_id: UUID | None = Field(
+        description="The chosen logo: its creator downloads it with `/files/{id}`"
+    )
     strategy: StrategyOut
     production: ProductionOut
     estimated_fields: list[str] = Field(
@@ -242,6 +245,7 @@ class BrandContentOut(BaseModel):
                 logo_idea=_value(identity.logo_idea),
                 packaging_idea=_value(identity.packaging_idea),
             ),
+            logo_file_id=brand.logo_file_id,
             strategy=StrategyOut(
                 target_customer=_value(strategy.target_customer),
                 positioning=_value(strategy.positioning),
@@ -289,6 +293,9 @@ class BrandDetailOut(BrandContentOut):
     id: UUID
     created_at: datetime
     version: int = Field(description="The number of the current version. 0 if it is still new.")
+    concept_accepted_at: datetime | None = Field(
+        description="When the creator accepted the written concept. Later changes do not undo it."
+    )
     missing: MissingOut
 
     @classmethod
@@ -298,6 +305,7 @@ class BrandDetailOut(BrandContentOut):
             id=view.brand.id,
             created_at=view.brand.created_at,
             version=view.version,
+            concept_accepted_at=view.brand.concept_accepted_at,
             missing=MissingOut(
                 to_accept=[MissingItemOut.from_domain(item) for item in view.to_accept],
                 to_confirm=[MissingItemOut.from_domain(item) for item in view.to_confirm],

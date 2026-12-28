@@ -167,6 +167,7 @@ def _fill(record: BrandRecord, brand: Brand) -> None:
         earnings.amount if earnings else None
     )
     record.logo_file_id = brand.logo_file_id
+    record.concept_accepted_at = brand.concept_accepted_at
     saved = {dish.id: dish for dish in record.dishes}
     record.dishes = [
         _fill_dish(saved.get(dish.id) or DishRecord(id=dish.id), dish, position)
@@ -363,5 +364,6 @@ def _to_brand(record: BrandRecord) -> Brand:
         recipes=tuple(_to_recipe(recipe) for recipe in record.recipes),
         desired_earnings=_to_earnings(record),
         logo_file_id=record.logo_file_id,
+        concept_accepted_at=record.concept_accepted_at,
         created_at=record.created_at,
     )
