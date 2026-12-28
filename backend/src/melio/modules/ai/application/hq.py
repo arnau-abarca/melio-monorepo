@@ -1,5 +1,6 @@
-"""Reading every creator's conversations (task 2.21). For HQ only."""
+"""Reading every creator's conversations (tasks 2.21 and 6.11). For HQ only."""
 
+from collections import Counter
 from collections.abc import Iterable
 from uuid import UUID
 
@@ -27,3 +28,10 @@ async def get_ai_cost_micro_usd(ctx: Context, conversation_id: UUID) -> int:
     of a dollar."""
     runs = await ConversationRepository(ctx.session).total_cost_micro_usd(conversation_id)
     return runs + await ImageJobRepository(ctx.session).total_cost_micro_usd(conversation_id)
+
+
+async def get_ai_costs_micro_usd(ctx: Context) -> dict[UUID, int]:
+    """The same, of all the conversations at once. Without the ones that cost nothing yet."""
+    runs = Counter(await ConversationRepository(ctx.session).costs_micro_usd())
+    runs.update(await ImageJobRepository(ctx.session).costs_micro_usd())
+    return dict(runs)

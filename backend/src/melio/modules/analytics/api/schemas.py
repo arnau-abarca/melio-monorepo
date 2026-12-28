@@ -15,6 +15,11 @@ from melio.modules import ai, brands, files, partners
 from melio.modules.analytics.api.exports import ExportLevel
 from melio.modules.analytics.application.brands import HqBrand, HqBrandPage, OpenedBrand
 from melio.modules.analytics.application.creators import HqCreator, HqCreatorPage
+from melio.modules.analytics.application.metrics import (
+    DAYS_TO_CONFIRM,
+    ConfirmationMetrics,
+    JourneyGroup,
+)
 
 Cents = Annotated[int, Field(ge=0, le=brands.MAX_AMOUNT.amount_minor, examples=[1250])]
 
@@ -264,4 +269,70 @@ class ConceptSummaryOut(BaseModel):
                 FoodFormatCountOut(food_format=food_format, concepts=concepts)
                 for food_format, concepts in counts.by_food_format
             ],
+        )
+
+
+class ConversationGroupOut(BaseModel):
+    started: int = Field(description="Conversations")
+    concept_identified: int = Field(description="Of those, how many got to a main cuisine")
+    concept_accepted: int = Field(
+        description="How many creators accepted the written concept. It is not required for "
+        "confirming, so it can be lower than `confirmed`."
+    )
+    confirmed: int = Field(description="How many brands were confirmed, sooner or later")
+    ai_cost_micro_usd: int = Field(
+        description="Of all of them, in millionths of a dollar: 1000000 is $1"
+    )
+    ai_cost_per_conversation_micro_usd: int | None = Field(
+        description="Empty without conversations"
+    )
+    ai_cost_per_confirmed_brand_micro_usd: int | None = Field(
+        description="The cost of all the conversations, also the ones that stopped, divided by "
+        "the confirmed brands. Empty without any."
+    )
+
+    @classmethod
+    def from_domain(cls, group: JourneyGroup) -> Self:
+        return cls(**cls._values(group))
+
+    @staticmethod
+    def _values(group: JourneyGroup) -> dict[str, Any]:
+        return {
+            "started": group.started,
+            "concept_identified": group.concept_identified,
+            "concept_accepted": group.concept_accepted,
+            "confirmed": group.confirmed,
+            "ai_cost_micro_usd": group.ai_cost_micro_usd,
+            "ai_cost_per_conversation_micro_usd": group.cost_per_conversation,
+            "ai_cost_per_confirmed_brand_micro_usd": group.cost_per_confirmed_brand,
+        }
+
+
+class CompletedConversationsOut(ConversationGroupOut):
+    confirmed_in_time: int = Field(description="Within the 14 days: the ones that count")
+
+    @classmethod
+    def from_domain(cls, group: JourneyGroup) -> Self:
+        return cls(**cls._values(group), confirmed_in_time=group.confirmed_in_time)
+
+
+class ConfirmationMetricsOut(BaseModel):
+    days_to_confirm: int
+    confirmation_percentage: float | None = Field(
+        description="The success metric: of the conversations whose 14 days are over, how many "
+        "were confirmed in time. Empty if there are none yet.",
+        examples=[12.5],
+    )
+    completed: CompletedConversationsOut = Field(description="Started 14 or more days ago")
+    recent: ConversationGroupOut = Field(
+        description="Started less than 14 days ago. They do not count for the percentage yet."
+    )
+
+    @classmethod
+    def from_domain(cls, found: ConfirmationMetrics) -> Self:
+        return cls(
+            days_to_confirm=DAYS_TO_CONFIRM,
+            confirmation_percentage=found.completed.confirmation_percentage,
+            completed=CompletedConversationsOut.from_domain(found.completed),
+            recent=ConversationGroupOut.from_domain(found.recent),
         )

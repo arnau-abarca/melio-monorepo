@@ -2251,6 +2251,53 @@
           }
         ]
       }
+    },
+    "/v1/hq/metrics/brand-confirmation-rate": {
+      "get": {
+        "tags": [
+          "HQ: metrics"
+        ],
+        "summary": "See how many conversations end in a confirmed brand",
+        "description": "A conversation starts with the creator's first message. Those of internal testers are\nleft out. Those of the last 14 days are shown apart, because they still have time.",
+        "operationId": "brand_confirmation_rate_v1_hq_metrics_brand_confirmation_rate_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmationMetricsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "DevHQ": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -2852,6 +2899,76 @@
         ],
         "title": "ColorOut"
       },
+      "CompletedConversationsOut": {
+        "properties": {
+          "started": {
+            "type": "integer",
+            "title": "Started",
+            "description": "Conversations"
+          },
+          "concept_identified": {
+            "type": "integer",
+            "title": "Concept Identified",
+            "description": "Of those, how many got to a main cuisine"
+          },
+          "concept_accepted": {
+            "type": "integer",
+            "title": "Concept Accepted",
+            "description": "How many creators accepted the written concept. It is not required for confirming, so it can be lower than `confirmed`."
+          },
+          "confirmed": {
+            "type": "integer",
+            "title": "Confirmed",
+            "description": "How many brands were confirmed, sooner or later"
+          },
+          "ai_cost_micro_usd": {
+            "type": "integer",
+            "title": "Ai Cost Micro Usd",
+            "description": "Of all of them, in millionths of a dollar: 1000000 is $1"
+          },
+          "ai_cost_per_conversation_micro_usd": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Cost Per Conversation Micro Usd",
+            "description": "Empty without conversations"
+          },
+          "ai_cost_per_confirmed_brand_micro_usd": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Cost Per Confirmed Brand Micro Usd",
+            "description": "The cost of all the conversations, also the ones that stopped, divided by the confirmed brands. Empty without any."
+          },
+          "confirmed_in_time": {
+            "type": "integer",
+            "title": "Confirmed In Time",
+            "description": "Within the 14 days: the ones that count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "started",
+          "concept_identified",
+          "concept_accepted",
+          "confirmed",
+          "ai_cost_micro_usd",
+          "ai_cost_per_conversation_micro_usd",
+          "ai_cost_per_confirmed_brand_micro_usd",
+          "confirmed_in_time"
+        ],
+        "title": "CompletedConversationsOut"
+      },
       "ComplexityLevel": {
         "type": "string",
         "enum": [
@@ -2909,6 +3026,45 @@
         ],
         "title": "ConceptSummaryOut",
         "description": "Each concept is counted once in each list."
+      },
+      "ConfirmationMetricsOut": {
+        "properties": {
+          "days_to_confirm": {
+            "type": "integer",
+            "title": "Days To Confirm"
+          },
+          "confirmation_percentage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmation Percentage",
+            "description": "The success metric: of the conversations whose 14 days are over, how many were confirmed in time. Empty if there are none yet.",
+            "examples": [
+              12.5
+            ]
+          },
+          "completed": {
+            "$ref": "#/components/schemas/CompletedConversationsOut",
+            "description": "Started 14 or more days ago"
+          },
+          "recent": {
+            "$ref": "#/components/schemas/ConversationGroupOut",
+            "description": "Started less than 14 days ago. They do not count for the percentage yet."
+          }
+        },
+        "type": "object",
+        "required": [
+          "days_to_confirm",
+          "confirmation_percentage",
+          "completed",
+          "recent"
+        ],
+        "title": "ConfirmationMetricsOut"
       },
       "ConversationDetailOut": {
         "properties": {
@@ -2980,6 +3136,70 @@
           "can_retry"
         ],
         "title": "ConversationDetailOut"
+      },
+      "ConversationGroupOut": {
+        "properties": {
+          "started": {
+            "type": "integer",
+            "title": "Started",
+            "description": "Conversations"
+          },
+          "concept_identified": {
+            "type": "integer",
+            "title": "Concept Identified",
+            "description": "Of those, how many got to a main cuisine"
+          },
+          "concept_accepted": {
+            "type": "integer",
+            "title": "Concept Accepted",
+            "description": "How many creators accepted the written concept. It is not required for confirming, so it can be lower than `confirmed`."
+          },
+          "confirmed": {
+            "type": "integer",
+            "title": "Confirmed",
+            "description": "How many brands were confirmed, sooner or later"
+          },
+          "ai_cost_micro_usd": {
+            "type": "integer",
+            "title": "Ai Cost Micro Usd",
+            "description": "Of all of them, in millionths of a dollar: 1000000 is $1"
+          },
+          "ai_cost_per_conversation_micro_usd": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Cost Per Conversation Micro Usd",
+            "description": "Empty without conversations"
+          },
+          "ai_cost_per_confirmed_brand_micro_usd": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Cost Per Confirmed Brand Micro Usd",
+            "description": "The cost of all the conversations, also the ones that stopped, divided by the confirmed brands. Empty without any."
+          }
+        },
+        "type": "object",
+        "required": [
+          "started",
+          "concept_identified",
+          "concept_accepted",
+          "confirmed",
+          "ai_cost_micro_usd",
+          "ai_cost_per_conversation_micro_usd",
+          "ai_cost_per_confirmed_brand_micro_usd"
+        ],
+        "title": "ConversationGroupOut"
       },
       "ConversationListOut": {
         "properties": {

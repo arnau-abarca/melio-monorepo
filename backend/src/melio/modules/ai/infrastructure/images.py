@@ -76,6 +76,13 @@ class ImageJobRepository:
         )
         return int(total or 0)
 
+    async def costs_micro_usd(self) -> dict[UUID, int]:
+        """Of every conversation with images."""
+        query = select(
+            ImageJobRecord.conversation_id, func.sum(ImageJobRecord.cost_micro_usd)
+        ).group_by(ImageJobRecord.conversation_id)
+        return {one: int(cost) for one, cost in await self._session.execute(query)}
+
     async def _record(self, job_id: UUID, brand_id: UUID) -> ImageJobRecord:
         record = await self._session.get(ImageJobRecord, job_id)
         if record is None or record.brand_id != brand_id:

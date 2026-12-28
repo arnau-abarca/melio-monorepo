@@ -8,6 +8,7 @@ from melio.modules.ai.api.schemas import ImageOut, MessageOut
 from melio.modules.ai.application.conversations import VisibleMessage
 from melio.modules.ai.application.hq import (
     get_ai_cost_micro_usd,
+    get_ai_costs_micro_usd,
     get_conversations_of_brands,
     get_visible_messages,
 )
@@ -84,6 +85,7 @@ __all__ = [
     "VisibleMessage",
     "fail_image",
     "get_ai_cost_micro_usd",
+    "get_ai_costs_micro_usd",
     "get_conversations_of_brands",
     "get_visible_messages",
     "images_of_brand",

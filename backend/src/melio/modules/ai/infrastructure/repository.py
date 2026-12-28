@@ -145,6 +145,13 @@ class ConversationRepository:
         )
         return int(total or 0)
 
+    async def costs_micro_usd(self) -> dict[UUID, int]:
+        """Of every conversation with a run."""
+        query = select(RunRecord.conversation_id, func.sum(RunRecord.cost_micro_usd)).group_by(
+            RunRecord.conversation_id
+        )
+        return {one: int(cost) for one, cost in await self._session.execute(query)}
+
     async def _record(self, conversation_id: UUID, creator_id: UUID) -> ConversationRecord:
         record = await self._session.get(ConversationRecord, conversation_id)
         if record is None or record.creator_id != creator_id:

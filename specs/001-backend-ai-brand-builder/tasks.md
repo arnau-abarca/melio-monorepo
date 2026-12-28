@@ -801,7 +801,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 2.21
   - Check: tests cover drafts being included, and a Greek-Mexican brand counted once.
   - Done 2026-12-28: a concept counts as soon as its cuisine or its food format is known; what is not known yet has its own group, so both lists add up to the same total. Greek-Mexican and Mexican-Greek are the same combination. The concepts of internal testers are counted too, because FR-31 does not leave them out, unlike the metric of 6.11.
-- [ ] **6.11** `GET /v1/hq/metrics/brand-confirmation-rate` returns:
+- [x] **6.11** `GET /v1/hq/metrics/brand-confirmation-rate` returns:
   - conversations confirmed within 14 days of `ConversationStarted`, divided by conversations started
   - internal tests excluded
   - conversations under 14 days old shown separately
@@ -809,6 +809,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - AI cost per conversation and per confirmed brand
   - Needs: 6.1, 2.17
   - Check: tests with a fixed clock cover confirmation on day 13 and day 15, recent conversations, and internal testers being excluded.
+  - Done 2026-12-28: worked out from the recorded events. The percentage only looks at conversations whose 14 days are over; the ones under 14 days are in `recent`. Each group shows how many reached each stage: `confirmed` includes brands confirmed late, and `confirmed_in_time` does not. Accepting the concept is not required before confirming (open question of 6.1), so fewer may have accepted than confirmed. The cost per confirmed brand divides the cost of all the conversations, also the ones that stopped, by the confirmed brands.
 - [ ] **6.12** Add integration tests for scenarios 1 (Barcelona, from idea to confirmed brand, found and exported in HQ), 5 (Valencia recorded under `other`), 7 (both amounts in the export) and 8 (confirmation refused with the missing list).
   - Needs: 6.2, 6.6, 6.9
   - Check: all four tests pass.

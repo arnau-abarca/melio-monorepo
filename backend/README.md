@@ -101,6 +101,7 @@ On `/docs`, as HQ (**DevHQ**):
 - `GET /v1/hq/brands/{brand_id}` opens one with its dishes, versions, conversation, files, images, what the AI has cost and everything that has happened to it.
 - `GET /v1/hq/files/{file_id}` downloads one of those files or images.
 - `GET /v1/hq/concepts/summary` counts the concepts by cuisine and city, and by food format, including unfinished ones.
+- `GET /v1/hq/metrics/brand-confirmation-rate` shows how many conversations end in a confirmed brand within 14 days, where creators stop and what the AI costs. Internal testers are left out, so your own tests with them do not appear here.
 
 Melio records who opens a brand, downloads a file or exports data, and when.
 

@@ -1,4 +1,4 @@
-"""Event records and in-process subscribers (tasks 1.14 and 6.9).
+"""Event records and in-process subscribers (tasks 1.14, 6.9 and 6.11).
 
 An event is saved in the same transaction as the change that caused it, and its
 subscribers run in that transaction too. If anything fails, everything is undone.
@@ -68,6 +68,16 @@ async def events_about(session: AsyncSession, record_ids: Iterable[UUID]) -> lis
     query = (
         select(EventRecord)
         .where(EventRecord.record_id.in_(set(record_ids)))
+        .order_by(EventRecord.occurred_at, EventRecord.id)
+    )
+    return list(await session.scalars(query))
+
+
+async def events_of_types(session: AsyncSession, *types: str) -> list[EventRecord]:
+    """Of every creator, oldest first. For the metrics of HQ."""
+    query = (
+        select(EventRecord)
+        .where(EventRecord.type.in_(types))
         .order_by(EventRecord.occurred_at, EventRecord.id)
     )
     return list(await session.scalars(query))
