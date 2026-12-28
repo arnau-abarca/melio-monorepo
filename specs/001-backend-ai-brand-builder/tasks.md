@@ -781,9 +781,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 1.3
   - Check: unit tests for each dangerous starting character.
   - Done 2026-12-28: in `infra/csv_files.py`. Such text gets an apostrophe in front. The files have semicolons between columns and commas for decimals, for Excel in Spanish or Catalan. Opening one in a real spreadsheet is part of 6.13.
-- [ ] **6.6** `GET /v1/hq/brands/export`, with the same filters as the list, and two levels: one row per brand, or one row per dish with the dish's desired earnings (C10).
+- [x] **6.6** `GET /v1/hq/brands/export`, with the same filters as the list, and two levels: one row per brand, or one row per dish with the dish's desired earnings (C10).
   - Needs: 6.4, 6.5
   - Check: tests show both levels, and the dish level shows €1.50 and €2 (scenario 7).
+  - Done 2026-12-28: in `analytics/api/exports.py`. It exports every brand that meets the filters, without pages. The text of the recipes and of the conversation is not in the file: HQ reads it by opening the brand.
 - [ ] **6.7** `GET /v1/hq/creators` lists **all** creators, including those with no brand, with their number of brands and confirmed brands. `GET /v1/hq/creators/export` exports them to CSV (FR-29).
   - Needs: 6.5, 1.20
   - Check: tests include a creator who never started a conversation.

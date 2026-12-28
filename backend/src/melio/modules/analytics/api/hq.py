@@ -1,13 +1,20 @@
-"""HQ requests about brands (tasks 2.21, 3.12 and 6.4)."""
+"""HQ requests about brands (tasks 2.21, 3.12, 6.4 and 6.6)."""
 
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Response
 
 from melio.infra.context import RequestContext
+from melio.infra.csv_files import CSV_RESPONSE, csv_response
 from melio.infra.errors import ErrorResponse
-from melio.modules.analytics.api.schemas import BrandListIn, HqBrandDetailOut, HqBrandPageOut
+from melio.modules.analytics.api.exports import brands_to_csv
+from melio.modules.analytics.api.schemas import (
+    BrandExportIn,
+    BrandListIn,
+    HqBrandDetailOut,
+    HqBrandPageOut,
+)
 from melio.modules.analytics.application import brands
 
 router = APIRouter(prefix="/brands", tags=["HQ: brands"])
@@ -20,6 +27,24 @@ async def list_brands(
     """A brand must meet all the filters that are sent."""
     page = await brands.list_brands(ctx, asked.to_domain(), limit=asked.limit, before=asked.before)
     return HqBrandPageOut.from_domain(page)
+
+
+# Before `/{brand_id}`, which would take "export" for an ID.
+@router.get(
+    "/export",
+    summary="Export brands to a spreadsheet",
+    response_class=Response,
+    responses=CSV_RESPONSE,
+)
+async def export_brands(ctx: RequestContext, asked: Annotated[BrandExportIn, Query()]) -> Response:
+    """The same filters as the list, and without pages: every brand that meets them.
+
+    With `level=dish` there is one row for each dish of those brands, with the desired earnings
+    that apply to it. A brand without dishes has no rows there.
+    """
+    found = await brands.all_brands(ctx, asked.to_domain())
+    name = f"melio-{asked.level.value}-export-{ctx.clock.now():%Y-%m-%d}.csv"
+    return csv_response(brands_to_csv(found, asked.level), name)
 
 
 @router.get(

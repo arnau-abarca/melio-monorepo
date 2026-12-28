@@ -10,6 +10,9 @@ import io
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Any
+
+from fastapi import Response
 
 type Cell = str | int | Decimal | datetime | None
 
@@ -29,6 +32,26 @@ def to_csv(header: Sequence[str], rows: Iterable[Sequence[Cell]]) -> bytes:
         writer.writerow([_written(cell) for cell in row])
     # Excel only knows that it is UTF-8 by the mark that "utf-8-sig" puts first.
     return file.getvalue().encode("utf-8-sig")
+
+
+CSV_RESPONSE: dict[int | str, dict[str, Any]] = {
+    200: {
+        "description": "A CSV file for a spreadsheet",
+        "content": {"text/csv": {"schema": {"type": "string"}}},
+    }
+}
+
+
+def csv_response(content: bytes, name: str) -> Response:
+    """Downloaded with this name, which is ours: never text that somebody wrote."""
+    return Response(
+        content,
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{name}"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 def _written(cell: Cell) -> str:

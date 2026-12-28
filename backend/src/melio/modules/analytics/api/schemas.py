@@ -10,6 +10,7 @@ from melio.infra.schemas import RequestModel
 from melio.kernel.cities import City
 from melio.kernel.languages import Language
 from melio.modules import ai, brands, partners
+from melio.modules.analytics.api.exports import ExportLevel
 from melio.modules.analytics.application.brands import HqBrand, HqBrandPage, OpenedBrand
 
 Cents = Annotated[int, Field(ge=0, le=brands.MAX_AMOUNT.amount_minor, examples=[1250])]
@@ -64,6 +65,12 @@ class BrandFiltersIn(RequestModel):
 class BrandListIn(BrandFiltersIn):
     limit: int = Field(50, ge=1, le=100)
     before: UUID | None = Field(None, description="`next_before` of the previous page")
+
+
+class BrandExportIn(BrandFiltersIn):
+    level: ExportLevel = Field(
+        ExportLevel.BRAND, description="One row per brand, or one row per dish"
+    )
 
 
 class HqBrandOut(brands.BrandOut):

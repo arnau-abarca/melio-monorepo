@@ -4,7 +4,16 @@ Public functions for other modules are exported here.
 """
 
 from melio.modules.brands.ai_tools import AGENT_ACTIONS
-from melio.modules.brands.api.schemas import BrandDetailOut, BrandOut, BrandVersionOut
+from melio.modules.brands.api.schemas import (
+    BrandContentOut,
+    BrandDetailOut,
+    BrandOut,
+    BrandVersionOut,
+    CuisineOut,
+    DishOut,
+    EquipmentOut,
+    FoodFormatOut,
+)
 from melio.modules.brands.application.acceptance import accept_concept
 from melio.modules.brands.application.concept import (
     ConceptInput,
@@ -42,6 +51,7 @@ __all__ = [
     "MAX_AMOUNT",
     "MIN_DISHES",
     "Brand",
+    "BrandContentOut",
     "BrandDetailOut",
     "BrandDraft",
     "BrandFilters",
@@ -55,9 +65,13 @@ __all__ = [
     "ComplexityLevel",
     "ConceptInput",
     "Cuisine",
+    "CuisineOut",
+    "DishOut",
     "EarningsAnswer",
     "Equipment",
+    "EquipmentOut",
     "FoodFormat",
+    "FoodFormatOut",
     "Range",
     "accept_concept",
     "choose_logo",

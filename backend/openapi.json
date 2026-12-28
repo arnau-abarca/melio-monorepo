@@ -1711,6 +1711,314 @@
         }
       }
     },
+    "/v1/hq/brands/export": {
+      "get": {
+        "tags": [
+          "HQ: brands"
+        ],
+        "summary": "Export brands to a spreadsheet",
+        "description": "The same filters as the list, and without pages: every brand that meets them.\n\nWith `level=dish` there is one row for each dish of those brands, with the desired earnings\nthat apply to it. A brand without dishes has no rows there.",
+        "operationId": "export_brands_v1_hq_brands_export_get",
+        "security": [
+          {
+            "DevHQ": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "city",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "However it is written: BCN is Barcelona",
+              "title": "City"
+            },
+            "description": "However it is written: BCN is Barcelona"
+          },
+          {
+            "name": "cuisine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Cuisine"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Main or secondary",
+              "title": "Cuisine"
+            },
+            "description": "Main or secondary"
+          },
+          {
+            "name": "food_format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/FoodFormat"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Food Format"
+            }
+          },
+          {
+            "name": "equipment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Equipment"
+              },
+              "description": "Brands that need any of these",
+              "default": [],
+              "title": "Equipment"
+            },
+            "description": "Brands that need any of these"
+          },
+          {
+            "name": "average_price_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 20000,
+                  "minimum": 0,
+                  "examples": [
+                    1250
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Average dish price in cents: 1250 is €12.50",
+              "title": "Average Price From"
+            },
+            "description": "Average dish price in cents: 1250 is €12.50"
+          },
+          {
+            "name": "average_price_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 20000,
+                  "minimum": 0,
+                  "examples": [
+                    1250
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "In cents, included",
+              "title": "Average Price To"
+            },
+            "description": "In cents, included"
+          },
+          {
+            "name": "desired_earnings_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 20000,
+                  "minimum": 0,
+                  "examples": [
+                    1250
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Desired earnings per dish sold, in cents: 150 is €1.50. It looks at the amount for the menu and at those of single dishes.",
+              "title": "Desired Earnings From"
+            },
+            "description": "Desired earnings per dish sold, in cents: 150 is €1.50. It looks at the amount for the menu and at those of single dishes."
+          },
+          {
+            "name": "desired_earnings_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 20000,
+                  "minimum": 0,
+                  "examples": [
+                    1250
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "In cents, included",
+              "title": "Desired Earnings To"
+            },
+            "description": "In cents, included"
+          },
+          {
+            "name": "desired_earnings_answer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/EarningsAnswer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`not_asked` if there is no answer yet, for the menu or for any dish",
+              "title": "Desired Earnings Answer"
+            },
+            "description": "`not_asked` if there is no answer yet, for the menu or for any dish"
+          },
+          {
+            "name": "complexity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ComplexityLevel"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Complexity"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/BrandStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "created_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The day the conversation was opened, in UTC like all dates here",
+              "title": "Created From"
+            },
+            "description": "The day the conversation was opened, in UTC like all dates here"
+          },
+          {
+            "name": "created_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Included",
+              "title": "Created To"
+            },
+            "description": "Included"
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ExportLevel",
+              "description": "One row per brand, or one row per dish",
+              "default": "brand"
+            },
+            "description": "One row per brand, or one row per dish"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A CSV file for a spreadsheet",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/hq/brands/{brand_id}": {
       "get": {
         "tags": [
@@ -2928,6 +3236,14 @@
           "details"
         ],
         "title": "ErrorResponse"
+      },
+      "ExportLevel": {
+        "type": "string",
+        "enum": [
+          "brand",
+          "dish"
+        ],
+        "title": "ExportLevel"
       },
       "FileOut": {
         "properties": {
