@@ -123,7 +123,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     open_context = context_opener(app.state)
 
     async def make(job: ImageJob) -> None:
-        await make_image(open_context, images, job)
+        await make_image(open_context, images, app.state.storage, job)
 
     app.state.worker = Worker(open_context, make)
     app.state.turns = TurnRunner(

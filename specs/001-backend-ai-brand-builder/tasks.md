@@ -661,13 +661,14 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 5.6
   - Check: tests count the jobs with and without an uploaded logo.
   - Done 2026-12-28: in `ai/application/images.py`, when `ConceptAccepted` is recorded and in the same transaction: either the concept is accepted and its images are asked for, or neither. The logos go first, because the creator has to choose one. The worker finds the jobs within about 2 seconds. Until 5.8 they end as failed, at no cost. 764 tests pass.
-- [ ] **5.8** Run each job:
+- [x] **5.8** Run each job:
   - build the image request from the brand (name, identity, colors, typography, logo idea, packaging idea, dish), with no contact details
   - store the result as a file owned by the creator
   - record `ImageGenerated` or `ImageFailed`
   - add the cost to the conversation
   - Needs: 5.5, 5.7, 5.1, 4.1
   - Check: tests show a stored file, the event, the cost in the conversation total, and no contact details in the request.
+  - Done 2026-12-28: the image request is written in `ai/application/image_requests.py`, in simple words for now (its fine-tuning is in the separate spec). It uses the brand as it is at that moment, and never the creator profile or the brand story. Each of the three logos asks for a different style. Generated images are saved with the files of the creator, who can download them, but marked as generated: they do not use up the 10 attached files and the agent does not get them. A failed image keeps its cost, and one that is no longer needed, such as that of a removed dish, costs nothing. 771 tests pass. One real logo ($0.0494, 12 s) and one real dish photo ($0.0474, 18 s) for a sample La Yaya Pepi, with the automatic requests: the name is spelled right, the background is transparent and the photo matches the dish.
 - [ ] **5.9** Limit each conversation to 40 successfully generated images. Failed images do not count. The limit applies when jobs are created, on retries and in `request_image`.
   - Needs: 5.8
   - Check: tests at 39, 40 and 41 images, plus a test that failures do not count.

@@ -1,7 +1,7 @@
 """The background worker, which survives a restart (task 5.5)."""
 
 import asyncio
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from uuid import uuid7
 
@@ -9,7 +9,7 @@ import pytest
 from fastapi import FastAPI
 
 from melio import main, worker
-from melio.infra.context import Context, OpenContext, context_opener
+from melio.infra.context import Context, OpenContext
 from melio.infra.database import Database
 from melio.infra.settings import Settings
 from melio.modules import ai
@@ -17,8 +17,6 @@ from melio.modules.ai.domain.images import ImageJob, ImageStatus
 from melio.modules.ai.infrastructure.images import ImageJobRepository
 from tests.integration.test_conversation_repository import add as add_conversation
 from tests.integration.test_image_job_repository import job
-
-type Make = Callable[[OpenContext, ai.ImageGenerator, ImageJob], Awaitable[None]]
 
 
 async def add_jobs(database: Database, count: int = 1) -> list[ImageJob]:
@@ -34,7 +32,7 @@ async def saved(database: Database, made: ImageJob) -> ImageJob:
         return await ImageJobRepository(session).get(made.id, brand_id=made.brand_id)
 
 
-async def finish(open_context: OpenContext, _: ai.ImageGenerator, made: ImageJob) -> None:
+async def finish(open_context: OpenContext, _: object, __: object, made: ImageJob) -> None:
     async with open_context() as ctx:
         made.succeed(uuid7(), cost_micro_usd=1)
         await ImageJobRepository(ctx.session).save(made)
@@ -89,10 +87,10 @@ async def test_an_image_can_finish_while_the_application_stops(
     jobs = await add_jobs(database)
     started = asyncio.Event()
 
-    async def slow(open_context: OpenContext, images: ai.ImageGenerator, made: ImageJob) -> None:
+    async def slow(open_context: OpenContext, _: object, __: object, made: ImageJob) -> None:
         started.set()
         await asyncio.sleep(0.1)
-        await finish(open_context, images, made)
+        await finish(open_context, None, None, made)
 
     monkeypatch.setattr(main, "make_image", slow)
     async with running(settings):
@@ -107,13 +105,13 @@ async def test_a_few_at_a_time(
     jobs = await add_jobs(database, 7)
     busy = most = 0
 
-    async def count(open_context: OpenContext, images: ai.ImageGenerator, made: ImageJob) -> None:
+    async def count(open_context: OpenContext, _: object, __: object, made: ImageJob) -> None:
         nonlocal busy, most
         busy += 1
         most = max(most, busy)
         await asyncio.sleep(0.02)
         busy -= 1
-        await finish(open_context, images, made)
+        await finish(open_context, None, None, made)
 
     monkeypatch.setattr(main, "make_image", count)
     # Much less than the pause: when an image ends, the next one starts at once.
@@ -127,10 +125,10 @@ async def test_a_crash_only_fails_its_image(
 ) -> None:
     jobs = await add_jobs(database, 2)
 
-    async def crash(open_context: OpenContext, images: ai.ImageGenerator, made: ImageJob) -> None:
+    async def crash(open_context: OpenContext, _: object, __: object, made: ImageJob) -> None:
         if made.id == jobs[0].id:
             raise RuntimeError("Unexpected")
-        await finish(open_context, images, made)
+        await finish(open_context, None, None, made)
 
     monkeypatch.setattr(main, "make_image", crash)
     async with running(settings):
@@ -183,13 +181,3 @@ def test_two_workers_are_refused(settings: Settings, monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(main, "get_settings", lambda: settings)
     with pytest.raises(SystemExit, match="MELIO_WORKER_IN_API=false"):
         main.run_worker()
-
-
-async def test_until_images_are_made_nothing_is_spent(app: FastAPI, database: Database) -> None:
-    [one] = await add_jobs(database)
-    open_context = context_opener(app.state)
-    async with open_context() as ctx:
-        [taken] = await ai.take_pending_images(ctx, limit=1)
-    await main.make_image(open_context, app.state.images, taken)
-    assert (await saved(database, one)).error == "image_unavailable"
-    assert app.state.images.requests == []

@@ -29,6 +29,7 @@ class FileRepository:
                 problem=file.problem.value if file.problem else None,
                 text=file.text,
                 text_is_cut=file.text_is_cut,
+                is_generated=file.is_generated,
                 rights_confirmed_at=file.rights_confirmed_at,
                 created_at=file.created_at,
             )
@@ -42,14 +43,14 @@ class FileRepository:
             raise NotFoundError("This file does not exist", code="file_not_found")
         return _to_file(record)
 
-    async def of_conversation(
-        self, conversation_id: UUID, *, creator_id: UUID
-    ) -> list[CreatorFile]:
-        """In the order in which they were attached."""
+    async def attached_to(self, conversation_id: UUID, *, creator_id: UUID) -> list[CreatorFile]:
+        """In the order in which they were attached. Generated images are not among them."""
         query = (
             select(FileRecord)
             .where(
-                FileRecord.conversation_id == conversation_id, FileRecord.creator_id == creator_id
+                FileRecord.conversation_id == conversation_id,
+                FileRecord.creator_id == creator_id,
+                FileRecord.is_generated.is_(False),
             )
             .order_by(FileRecord.id)
         )
@@ -70,6 +71,7 @@ def _to_file(record: FileRecord) -> CreatorFile:
         problem=Problem(record.problem) if record.problem is not None else None,
         text=record.text,
         text_is_cut=record.text_is_cut,
+        is_generated=record.is_generated,
         rights_confirmed_at=record.rights_confirmed_at,
         created_at=record.created_at,
     )

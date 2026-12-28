@@ -14,7 +14,7 @@ async def get_file(ctx: Context, file_id: UUID, *, creator_id: UUID) -> CreatorF
 
 async def list_files(ctx: Context, conversation_id: UUID, *, creator_id: UUID) -> list[CreatorFile]:
     """In the order in which they were attached: the first is file 1 for the agent."""
-    return await FileRepository(ctx.session).of_conversation(conversation_id, creator_id=creator_id)
+    return await FileRepository(ctx.session).attached_to(conversation_id, creator_id=creator_id)
 
 
 async def read_for_agent(storage: FileStorage, file: CreatorFile) -> bytes | None:

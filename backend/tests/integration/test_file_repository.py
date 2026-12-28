@@ -34,7 +34,7 @@ async def test_saves_and_loads(ctx: Context, storage: LocalFileStorage) -> None:
     broken = await attach(ctx, storage, b"%PDF-1.4", "broken.pdf")
     ctx.session.expire_all()  # read them again from the database
     repository = FileRepository(ctx.session)
-    found = await repository.of_conversation(CONVERSATION, creator_id=CREATOR)
+    found = await repository.attached_to(CONVERSATION, creator_id=CREATOR)
     assert found == [photo, recipe, broken]
     assert await repository.get(recipe.id, creator_id=CREATOR) == recipe
 
@@ -55,7 +55,7 @@ async def test_another_creators_file_does_not_exist(
     for file_id, creator_id in ((file.id, uuid7()), (uuid7(), CREATOR)):
         with pytest.raises(NotFoundError):
             await repository.get(file_id, creator_id=creator_id)
-    assert await repository.of_conversation(CONVERSATION, creator_id=uuid7()) == []
+    assert await repository.attached_to(CONVERSATION, creator_id=uuid7()) == []
 
 
 async def test_at_most_10_files_in_a_conversation(ctx: Context, storage: LocalFileStorage) -> None:

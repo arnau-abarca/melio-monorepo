@@ -71,7 +71,7 @@ async def add_file(
 ) -> CreatorFile:
     """The caller checks whose conversation it is: this module knows nothing about them."""
     repository = FileRepository(ctx.session)
-    others = await repository.of_conversation(conversation_id, creator_id=creator_id)
+    others = await repository.attached_to(conversation_id, creator_id=creator_id)
     check_room(others)
     upload = stored.upload
     size = len(upload.content)

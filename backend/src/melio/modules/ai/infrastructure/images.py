@@ -3,7 +3,7 @@
 from collections.abc import Iterable
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from melio.kernel.errors import NotFoundError
@@ -57,6 +57,14 @@ class ImageJobRepository:
             .limit(limit)
         )
         return [_to_job(record) for record in await self._session.scalars(query)]
+
+    async def total_cost_micro_usd(self, conversation_id: UUID) -> int:
+        total = await self._session.scalar(
+            select(func.sum(ImageJobRecord.cost_micro_usd)).where(
+                ImageJobRecord.conversation_id == conversation_id
+            )
+        )
+        return int(total or 0)
 
     async def _record(self, job_id: UUID, brand_id: UUID) -> ImageJobRecord:
         record = await self._session.get(ImageJobRecord, job_id)

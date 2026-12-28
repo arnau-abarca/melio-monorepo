@@ -1,21 +1,30 @@
-"""Asking for the images of a brand (task 5.7), and making them (task 5.5)."""
+"""Asking for the images of a brand (task 5.7), and making them (tasks 5.5 and 5.8)."""
 
+from dataclasses import dataclass
 from functools import partial
 from uuid import UUID
 
+import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from melio.infra.context import Context, OpenContext
 from melio.infra.events import EventBus
-from melio.kernel.events import DomainEvent
+from melio.kernel.events import ActorType, DomainEvent
 from melio.kernel.ids import IdGenerator
-from melio.modules import brands
+from melio.modules import brands, files
+from melio.modules.ai.application.image_requests import logo_request, photo_request
+from melio.modules.ai.domain.conversation import Conversation
 from melio.modules.ai.domain.images import ImageJob, ImageKind, ImageStatus
+from melio.modules.ai.domain.pricing import image_cost_in_micro_usd
 from melio.modules.ai.infrastructure.images import ImageJobRepository
 from melio.modules.ai.infrastructure.repository import ConversationRepository
-from melio.modules.ai.ports import ImageGenerator
+from melio.modules.ai.ports import GeneratedImage, ImageError, ImageGenerator, ImageRequest
+
+logger = structlog.get_logger("melio.ai")
 
 LOGO_OPTIONS = 3
+
+_FILE_TYPES = {"image/png": files.FileType.PNG, "image/jpeg": files.FileType.JPG}
 
 
 def first_images(brand: brands.Brand) -> list[tuple[ImageKind, UUID | None]]:
@@ -77,15 +86,117 @@ async def take_pending_images(ctx: Context, *, limit: int) -> list[ImageJob]:
     return jobs
 
 
-async def fail_image(ctx: Context, job: ImageJob, error: str) -> None:
+async def fail_image(ctx: Context, job: ImageJob, error: str, *, cost_micro_usd: int = 0) -> None:
     repository = ImageJobRepository(ctx.session)
     saved = await repository.get(job.id, brand_id=job.brand_id)
-    saved.fail(error, cost_micro_usd=0)
+    saved.fail(error, cost_micro_usd=cost_micro_usd)
     await repository.save(saved)
+    creator_id = (await _conversation_of(ctx, job)).creator_id
+    await _publish(ctx, "ImageFailed", saved, creator_id, error=error)
 
 
-async def make_image(open_context: OpenContext, generator: ImageGenerator, job: ImageJob) -> None:
-    """Task 5.8 makes the image here. Until then it only fails, at no cost: nothing creates
-    jobs yet (5.7)."""
+async def make_image(
+    open_context: OpenContext, generator: ImageGenerator, storage: files.FileStorage, job: ImageJob
+) -> None:
+    """Makes the image of a job that was taken, and saves how it ended.
+
+    No transaction is open while the image is made and stored, because it takes a while.
+    """
     async with open_context() as ctx:
-        await fail_image(ctx, job, "image_unavailable")
+        wanted = await _wanted_image(ctx, job)
+        if wanted is None:
+            # Such as a dish that was removed after accepting. Nothing is spent.
+            await fail_image(ctx, job, "image_not_needed")
+            return
+    try:
+        made = await generator.generate(wanted.request)
+    except ImageError as error:
+        cost = image_cost_in_micro_usd(generator.model, error.usage) if error.usage else 0
+        async with open_context() as ctx:
+            await fail_image(ctx, job, error.code, cost_micro_usd=cost)
+        return
+    cost = image_cost_in_micro_usd(made.model, made.usage)
+    try:
+        await _keep(open_context, storage, job, wanted, made, cost)
+    except Exception as error:
+        # It is already paid for, so its cost must count.
+        logger.error("image_not_kept", error=type(error).__name__, job_id=str(job.id))
+        async with open_context() as ctx:
+            await fail_image(ctx, job, "internal_error", cost_micro_usd=cost)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _Wanted:
+    request: ImageRequest
+    name: str  # of the file, without its ending
+    creator_id: UUID
+
+
+async def _wanted_image(ctx: Context, job: ImageJob) -> _Wanted | None:
+    """From the brand as it is now, because it can change after it is accepted."""
+    creator_id = (await _conversation_of(ctx, job)).creator_id
+    brand = await brands.read_brand(ctx.session, job.brand_id, creator_id=creator_id)
+    if job.kind is ImageKind.LOGO:
+        jobs = await ImageJobRepository(ctx.session).of_brand(brand.id)
+        logos = [other.id for other in jobs if other.kind is ImageKind.LOGO]
+        request: ImageRequest | None = logo_request(brand, logos.index(job.id))
+    else:
+        request = photo_request(brand, job.kind, job.dish_id)
+    if request is None:
+        return None
+    dish = next((dish for dish in brand.dishes if dish.id == job.dish_id), None)
+    subject = dish.name if dish is not None else brand.identity.name
+    parts = [subject.value] if subject is not None else []
+    name = " - ".join([*parts, job.kind.value]).replace("/", "-").replace("\\", "-")
+    return _Wanted(request=request, name=name, creator_id=creator_id)
+
+
+async def _keep(
+    open_context: OpenContext,
+    storage: files.FileStorage,
+    job: ImageJob,
+    wanted: _Wanted,
+    made: GeneratedImage,
+    cost_micro_usd: int,
+) -> None:
+    location = await storage.save(made.data)
+    try:
+        async with open_context() as ctx:
+            file_type = _FILE_TYPES[made.media_type]
+            file = await files.add_generated_image(
+                ctx,
+                name=f"{wanted.name}.{file_type.value}",
+                type=file_type,
+                size=len(made.data),
+                location=location,
+                conversation_id=job.conversation_id,
+                creator_id=wanted.creator_id,
+            )
+            repository = ImageJobRepository(ctx.session)
+            saved = await repository.get(job.id, brand_id=job.brand_id)
+            saved.succeed(file.id, cost_micro_usd=cost_micro_usd)
+            await repository.save(saved)
+            await _publish(ctx, "ImageGenerated", saved, wanted.creator_id, file_id=str(file.id))
+    except BaseException:
+        await storage.delete(location)  # otherwise nobody would ever find it
+        raise
+
+
+async def _conversation_of(ctx: Context, job: ImageJob) -> Conversation:
+    return (await ConversationRepository(ctx.session).of_brands([job.brand_id]))[job.brand_id]
+
+
+async def _publish(
+    ctx: Context, event_type: str, job: ImageJob, creator_id: UUID, **details: str
+) -> None:
+    await ctx.publish(
+        DomainEvent(
+            type=event_type,
+            record_type="image_job",
+            record_id=job.id,
+            creator_id=creator_id,
+            actor_type=ActorType.SYSTEM,
+            occurred_at=ctx.clock.now(),
+            details={"brand_id": str(job.brand_id), "kind": job.kind.value, **details},
+        )
+    )

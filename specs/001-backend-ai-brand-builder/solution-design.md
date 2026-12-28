@@ -181,7 +181,7 @@ The other modules in the architecture (`acquisition`, `matching`, `orders` and s
 | Message | `ai` | Who wrote it and its content |
 | AI run | `ai` | Model, version of the instructions, actions used, tokens, cost, duration, result |
 | Image job | `ai` | Type, status, attempts, cost, resulting file |
-| File | `files` | Owner, type, size, location, rights confirmation, extracted text |
+| File | `files` | Owner, type, size, location, whether Melio generated it, rights confirmation (attached files only), extracted text |
 | Event | shared | What happened, to which record, when, and who did it |
 
 A creator can have several conversations, and each conversation has exactly one brand. The brand is created empty when the conversation starts and is filled in as the creator talks.
