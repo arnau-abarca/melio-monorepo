@@ -774,9 +774,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 3.3, 3.4, 2.21
   - Check: one test per filter, including that a Greek-Mexican brand appears when filtering by Mexican.
   - Done 2026-12-28: a brand must meet all the filters that are sent. The range of desired earnings looks at the amount for the menu and at those of single dishes. The dates are when the conversation was opened, in UTC, with both days included. A filter with a typing mistake is refused.
-- [ ] **6.5** Add a CSV safety helper: values a spreadsheet could run as formulas (starting with `=`, `+`, `-`, `@`, tab or line return) are neutralized. Files are UTF-8 and open correctly in spreadsheets.
+- [x] **6.5** Add a CSV safety helper: values a spreadsheet could run as formulas (starting with `=`, `+`, `-`, `@`, tab or line return) are neutralized. Files are UTF-8 and open correctly in spreadsheets.
   - Needs: 1.3
   - Check: unit tests for each dangerous starting character.
+  - Done 2026-12-28: in `infra/csv_files.py`. Such text gets an apostrophe in front. The files have semicolons between columns and commas for decimals, for Excel in Spanish or Catalan. Opening one in a real spreadsheet is part of 6.13.
 - [ ] **6.6** `GET /v1/hq/brands/export`, with the same filters as the list, and two levels: one row per brand, or one row per dish with the dish's desired earnings (C10).
   - Needs: 6.4, 6.5
   - Check: tests show both levels, and the dish level shows €1.50 and €2 (scenario 7).
