@@ -107,7 +107,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.worker_in_api:
             await app.state.worker.start()
         yield
-        await _close(app)
+        await close_app(app)
 
     app = FastAPI(title="Melio API", version="0.1.0", lifespan=lifespan)
     app.state.settings = settings
@@ -154,7 +154,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     return app
 
 
-async def _close(app: FastAPI) -> None:
+async def close_app(app: FastAPI) -> None:
     await asyncio.gather(app.state.turns.close(), app.state.worker.close())
     await app.state.llm.close()
     await app.state.images.close()
@@ -184,7 +184,7 @@ async def work_until(settings: Settings, stop: asyncio.Event) -> None:
         await app.state.worker.start()
         await stop.wait()
     finally:
-        await _close(app)
+        await close_app(app)
 
 
 def run_worker() -> None:

@@ -10,6 +10,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from melio import worker
 from melio.integrations.images.fake import FakeImageGenerator
 from melio.modules.ai import GeneratedImage, ImageError, ImageRequest
 from tests.files import image, pdf
@@ -104,6 +105,7 @@ async def test_scenario_9_an_image_fails_and_the_creator_continues(
     """The chat goes on while the images are made, and the retry succeeds."""
     generator: FakeImageGenerator = working.state.images
     generator.prepare(ImageError("The image service is not available"))
+    monkeypatch.setattr(worker, "AT_ONCE", 1)  # so that the first one is the one that fails
     others = asyncio.Event()
     generate = FakeImageGenerator.generate
 

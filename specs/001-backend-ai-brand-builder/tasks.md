@@ -694,15 +694,43 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 5.10, 5.12, 4.13
   - Check: both tests pass.
   - Done 2026-12-28: in `tests/integration/test_images_scenarios.py`, with the background worker running as in the real application and free test images. In scenario 9 the creator chats and changes the brand while one image has failed and the rest are still being made. No problem was found in the application. 809 tests pass.
-- [ ] **5.15** *(you)* With the real providers, go from the idea to the chosen logo and confirm that it all works. Changed on 2026-12-28: it checks that it works, not how good it could be. Cost: about $1 per complete brand.
+- [x] **5.15** *(you)* With the real providers, go from the idea to the chosen logo and confirm that it all works. Changed on 2026-12-28: it checks that it works, not how good it could be. Cost: about $1 per complete brand.
   - First, let `evals.chat` accept the concept, show the images and choose a logo, so that the test does not need `/docs`
+    - Done 2026-12-28: `/accept`, `/images`, `/logo` and `/retry` with the number of an image. The images are made by the same worker as in the application while you write, and are copied to `data/evals/`. It refuses to start if `uv run melio` is running or if the database has unfinished images of other brands, so that nothing else is paid for. Tried only with free replies and images before the founder's test.
+  - **Founder's test, 2026-12-28:** "Mar i Múscul", salads for athletes in Barcelona, with `brand_builder_v7`. It worked from the idea to the chosen logo: complete concept, accepted at the first try, 11 of 11 images in 48 seconds and at the first attempt, the name right in the three logos, and logo 2 saved by the agent when asked in the chat. Recorded cost $0.92: $0.42 for the conversation and $0.50 for the images, which matches the sum of its parts. Not tried with the real providers: an attached recipe with v7 (it worked in phase 4 with v6), writing while the images are being made, asking the agent for another image, and retrying a failed one.
   - What to check: a complete written brand with an attached recipe; the images start when the concept is accepted; the chat goes on while they are made; all of them arrive and belong to the brand; the chosen logo is saved; and the recorded cost is right
   - Something broken, such as a missing image or a misspelled name, is fixed here. Something that could be better, such as the tone or the style of the images, is noted for the spec on fine-tuning the agent
   - Needs: 5.2, 5.14
   - Check: you confirm that it works from beginning to end.
+  - Done 2026-12-28: the founder confirms that the current version works from beginning to end. What was not tried with the real providers moves to 7.13.
 - [x] **5.17** *(Moved to a separate spec on 2026-12-28, not written yet: the founder's decision. Not done here, and out of scope for now. The notes below are kept for that spec.)* Return to how the agent talks, now that logos and images can be seen. Until then, its tone and the order of the conversation do not change. Added on 2026-12-27 at the founder's request, in place of 3.16.
   - What the founder has said so far: get to know the creator a little first (content, followers and the idea they have in mind); do not propose everything at once; do not make it too long either. The founder's order: the creator, the concept and its audience, the menu, prices and earnings, the name and look, and then logos and examples
   - The original v2 leaves out three things in the spec, which are to be settled here: presenting a logo idea and a packaging idea in the conversation (FR-16b), never naming similar businesses, and pointing out unexpected ingredients (section 7)
+  - The founder after the test of 5.15 (2026-12-28): how the agent works with Claude and Nano Banana together needs serious improvement. The details are still to be collected for that spec. Seen in that test: the founder had to ask what the two audience questions were, how to accept, where to see the images and what to do after choosing the logo; the agent asked nothing about the creator or their content; and the logo and packaging ideas were saved but never shown before making the images
+  - **The founder's feedback after the test of 5.15 (2026-12-28), in their words:**
+    - "No discovery. The agent didn't try to understand the idea, the creator, the community and the location."
+    - "Brand Concept should include name, value prop, positioning, history and menu proposal"
+    - "Refinement: there needs to be an iteration about the concept and price/earnings expectation."
+    - "Concept approval: written proposal is approved."
+    - "Visual identity: artistic direction, logo, brand colors, and typography"
+    - "Brand assets: final logo, packaging, dish images"
+  - What it would change, by stage:
+
+    | Stage | Now | In the new spec |
+    |---|---|---|
+    | Discovery | Only asks what it needs to start: the cuisine and the city | A real conversation about the idea, the creator, their community and the location |
+    | Brand concept | Name, value proposition, positioning, story and menu arrive together with the look and the prices | The concept is presented on its own |
+    | Refinement | Only if the creator asks | A step of its own: concept, prices and earnings |
+    | Approval | Needs the colors and the typography too | Only the written proposal |
+    | Visual identity | Saved, but barely shown | A new stage: artistic direction, logo, colors and typography |
+    | Brand assets | All the images start on approval, before a logo is chosen | Packaging and dish photos come last, from the final logo and look |
+
+  - It is more than new instructions: what approval requires and when the images are made change too (C9 and FR-23)
+  - Questions to settle in that spec:
+    1. Community: now the agent never asks about followers or where the audience is, because the website does (FR-2). Should it ask in the chat?
+    2. Name: with the concept, as in this feedback, or with the look, as in the earlier order above?
+    3. Length: how many messages before the first proposal? The six steps of v5 were too much back and forth
+    4. Does the visual identity need its own approval before making the packaging and the dish photos?
   - Decide whether to keep conversations saved at Claude for longer, after checking Anthropic's options and prices (from 3.16)
   - Needs: 5.15
   - Check: you approve how the agent talks in general. Finer details wait for 7.15.
@@ -840,6 +868,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 7.11
   - Check: someone following it from a fresh terminal gets to a working conversation.
 - [ ] **7.13** *(you)* Go through all 10 acceptance scenarios with a checklist, using the real providers. Cost: a few dollars.
+  - Include what was not tried in 5.15: an attached recipe with the current instructions, writing while the images are being made, asking the agent for another image, and retrying a failed image
   - Needs: 7.16, 7.10, 7.12
   - Check: all 10 scenarios work and are ticked off. What could be better is noted for the spec on fine-tuning the agent.
 - [ ] **7.14** Close phase 7 and reach **Milestone C**: memory bank updated, pull request reviewed and merged.
