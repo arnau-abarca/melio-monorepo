@@ -52,10 +52,11 @@ Last updated: 2026-12-28
 - Phase 4, tasks 4.11 to 4.13: agent instructions `brand_builder_v6` (v2 plus files and recipes), two more quality samples (15 in total) and a test of the whole flow. 694 tests and the free run of the samples pass.
 - Phase 4, task 4.14: the founder tried a PDF recipe and a damaged file with the real Claude ($0.27), and both work.
 - Phase 4, code review of pull request #7, with its twelve findings fixed (recipes saved cut short, from the wrong message or as a scanner's watermark, words of a recipe that were not found, text lost in Word documents, good PDFs reported as damaged, 16-bit scans seen as blank, RTF accepted as text, files not mentioned after a refusal, too few steps for several recipes, and files left behind by a failed upload). 707 tests pass.
+- Phase 4 closed: pull request #7 merged into `main` on 2026-12-28. Creators can share files, and their recipes are kept with the original text.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: closing phase 4 (4.15), then phases 5 to 7.
+- Implement the AI Brand Builder backend: phases 5 to 7, starting with task 5.1.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.

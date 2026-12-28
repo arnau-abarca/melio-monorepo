@@ -621,9 +621,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 4.12, 4.13
   - Check: you confirm that both work.
   - Done 2026-12-28: two conversations of the founder with the real Claude and `brand_builder_v6` ($0.27 in total). The PDF recipe is on the menu, linked to its dish, with its original text. The damaged file was reported in everyday words, and the agent went on with the brand in the same reply.
-- [ ] **4.15** Close phase 4: memory bank updated, pull request reviewed and merged.
+- [x] **4.15** Close phase 4: memory bank updated, pull request reviewed and merged.
   - Needs: 4.14
   - Check: all phase 4 boxes are ticked and the CI run is green.
+  - Done 2026-12-28: code review of pull request #7 done, its twelve findings fixed, and the GitHub checks are green. Merged into `main` the same day by the founder.
 
 ---
 
