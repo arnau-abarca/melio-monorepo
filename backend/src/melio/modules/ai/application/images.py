@@ -11,12 +11,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from melio.infra.context import Context, OpenContext
 from melio.infra.events import EventBus
+from melio.kernel.errors import ConflictError
 from melio.kernel.events import ActorType, DomainEvent
 from melio.kernel.ids import IdGenerator
 from melio.modules import brands, files, partners
 from melio.modules.ai.application.image_requests import logo_request, photo_request
 from melio.modules.ai.domain.conversation import Conversation
-from melio.modules.ai.domain.images import ImageJob, ImageKind, ImageStatus, check_room
+from melio.modules.ai.domain.images import MAX_IMAGES, ImageJob, ImageKind, ImageStatus, check_room
 from melio.modules.ai.domain.pricing import image_cost_in_micro_usd
 from melio.modules.ai.infrastructure.images import ImageJobRepository
 from melio.modules.ai.infrastructure.repository import ConversationRepository
@@ -85,6 +86,41 @@ async def ask_for_images(
     ]
     await ImageJobRepository(session).add(jobs)
     return jobs
+
+
+async def request_images(
+    ctx: Context,
+    conversation_id: UUID,
+    kind: ImageKind,
+    *,
+    dish_name: str | None = None,
+    how_many: int = 1,
+    creator_id: UUID,
+) -> list[ImageJob]:
+    """More images, besides the first ones. The earlier ones stay."""
+    conversation = await ConversationRepository(ctx.session).get(
+        conversation_id, creator_id=creator_id
+    )
+    brand = await brands.get_brand(ctx, conversation.brand_id, creator_id=creator_id)
+    brand.check_editable()
+    if brand.concept_accepted_at is None:
+        raise ConflictError(
+            "The creator has not accepted the written concept yet. Images come after that",
+            code="concept_not_accepted",
+        )
+    if kind is ImageKind.PACKAGING and brand.identity.packaging_idea is None:
+        raise ConflictError(
+            "The brand has no packaging idea yet, and the image is made from it",
+            code="packaging_idea_missing",
+        )
+    dish_id = brand.dish_named(dish_name).id if dish_name is not None else None
+    return await ask_for_images(
+        ctx.session, ctx.ids, conversation, [(kind, dish_id)] * how_many, ctx.clock.now()
+    )
+
+
+async def images_left(ctx: Context, conversation_id: UUID) -> int:
+    return max(MAX_IMAGES - await ImageJobRepository(ctx.session).count(conversation_id), 0)
 
 
 async def retry_image(

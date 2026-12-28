@@ -7,7 +7,7 @@ from melio.modules.ai.prompts import CURRENT_VERSION, load_instructions
 
 def test_loads_the_text_and_its_version() -> None:
     instructions = load_instructions()
-    assert instructions.version == CURRENT_VERSION == "brand_builder_v6"
+    assert instructions.version == CURRENT_VERSION == "brand_builder_v7"
     assert instructions.text.startswith("You are the brand builder of Melio Studio.")
 
 
@@ -50,6 +50,8 @@ def test_loads_the_text_and_its_version() -> None:
         "never guess what the file said",
         "The original recipe is kept word for word",
         "Take the ingredients of the dish from the recipe",
+        "only when the creator wants one",
+        "never describe them or say how they turned out",
     ],
 )
 def test_covers_the_rules_in_the_spec(rule: str) -> None:
@@ -57,8 +59,14 @@ def test_covers_the_rules_in_the_spec(rule: str) -> None:
 
 
 def test_earlier_versions_are_kept() -> None:
-    texts = {load_instructions(f"brand_builder_v{number}").text for number in (1, 2, 6)}
-    assert len(texts) == 3
+    texts = {load_instructions(f"brand_builder_v{number}").text for number in (1, 2, 6, 7)}
+    assert len(texts) == 4
+
+
+def test_the_agent_no_longer_says_that_it_cannot_make_images() -> None:
+    old, new = load_instructions("brand_builder_v6").text, load_instructions().text
+    assert "You cannot create logos or images" in old
+    assert "You cannot create logos or images" not in new
 
 
 def test_an_unknown_version_fails() -> None:

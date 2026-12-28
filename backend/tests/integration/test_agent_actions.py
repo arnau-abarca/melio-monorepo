@@ -66,6 +66,7 @@ def field_names(schema: Any) -> set[str]:
 def test_the_agent_has_exactly_these_actions() -> None:
     names = [
         "save_restaurant_concept", "save_brand_draft", "set_desired_earnings", "save_recipe",
+        "request_image",
     ]  # fmt: skip
     assert [a.name for a in brand_builder_actions.definitions] == names
     assert {a.approval for a in brands.AGENT_ACTIONS} == {ApprovalLevel.AUTO}

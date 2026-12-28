@@ -25,6 +25,7 @@ from melio.modules.ai.application.agent_context import (
     build_request,
     note_if_changed,
 )
+from melio.modules.ai.application.image_action import REQUEST_IMAGE
 from melio.modules.ai.domain.conversation import (
     AiRun,
     CompleteMark,
@@ -317,7 +318,7 @@ class Agent:
                 if not outcome.is_error
             ]
             await self._save_language(ctx, conversation, done)
-            if done:
+            if any(call.name != REQUEST_IMAGE.name for call in done):
                 brand = await brands.get_brand(ctx, scope.brand_id, creator_id=scope.creator_id)
         tally.actions += [call.name for call in result.action_calls]
         return results, brand

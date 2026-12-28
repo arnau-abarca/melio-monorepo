@@ -677,9 +677,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 5.9
   - Check: tests show a failed image succeeding on retry, and that a successful image cannot be retried.
   - Done 2026-12-28: in `ai/api/images.py`. The answer is 202 with the image as `pending`, and the worker makes it again within seconds. The brand is read again, so a corrected brand gives a corrected image, and a logo keeps its style. The cost of the failed attempts stays. A retry takes one of the 40 places. A confirmed brand already refuses it, as 6.2 asks. Until 5.13 the creator does not see the ID that the request needs. 781 tests pass.
-- [ ] **5.11** Add the `request_image` action: available only after the concept is accepted, and used, for example, for logo alternatives when the creator uploaded their own logo (FR-24). It counts towards the limit.
+- [x] **5.11** Add the `request_image` action: available only after the concept is accepted, and used, for example, for logo alternatives when the creator uploaded their own logo (FR-24). It counts towards the limit.
   - Needs: 5.9, 2.11
   - Check: tests show it is refused before acceptance and works after.
+  - Done 2026-12-28: in `ai/application/image_action.py`. The agent can ask for one to three logos, or one image of the brand, the packaging or a dish, only when the creator wants it. The image is made from what is saved, so to change how it looks the agent first saves the change in the brand. The earlier images stay. New instructions `brand_builder_v7`: v6 said that the agent cannot create images, so only that part changes. Not tried with the real Claude yet (5.15). The agent finds out whether the concept is accepted by asking for the image; in 5.13 it will know from the state of the images. 796 tests pass.
 - [ ] **5.12** Logo choice (C8): `POST /v1/studio/brands/{id}/logo` takes a generated logo or one of the creator's uploaded images. The agent can do the same through `save_brand_draft`, only when the creator explicitly asks; the agent instructions say so. The logo becomes part of the brand version.
   - Needs: 5.8, 4.5, 3.8
   - Check: tests cover the endpoint and the agent, with both an uploaded and a generated logo, and show that another creator's file or another brand's logo is refused.
