@@ -29,6 +29,7 @@ from melio.kernel.ids import Uuid7IdGenerator
 from melio.modules import brands
 from melio.modules.ai.agent import Agent
 from melio.modules.ai.api import studio as ai_studio
+from melio.modules.ai.application import images as ai_images
 from melio.modules.ai.application.images import make_image
 from melio.modules.ai.domain.images import ImageJob
 from melio.modules.ai.domain.pricing import image_price_of, price_of
@@ -111,8 +112,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.database = database
     app.state.events = EventBus()
-    brands.register_subscribers(app.state.events)
     app.state.ids = Uuid7IdGenerator()
+    brands.register_subscribers(app.state.events)
+    ai_images.register_subscribers(app.state.events, app.state.ids)
     app.state.clock = SystemClock()
     app.state.llm = llm
     app.state.images = images

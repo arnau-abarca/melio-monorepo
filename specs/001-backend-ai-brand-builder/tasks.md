@@ -657,9 +657,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 3.5, 5.4
   - Check: tests cover acceptance, refusal with the missing list, and that the agent's action list has no accept action.
   - Done 2026-12-28: in `brands/application/acceptance.py`. An incomplete concept gets 409 `concept_incomplete`, with the missing list. The brand keeps the date (`concept_accepted_at`), which the creator and HQ see. Accepting again keeps the first date and records no second event, so the images of 5.7 are only asked for once. The brand can still change afterwards and stays accepted, and accepting is not a new version. 758 tests pass.
-- [ ] **5.7** On acceptance, create the jobs: three logos (skipped if the brand already has an uploaded logo), one main image, one packaging image and one image per dish. The packaging image is skipped if the brand has no packaging idea (FR-23, added on 2026-12-26).
+- [x] **5.7** On acceptance, create the jobs: three logos (skipped if the brand already has an uploaded logo), one main image, one packaging image and one image per dish. The packaging image is skipped if the brand has no packaging idea (FR-23, added on 2026-12-26).
   - Needs: 5.6
   - Check: tests count the jobs with and without an uploaded logo.
+  - Done 2026-12-28: in `ai/application/images.py`, when `ConceptAccepted` is recorded and in the same transaction: either the concept is accepted and its images are asked for, or neither. The logos go first, because the creator has to choose one. The worker finds the jobs within about 2 seconds. Until 5.8 they end as failed, at no cost. 764 tests pass.
 - [ ] **5.8** Run each job:
   - build the image request from the brand (name, identity, colors, typography, logo idea, packaging idea, dish), with no contact details
   - store the result as a file owned by the creator

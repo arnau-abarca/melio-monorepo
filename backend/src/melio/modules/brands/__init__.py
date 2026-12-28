@@ -10,6 +10,7 @@ from melio.modules.brands.application.concept import (
     create_empty_brand,
     get_brand,
     list_brands,
+    read_brand,
     register_subscribers,
     save_restaurant_concept,
 )
@@ -51,6 +52,7 @@ __all__ = [
     "list_brands_for_hq",
     "list_versions",
     "open_brand_for_hq",
+    "read_brand",
     "register_subscribers",
     "save_brand_draft",
     "save_restaurant_concept",
