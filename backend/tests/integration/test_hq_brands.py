@@ -183,6 +183,7 @@ async def test_the_whole_brand_with_its_versions(
 
     # The same brand, missing items and versions as the creator sees.
     mine = (await client.get(f"/v1/studio/brands/{brand_id}", headers=ana)).json()
+    del mine["images"]  # HQ gets them in 6.9
     assert opened | mine == opened
     history = (await client.get(f"/v1/studio/brands/{brand_id}/versions", headers=ana)).json()
     assert versions == history["items"]

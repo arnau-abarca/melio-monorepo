@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from functools import partial
+from itertools import count
 from uuid import UUID
 
 import structlog
@@ -119,10 +120,29 @@ async def request_images(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class BrandImage:
+    job: ImageJob
+    logo_number: int | None  # only of a logo
+
+
+async def images_of_brand(ctx: Context, brand_id: UUID) -> list[BrandImage]:
+    """In the order in which they were asked for. Check first whose brand it is.
+
+    Logos are numbered, because that is how the creator and the agent refer to them. A number
+    never changes, even if the logo fails or others are asked for later.
+    """
+    numbers = count(1)
+    return [
+        BrandImage(job, next(numbers) if job.kind is ImageKind.LOGO else None)
+        for job in await ImageJobRepository(ctx.session).of_brand(brand_id)
+    ]
+
+
 async def generated_logos(ctx: Context, brand_id: UUID) -> tuple[UUID | None, ...]:
-    """Their files, in the order in which they were asked for. None: not ready, or failed."""
-    jobs = await ImageJobRepository(ctx.session).of_brand(brand_id)
-    return tuple(job.file_id for job in jobs if job.kind is ImageKind.LOGO)
+    """Their files: the first is of logo 1. None: not ready, or failed."""
+    images = await images_of_brand(ctx, brand_id)
+    return tuple(image.job.file_id for image in images if image.logo_number is not None)
 
 
 async def choose_logo(
@@ -148,7 +168,7 @@ async def images_left(ctx: Context, conversation_id: UUID) -> int:
 
 async def retry_image(
     ctx: Context, brand_id: UUID, image_id: UUID, *, creator_id: UUID
-) -> ImageJob:
+) -> BrandImage:
     """Only a failed image (FR-26). The worker makes it again, from the brand as it is then."""
     brand = await brands.get_brand(ctx, brand_id, creator_id=creator_id)
     repository = ImageJobRepository(ctx.session)
@@ -158,7 +178,7 @@ async def retry_image(
     await check_room_for_images(ctx.session, job.conversation_id, 1)  # it was not counted
     await repository.save(job)
     await partners.record_creator_activity(ctx, creator_id)
-    return job
+    return next(i for i in await images_of_brand(ctx, brand.id) if i.job.id == job.id)
 
 
 def register_subscribers(events: EventBus, ids: IdGenerator) -> None:

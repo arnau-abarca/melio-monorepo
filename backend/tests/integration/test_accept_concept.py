@@ -72,7 +72,11 @@ async def test_accepting_a_complete_concept(
     accepted = response.json()
     assert datetime.fromisoformat(accepted["concept_accepted_at"]) == later
     # Nothing else changes, so there is no new version.
-    assert accepted == before | {"concept_accepted_at": accepted["concept_accepted_at"]}
+    assert accepted == before | {
+        "concept_accepted_at": accepted["concept_accepted_at"],
+        "images": accepted["images"],
+    }
+    assert {image["status"] for image in accepted["images"]} == {"pending"}
     assert await get(client, ana, brand_id) == accepted
     hq = (await client.get(f"{HQ_BRANDS}/{brand_id}", headers=HQ)).json()
     assert hq["concept_accepted_at"] == accepted["concept_accepted_at"]

@@ -62,8 +62,8 @@ async def test_a_failed_image_succeeds_on_retry(
     response = await retry(client, ana, brand_id, failed.id)
     assert response.status_code == 202
     assert response.json() == {
-        "id": str(failed.id), "kind": "logo", "dish_id": None,
-        "status": "pending", "file_id": None, "error": None,
+        "id": str(failed.id), "kind": "logo", "logo_number": 1, "dish_id": None,
+        "status": "pending", "file_id": None, "download_link": None, "error": None,
     }  # fmt: skip
     assert (await retry(client, ana, brand_id, failed.id)).status_code == 409  # already waiting
 

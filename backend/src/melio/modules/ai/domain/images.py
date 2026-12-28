@@ -25,6 +25,14 @@ class ImageStatus(StrEnum):
     FAILED = "failed"
 
 
+class ImageProgress(StrEnum):
+    """What people need to know: waiting and being made are the same for them."""
+
+    PENDING = "pending"
+    READY = "ready"
+    FAILED = "failed"
+
+
 @dataclass(slots=True, kw_only=True)
 class ImageJob:
     """One image to make. It only changes with the methods below."""
@@ -45,6 +53,16 @@ class ImageJob:
     def __post_init__(self) -> None:
         if (self.kind is ImageKind.DISH) != (self.dish_id is not None):
             raise ValueError("The image of a dish needs its dish, and the others have none")
+
+    @property
+    def progress(self) -> ImageProgress:
+        match self.status:
+            case ImageStatus.SUCCEEDED:
+                return ImageProgress.READY
+            case ImageStatus.FAILED:
+                return ImageProgress.FAILED
+            case _:
+                return ImageProgress.PENDING
 
     def start(self) -> None:
         self._must_be(ImageStatus.PENDING)

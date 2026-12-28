@@ -685,10 +685,11 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 5.8, 4.5, 3.8
   - Check: tests cover the endpoint and the agent, with both an uploaded and a generated logo, and show that another creator's file or another brand's logo is refused.
   - Done 2026-12-28: the rules are in `brands/application/logo.py`, and the endpoint is in `ai/api/images.py`, because only `ai` knows which logos were made for the brand. The brand and its versions show `logo_file_id`. The agent never sees IDs: it says the number of an attached file or of a made logo, and a logo keeps its number even if another one fails. If the creator chooses their own logo before accepting the concept, no logos are made. The rule for the logo was added to `brand_builder_v7`, which no creator has used yet. Not tried with the real Claude yet (5.15). 802 tests pass.
-- [ ] **5.13** The creator's brand view shows images with their status (`pending`, `failed` or `ready`) and a download link. The agent's context includes image status, so it can mention it.
+- [x] **5.13** The creator's brand view shows images with their status (`pending`, `failed` or `ready`) and a download link. The agent's context includes image status, so it can mention it.
   - Added in 5.11 and 5.12: both also show the number of each logo, because that is how the creator and the agent refer to it, and the agent sees whether the concept is accepted and which logo is chosen.
   - Needs: 5.8, 3.11
   - Check: tests show each status in the view and in the agent's context.
+  - Done 2026-12-28: `GET /v1/studio/brands/{id}`, accepting the concept and choosing the logo answer with the brand and its `images`: kind, logo number, dish, status, download link and, if it failed, the reason. These requests moved to `ai/api/brands.py`, because `brands` does not know about images; their addresses are the same. The agent's note says whether the concept is accepted, the chosen logo and how each image is, without IDs. It is updated with each message of the creator, so the agent does not know that an image has finished until the creator writes again. The images of a removed dish stay for the creator, but the agent does not hear about them. HQ sees the images in 6.9. 807 tests pass.
 - [ ] **5.14** Add integration tests for scenario 4 (an uploaded logo and a PDF recipe appear in the brand, and no logo jobs are created) and scenario 9 (an image fails, the chat continues, and the retry succeeds).
   - Needs: 5.10, 5.12, 4.13
   - Check: both tests pass.

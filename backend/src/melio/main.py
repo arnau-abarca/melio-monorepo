@@ -28,7 +28,7 @@ from melio.kernel.clock import SystemClock
 from melio.kernel.ids import Uuid7IdGenerator
 from melio.modules import brands
 from melio.modules.ai.agent import Agent
-from melio.modules.ai.api import images as ai_images_api
+from melio.modules.ai.api import brands as ai_brands
 from melio.modules.ai.api import studio as ai_studio
 from melio.modules.ai.application import images as ai_images
 from melio.modules.ai.application.images import make_image
@@ -146,7 +146,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     studio.include_router(ai_studio.router)
     studio.include_router(files_studio.router)
     studio.include_router(brands_studio.router)
-    studio.include_router(ai_images_api.router)
+    studio.include_router(ai_brands.router)
     hq.include_router(partners_hq.router)
     hq.include_router(analytics_hq.router)
     app.include_router(studio)
