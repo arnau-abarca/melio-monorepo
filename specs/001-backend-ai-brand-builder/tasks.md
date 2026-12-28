@@ -633,9 +633,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 **Goal:** accepting the concept brings the brand to life visually.
 **Covers:** FR-23 to FR-26. Scenarios 4 and 9. **Milestone B.**
 
-- [ ] **5.1** Define the `ImageGenerator` port and `FakeImageGenerator`, which returns a sample image and can be told to fail.
+- [x] **5.1** Define the `ImageGenerator` port and `FakeImageGenerator`, which returns a sample image and can be told to fail.
   - Needs: 1.15
   - Check: unit tests cover success and a forced failure.
+  - Done 2026-12-28: the port also says the shape of the image, whether its background is transparent, and what it used, for its cost. The free generator draws a circle, whose color depends on the request, as a transparent PNG for logos and a JPEG for the rest, as in ADR 0005. The application does not use it yet (5.5 and 5.8). 712 tests pass.
 - [ ] **5.2** Add `GeminiImageGenerator` for `gemini-nano-banana-3`, with the logo format chosen in ADR 0005, time limits and cost recording. The Google Gen AI SDK is imported only here.
   - Needs: 5.1, 0.8
   - Check: unit tests use sample responses with no network. Optionally, one real smoke call costing a few cents, with your agreement.
