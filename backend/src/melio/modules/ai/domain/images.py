@@ -63,6 +63,12 @@ class ImageJob:
         self.error = error
         self.cost_micro_usd += cost_micro_usd
 
+    def retry(self) -> None:
+        """The creator asks for it again. What the failed attempts cost stays."""
+        self._must_be(ImageStatus.FAILED)
+        self.status = ImageStatus.PENDING
+        self.error = None
+
     def requeue(self) -> None:
         """The worker stopped halfway. The attempt still counts: it may have been paid for."""
         self._must_be(ImageStatus.RUNNING)

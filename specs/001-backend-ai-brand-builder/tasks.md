@@ -673,9 +673,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 5.8
   - Check: tests at 39, 40 and 41 images, plus a test that failures do not count.
   - Done 2026-12-28: `ask_for_images` in `ai/application/images.py` is the only way to add images, and it checks the limit: either all the images fit or none is added (409 `too_many_images`, with how many are left). Images waiting or being made also count, so that asking quickly many times does not go past 40. The first images are 13 at most, so the limit never stops a creator from accepting. The check for retries is ready (`check_room_for_images`), and 5.10 and 5.11 must use these two. 776 tests pass.
-- [ ] **5.10** `POST /v1/studio/brands/{id}/images/{image_id}/retry`: only failed images can be retried. The attempt count goes up.
+- [x] **5.10** `POST /v1/studio/brands/{id}/images/{image_id}/retry`: only failed images can be retried. The attempt count goes up.
   - Needs: 5.9
   - Check: tests show a failed image succeeding on retry, and that a successful image cannot be retried.
+  - Done 2026-12-28: in `ai/api/images.py`. The answer is 202 with the image as `pending`, and the worker makes it again within seconds. The brand is read again, so a corrected brand gives a corrected image, and a logo keeps its style. The cost of the failed attempts stays. A retry takes one of the 40 places. A confirmed brand already refuses it, as 6.2 asks. Until 5.13 the creator does not see the ID that the request needs. 781 tests pass.
 - [ ] **5.11** Add the `request_image` action: available only after the concept is accepted, and used, for example, for logo alternatives when the creator uploaded their own logo (FR-24). It counts towards the limit.
   - Needs: 5.9, 2.11
   - Check: tests show it is refused before acceptance and works after.

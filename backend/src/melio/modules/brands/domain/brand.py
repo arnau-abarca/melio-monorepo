@@ -106,7 +106,7 @@ class Brand:
 
     def update_concept(self, update: ConceptUpdate) -> bool:
         """Returns whether the cuisine or the format changed. A wrong update changes nothing."""
-        self._check_editable()
+        self.check_editable()
         words = update.original_words.strip()
         if not words:
             raise invalid(
@@ -157,7 +157,7 @@ class Brand:
         production: Production | None = None,
     ) -> bool:
         """Returns whether anything changed. What an update leaves out stays as it was."""
-        self._check_editable()
+        self.check_editable()
         before = (self.identity, self.strategy, self.production)
         self.identity = merged(self.identity, identity) if identity else self.identity
         self.strategy = merged(self.strategy, strategy) if strategy else self.strategy
@@ -175,7 +175,7 @@ class Brand:
         return average_price(self.dishes)
 
     def add_dish(self, dish: Dish) -> None:
-        self._check_editable()
+        self.check_editable()
         if len(self.dishes) >= MAX_DISHES:
             raise invalid("menu_full", f"A menu has at most {MAX_DISHES} dishes", "dishes")
         self._check_dish_name(dish)
@@ -187,7 +187,7 @@ class Brand:
         return self._replace_dish(merged(current, update))
 
     def remove_dish(self, dish_id: UUID) -> None:
-        self._check_editable()
+        self.check_editable()
         removed = self.dish(dish_id)
         self.dishes = tuple(dish for dish in self.dishes if dish is not removed)
         # The recipe belongs to the creator, so it stays without a dish.
@@ -215,7 +215,7 @@ class Brand:
         )
 
     def add_recipe(self, recipe: Recipe) -> None:
-        self._check_editable()
+        self.check_editable()
         if len(self.recipes) >= MAX_RECIPES:
             raise invalid("too_many_recipes", f"A brand has at most {MAX_RECIPES} recipes", "name")
         if self.recipe_named(recipe.name) is not None:
@@ -227,7 +227,7 @@ class Brand:
         self, recipe_id: UUID, *, adapted_text: str | None = None, dish_id: UUID | None = None
     ) -> None:
         """Only its adapted version and its dish. The original never changes (FR-14)."""
-        self._check_editable()
+        self.check_editable()
         self._check_recipe_dish(dish_id)
         if all(recipe.id != recipe_id for recipe in self.recipes):
             raise NotFoundError("This recipe does not exist", code="recipe_not_found")
@@ -253,7 +253,7 @@ class Brand:
 
     def set_desired_earnings(self, answer: DesiredEarnings) -> bool:
         """For the whole menu. Dishes with their own amount keep it (FR-20)."""
-        self._check_editable()
+        self.check_editable()
         changed = answer != self.desired_earnings
         self.desired_earnings = answer
         return changed
@@ -273,7 +273,7 @@ class Brand:
         return percentage_of_price(self.earnings_for(dish), dish)
 
     def _replace_dish(self, new: Dish) -> bool:
-        self._check_editable()
+        self.check_editable()
         self._check_dish_name(new)
         before = self.dishes
         self.dishes = tuple(new if dish.id == new.id else dish for dish in before)
@@ -288,7 +288,7 @@ class Brand:
 
     def accept_concept(self, now: datetime) -> None:
         """The caller checks first that nothing is missing. The first date is kept."""
-        self._check_editable()
+        self.check_editable()
         if self.concept_accepted_at is None:
             self.concept_accepted_at = now
 
@@ -297,6 +297,6 @@ class Brand:
         if self.status is BrandStatus.DRAFT and self.city_from_profile:
             self.city = profile_city
 
-    def _check_editable(self) -> None:
+    def check_editable(self) -> None:
         if self.status is not BrandStatus.DRAFT:
             raise ConflictError("A confirmed brand cannot be changed", code="brand_confirmed")

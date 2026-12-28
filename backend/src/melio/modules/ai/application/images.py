@@ -13,7 +13,7 @@ from melio.infra.context import Context, OpenContext
 from melio.infra.events import EventBus
 from melio.kernel.events import ActorType, DomainEvent
 from melio.kernel.ids import IdGenerator
-from melio.modules import brands, files
+from melio.modules import brands, files, partners
 from melio.modules.ai.application.image_requests import logo_request, photo_request
 from melio.modules.ai.domain.conversation import Conversation
 from melio.modules.ai.domain.images import ImageJob, ImageKind, ImageStatus, check_room
@@ -85,6 +85,21 @@ async def ask_for_images(
     ]
     await ImageJobRepository(session).add(jobs)
     return jobs
+
+
+async def retry_image(
+    ctx: Context, brand_id: UUID, image_id: UUID, *, creator_id: UUID
+) -> ImageJob:
+    """Only a failed image (FR-26). The worker makes it again, from the brand as it is then."""
+    brand = await brands.get_brand(ctx, brand_id, creator_id=creator_id)
+    repository = ImageJobRepository(ctx.session)
+    job = await repository.get(image_id, brand_id=brand.id)
+    brand.check_editable()
+    job.retry()
+    await check_room_for_images(ctx.session, job.conversation_id, 1)  # it was not counted
+    await repository.save(job)
+    await partners.record_creator_activity(ctx, creator_id)
+    return job
 
 
 def register_subscribers(events: EventBus, ids: IdGenerator) -> None:

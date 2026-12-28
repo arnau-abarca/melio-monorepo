@@ -985,6 +985,95 @@
         }
       }
     },
+    "/v1/studio/brands/{brand_id}/images/{image_id}/retry": {
+      "post": {
+        "tags": [
+          "Studio: brands"
+        ],
+        "summary": "Retry a failed image",
+        "description": "It is made again in the background, usually in less than a minute, so the answer is\n`pending`.",
+        "operationId": "retry_image_v1_studio_brands__brand_id__images__image_id__retry_post",
+        "security": [
+          {
+            "DevCreator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "brand_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Brand Id"
+            }
+          },
+          {
+            "name": "image_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Image Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The brand or the image does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`image_status_conflict` if it has not failed, `too_many_images` or `brand_confirmed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/hq/creators": {
       "post": {
         "tags": [
@@ -3098,6 +3187,89 @@
           "packaging_idea"
         ],
         "title": "IdentityOut"
+      },
+      "ImageKind": {
+        "type": "string",
+        "enum": [
+          "logo",
+          "main",
+          "packaging",
+          "dish"
+        ],
+        "title": "ImageKind"
+      },
+      "ImageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ImageKind"
+          },
+          "dish_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dish Id",
+            "description": "Only for the image of a dish"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ImageProgress"
+          },
+          "file_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id",
+            "description": "Once it is ready: download it with `/files/{id}`"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Only if it failed: the code of the reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "dish_id",
+          "status",
+          "file_id",
+          "error"
+        ],
+        "title": "ImageOut"
+      },
+      "ImageProgress": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "ready",
+          "failed"
+        ],
+        "title": "ImageProgress",
+        "description": "What a creator needs to know: waiting and being made are the same for them."
       },
       "Item": {
         "type": "string",
