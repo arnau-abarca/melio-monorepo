@@ -15,6 +15,7 @@ from melio.modules.brands.application.concept import (
     register_subscribers,
     save_restaurant_concept,
 )
+from melio.modules.brands.application.confirmation import confirm_brand
 from melio.modules.brands.application.draft import (
     BrandDraft,
     save_brand_draft,
@@ -48,6 +49,7 @@ __all__ = [
     "ConceptInput",
     "accept_concept",
     "choose_logo",
+    "confirm_brand",
     "create_empty_brand",
     "get_brand",
     "get_brand_for_ai",

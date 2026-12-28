@@ -1163,6 +1163,85 @@
         }
       }
     },
+    "/v1/studio/brands/{brand_id}/confirm": {
+      "post": {
+        "tags": [
+          "Studio: brands"
+        ],
+        "summary": "Confirm my brand",
+        "description": "Only the creator can do it, never the assistant. A confirmed brand cannot be changed.\n\nWhat it needs is in `missing.to_confirm` of the brand. The audience answers are in my\nprofile. Confirming again changes nothing.",
+        "operationId": "confirm_brand_v1_studio_brands__brand_id__confirm_post",
+        "security": [
+          {
+            "DevCreator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "brand_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Brand Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandWithImagesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The brand does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`brand_incomplete`, with the list in `details.missing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/hq/creators": {
       "post": {
         "tags": [

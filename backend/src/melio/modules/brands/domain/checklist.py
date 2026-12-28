@@ -6,6 +6,7 @@ The creator, the agent and HQ all get their list from `missing_items`.
 from dataclasses import dataclass
 from enum import StrEnum
 
+from melio.kernel.errors import ConflictError
 from melio.modules.brands.domain.brand import Brand
 
 
@@ -67,6 +68,16 @@ def missing_items(
             else 'Follower range and main audience city, or "not sure"',
         }
     return tuple(MissingItem(item, label) for item, label in labels.items() if label)
+
+
+def check_complete(missing: tuple[MissingItem, ...], *, code: str, message: str) -> None:
+    """Refuses with the list of what is missing, if there is anything."""
+    if missing:
+        raise ConflictError(
+            message,
+            code=code,
+            details={"missing": [{"code": m.code.value, "label": m.label} for m in missing]},
+        )
 
 
 def _missing_identity(brand: Brand) -> str | None:

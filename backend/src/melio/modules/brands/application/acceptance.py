@@ -4,11 +4,10 @@ action of the agent for this."""
 from uuid import UUID
 
 from melio.infra.context import Context
-from melio.kernel.errors import ConflictError
 from melio.kernel.events import ActorType, DomainEvent
 from melio.modules import partners
 from melio.modules.brands.application.view import BrandView, view_of
-from melio.modules.brands.domain.checklist import Stage, missing_items
+from melio.modules.brands.domain.checklist import Stage, check_complete, missing_items
 from melio.modules.brands.infrastructure.repository import BrandRepository
 
 
@@ -21,12 +20,11 @@ async def accept_concept(ctx: Context, brand_id: UUID, *, creator_id: UUID) -> B
     brand = await repository.get(brand_id, creator_id=creator_id)
     if brand.concept_accepted_at is not None:
         return await view_of(ctx, brand)
-    if missing := missing_items(brand, Stage.WRITTEN_CONCEPT):
-        raise ConflictError(
-            "The written concept is not complete yet",
-            code="concept_incomplete",
-            details={"missing": [{"code": m.code.value, "label": m.label} for m in missing]},
-        )
+    check_complete(
+        missing_items(brand, Stage.WRITTEN_CONCEPT),
+        code="concept_incomplete",
+        message="The written concept is not complete yet",
+    )
     now = ctx.clock.now()
     brand.accept_concept(now)
     await repository.save(brand)

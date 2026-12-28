@@ -297,6 +297,11 @@ class Brand:
         if self.concept_accepted_at is None:
             self.concept_accepted_at = now
 
+    def confirm(self) -> None:
+        """The caller checks first that nothing is missing. From now on it cannot change."""
+        self.check_editable()
+        self.status = BrandStatus.CONFIRMED
+
     def follow_profile_city(self, profile_city: City | None) -> None:
         """The creator corrected their profile. A city given for the brand itself wins."""
         if self.status is BrandStatus.DRAFT and self.city_from_profile:

@@ -1,4 +1,5 @@
-"""Creator requests about a brand together with its images (tasks 3.11, 5.6, 5.10, 5.12 and 5.13).
+"""Creator requests about a brand together with its images (tasks 3.11, 5.6, 5.10, 5.12, 5.13
+and 6.1).
 
 They are here because `brands` does not know how images are made.
 """
@@ -143,4 +144,26 @@ async def choose_logo(
     If it is chosen before accepting the concept, no logos are made.
     """
     view = await images.choose_logo(ctx, brand_id, body.file_id, creator_id=creator_id)
+    return await _with_images(ctx, view)
+
+
+@router.post(
+    "/{brand_id}/confirm",
+    summary="Confirm my brand",
+    responses={
+        409: {
+            "model": ErrorResponse,
+            "description": "`brand_incomplete`, with the list in `details.missing`",
+        }
+    },
+)
+async def confirm_brand(
+    ctx: RequestContext, creator_id: CurrentCreatorId, brand_id: UUID
+) -> BrandWithImagesOut:
+    """Only the creator can do it, never the assistant. A confirmed brand cannot be changed.
+
+    What it needs is in `missing.to_confirm` of the brand. The audience answers are in my
+    profile. Confirming again changes nothing.
+    """
+    view = await brands.confirm_brand(ctx, brand_id, creator_id=creator_id)
     return await _with_images(ctx, view)
