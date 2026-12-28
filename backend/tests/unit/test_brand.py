@@ -1,6 +1,6 @@
 """The brand and its restaurant concept (task 2.2)."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import uuid7
 
 import pytest
@@ -144,3 +144,13 @@ def test_a_confirmed_brand_cannot_be_changed() -> None:
         brand.update_concept(ConceptUpdate(original_words=WORDS, main_cuisine=GREEK))
     brand.follow_profile_city(City.from_text("Madrid"))
     assert brand.market is Market.BARCELONA
+
+
+def test_accepting_the_concept() -> None:
+    brand, now = make(), datetime(2026, 12, 28, 9, 0, tzinfo=UTC)
+    brand.accept_concept(now)
+    brand.accept_concept(now + timedelta(days=1))
+    assert brand.concept_accepted_at == now  # the first date is kept
+    brand.status = BrandStatus.CONFIRMED
+    with pytest.raises(ConflictError):
+        brand.accept_concept(now)

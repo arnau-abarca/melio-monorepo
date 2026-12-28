@@ -57,10 +57,11 @@ Last updated: 2026-12-28
 - Phase 5, task 5.2: the Nano Banana 3 adapter and the price of each image. 734 tests pass. A real logo and a real dish photo came out well ($0.10 in total).
 - Phase 5, tasks 5.3 and 5.4: SVG cleaning is not needed, and image jobs are saved in the database (`ai_image_jobs`). 742 tests pass.
 - Phase 5, task 5.5: the background worker, which starts with the API and resumes unfinished images after a restart. 750 tests pass.
+- Phase 5, task 5.6: the creator accepts the written concept (`POST /v1/studio/brands/{id}/accept-concept`). The agent cannot. 758 tests pass.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: phases 5 to 7, continuing with task 5.6. Fine-tuning how the agent behaves (5.17, 7.7 to 7.9 and 7.15) moved to a separate spec, not written yet.
+- Implement the AI Brand Builder backend: phases 5 to 7, continuing with task 5.7. Fine-tuning how the agent behaves (5.17, 7.7 to 7.9 and 7.15) moved to a separate spec, not written yet.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.

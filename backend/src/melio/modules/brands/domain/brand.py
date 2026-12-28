@@ -74,6 +74,8 @@ class Brand:
     recipes: tuple[Recipe, ...] = ()  # in the order in which they were saved
     desired_earnings: DesiredEarnings | None = None  # None: not asked yet
     logo_file_id: UUID | None = None  # chosen by the creator (task 5.12)
+    # The brand can still change afterwards, and it stays accepted.
+    concept_accepted_at: datetime | None = None
     created_at: datetime
 
     @classmethod
@@ -283,6 +285,12 @@ class Brand:
             raise invalid(
                 "dish_repeated", "The menu already has a dish with this name", "dish_name"
             )
+
+    def accept_concept(self, now: datetime) -> None:
+        """The caller checks first that nothing is missing. The first date is kept."""
+        self._check_editable()
+        if self.concept_accepted_at is None:
+            self.concept_accepted_at = now
 
     def follow_profile_city(self, profile_city: City | None) -> None:
         """The creator corrected their profile. A city given for the brand itself wins."""

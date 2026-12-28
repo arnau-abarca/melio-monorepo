@@ -289,6 +289,9 @@ class BrandDetailOut(BrandContentOut):
     id: UUID
     created_at: datetime
     version: int = Field(description="The number of the current version. 0 if it is still new.")
+    concept_accepted_at: datetime | None = Field(
+        description="When the creator accepted the written concept. Later changes do not undo it."
+    )
     missing: MissingOut
 
     @classmethod
@@ -298,6 +301,7 @@ class BrandDetailOut(BrandContentOut):
             id=view.brand.id,
             created_at=view.brand.created_at,
             version=view.version,
+            concept_accepted_at=view.brand.concept_accepted_at,
             missing=MissingOut(
                 to_accept=[MissingItemOut.from_domain(item) for item in view.to_accept],
                 to_confirm=[MissingItemOut.from_domain(item) for item in view.to_confirm],

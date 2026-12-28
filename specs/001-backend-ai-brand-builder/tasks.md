@@ -653,9 +653,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 5.4
   - Check: a test stops and restarts the application with a pending job, and the job runs.
   - Done 2026-12-28: `worker.py` makes up to 3 images at once, and looks for new ones every 2 seconds or as soon as it is told. An image that was interrupted is made again after a restart, so it may occasionally be paid for twice (ADR 0004). If one crashes, only that one fails. `uv run melio-worker` runs it on its own, with `MELIO_WORKER_IN_API=false`. Until 5.8, it does not make real images. 750 tests pass.
-- [ ] **5.6** `POST /v1/studio/brands/{id}/accept-concept`: creator only, since the agent has no such action. It is refused, with the missing list, if the written concept is incomplete (C9). Otherwise it records `ConceptAccepted`.
+- [x] **5.6** `POST /v1/studio/brands/{id}/accept-concept`: creator only, since the agent has no such action. It is refused, with the missing list, if the written concept is incomplete (C9). Otherwise it records `ConceptAccepted`.
   - Needs: 3.5, 5.4
   - Check: tests cover acceptance, refusal with the missing list, and that the agent's action list has no accept action.
+  - Done 2026-12-28: in `brands/application/acceptance.py`. An incomplete concept gets 409 `concept_incomplete`, with the missing list. The brand keeps the date (`concept_accepted_at`), which the creator and HQ see. Accepting again keeps the first date and records no second event, so the images of 5.7 are only asked for once. The brand can still change afterwards and stays accepted, and accepting is not a new version. 758 tests pass.
 - [ ] **5.7** On acceptance, create the jobs: three logos (skipped if the brand already has an uploaded logo), one main image, one packaging image and one image per dish. The packaging image is skipped if the brand has no packaging idea (FR-23, added on 2026-12-26).
   - Needs: 5.6
   - Check: tests count the jobs with and without an uploaded logo.

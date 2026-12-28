@@ -906,6 +906,85 @@
         }
       }
     },
+    "/v1/studio/brands/{brand_id}/accept-concept": {
+      "post": {
+        "tags": [
+          "Studio: brands"
+        ],
+        "summary": "Accept the written concept",
+        "description": "Only the creator can do it, never the assistant. The logos and images come next.\n\nWhat it needs is in `missing.to_accept` of the brand. Accepting again changes nothing.",
+        "operationId": "accept_concept_v1_studio_brands__brand_id__accept_concept_post",
+        "security": [
+          {
+            "DevCreator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "brand_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Brand Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The brand does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`concept_incomplete`, with the list in `details.missing`, or `brand_confirmed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/hq/creators": {
       "post": {
         "tags": [
@@ -1525,6 +1604,19 @@
             "title": "Version",
             "description": "The number of the current version. 0 if it is still new."
           },
+          "concept_accepted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept Accepted At",
+            "description": "When the creator accepted the written concept. Later changes do not undo it."
+          },
           "missing": {
             "$ref": "#/components/schemas/MissingOut"
           }
@@ -1548,6 +1640,7 @@
           "id",
           "created_at",
           "version",
+          "concept_accepted_at",
           "missing"
         ],
         "title": "BrandDetailOut"
@@ -2528,6 +2621,19 @@
             "title": "Version",
             "description": "The number of the current version. 0 if it is still new."
           },
+          "concept_accepted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept Accepted At",
+            "description": "When the creator accepted the written concept. Later changes do not undo it."
+          },
           "missing": {
             "$ref": "#/components/schemas/MissingOut"
           },
@@ -2594,6 +2700,7 @@
           "id",
           "created_at",
           "version",
+          "concept_accepted_at",
           "missing",
           "missing_from_concept",
           "creator",
