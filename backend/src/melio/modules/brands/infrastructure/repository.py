@@ -7,7 +7,7 @@ from typing import Any
 from uuid import UUID
 
 from pydantic import TypeAdapter
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -17,6 +17,7 @@ from melio.kernel.events import ActorType
 from melio.kernel.money import Money
 from melio.modules.brands.domain.brand import Brand, BrandStatus
 from melio.modules.brands.domain.catalog import Choice, Cuisine, Equipment, FoodFormat
+from melio.modules.brands.domain.counts import ConceptGroup
 from melio.modules.brands.domain.details import (
     Color,
     Complexity,
@@ -121,6 +122,30 @@ class BrandRepository:
         for creator_id, status, count in await self._session.execute(query):
             counts[creator_id][BrandStatus(status)] = count
         return counts
+
+    async def count_concepts(self) -> list[ConceptGroup]:
+        """Of all the brands where something of the concept is known."""
+        kind = (
+            BrandRecord.main_cuisine,
+            BrandRecord.secondary_cuisine,
+            BrandRecord.food_format,
+            BrandRecord.city,
+        )
+        query = (
+            select(*kind, func.count())
+            .where(or_(BrandRecord.main_cuisine.is_not(None), BrandRecord.food_format.is_not(None)))
+            .group_by(*kind)
+        )
+        return [
+            ConceptGroup(
+                main_cuisine=Cuisine(main) if main is not None else None,
+                secondary_cuisine=Cuisine(secondary) if secondary is not None else None,
+                food_format=FoodFormat(food_format) if food_format is not None else None,
+                city=city,
+                concepts=concepts,
+            )
+            for main, secondary, food_format, city, concepts in await self._session.execute(query)
+        ]
 
     async def last_version_number(self, brand_id: UUID) -> int:
         """0 if the brand has not changed since it was created."""

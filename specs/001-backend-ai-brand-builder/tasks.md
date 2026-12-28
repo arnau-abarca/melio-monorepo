@@ -797,9 +797,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 5.13, 4.10
   - Check: an integration test opens a full brand, downloads one of its files as HQ, and finds the download record.
   - Done 2026-12-28: the brand now shows the attached files, each image with its attempts and cost, and its history: everything recorded about the brand, its conversation, files and images, including who in HQ opened or downloaded something before. `GET /v1/hq/files/{id}` downloads attached files and generated images, and records `FileDownloaded` with the HQ user but without the name of the file, which the creator wrote. A download that fails is not recorded.
-- [ ] **6.10** `GET /v1/hq/concepts/summary` counts concepts by cuisine and city, and by food format, including unfinished ones (FR-31). A fusion is counted once, as its own combination.
+- [x] **6.10** `GET /v1/hq/concepts/summary` counts concepts by cuisine and city, and by food format, including unfinished ones (FR-31). A fusion is counted once, as its own combination.
   - Needs: 2.21
   - Check: tests cover drafts being included, and a Greek-Mexican brand counted once.
+  - Done 2026-12-28: a concept counts as soon as its cuisine or its food format is known; what is not known yet has its own group, so both lists add up to the same total. Greek-Mexican and Mexican-Greek are the same combination. The concepts of internal testers are counted too, because FR-31 does not leave them out, unlike the metric of 6.11.
 - [ ] **6.11** `GET /v1/hq/metrics/brand-confirmation-rate` returns:
   - conversations confirmed within 14 days of `ConversationStarted`, divided by conversations started
   - internal tests excluded

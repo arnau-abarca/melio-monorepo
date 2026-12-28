@@ -229,3 +229,39 @@ class HqBrandDetailOut(HqBrandOut, brands.BrandDetailOut):
             images=[HqImageOut.from_hq(image) for image in opened.images],
             events=[HqEventOut.from_record(event) for event in opened.events],
         )
+
+
+class CuisineAndCityOut(BaseModel):
+    cuisines: list[brands.Cuisine] = Field(
+        description="Two are a fusion, in any order: Greek-Mexican and Mexican-Greek count "
+        "together. Empty if not known yet."
+    )
+    city: str | None = Field(description="Empty if not known yet")
+    concepts: int
+
+
+class FoodFormatCountOut(BaseModel):
+    food_format: brands.FoodFormat | None = Field(description="Empty if not known yet")
+    concepts: int
+
+
+class ConceptSummaryOut(BaseModel):
+    """Each concept is counted once in each list."""
+
+    total: int
+    by_cuisine_and_city: list[CuisineAndCityOut] = Field(description="Most frequent first")
+    by_food_format: list[FoodFormatCountOut] = Field(description="Most frequent first")
+
+    @classmethod
+    def from_domain(cls, counts: brands.ConceptCounts) -> Self:
+        return cls(
+            total=counts.total,
+            by_cuisine_and_city=[
+                CuisineAndCityOut(cuisines=list(cuisines), city=city, concepts=concepts)
+                for (cuisines, city), concepts in counts.by_cuisine_and_city
+            ],
+            by_food_format=[
+                FoodFormatCountOut(food_format=food_format, concepts=concepts)
+                for food_format, concepts in counts.by_food_format
+            ],
+        )

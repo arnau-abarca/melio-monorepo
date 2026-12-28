@@ -35,6 +35,7 @@ from melio.modules.brands.application.hq import (
     BrandCount,
     BrandPage,
     count_brands,
+    count_concepts,
     get_brand_for_hq,
     list_brands_for_hq,
     open_brand_for_hq,
@@ -43,6 +44,7 @@ from melio.modules.brands.application.logo import choose_logo
 from melio.modules.brands.application.view import BrandView, list_versions, open_brand
 from melio.modules.brands.domain.brand import Brand, BrandStatus
 from melio.modules.brands.domain.catalog import Cuisine, Equipment, FoodFormat
+from melio.modules.brands.domain.counts import ConceptCounts
 from melio.modules.brands.domain.details import ComplexityLevel
 from melio.modules.brands.domain.filters import BrandFilters, EarningsAnswer, Range
 from melio.modules.brands.domain.menu import MAX_AMOUNT, MIN_DISHES
@@ -66,6 +68,7 @@ __all__ = [
     "BrandVersionOut",
     "BrandView",
     "ComplexityLevel",
+    "ConceptCounts",
     "ConceptInput",
     "Cuisine",
     "CuisineOut",
@@ -80,6 +83,7 @@ __all__ = [
     "choose_logo",
     "confirm_brand",
     "count_brands",
+    "count_concepts",
     "create_empty_brand",
     "get_brand",
     "get_brand_for_ai",

@@ -2204,6 +2204,53 @@
           }
         }
       }
+    },
+    "/v1/hq/concepts/summary": {
+      "get": {
+        "tags": [
+          "HQ: metrics"
+        ],
+        "summary": "Count the concepts by cuisine and city, and by format",
+        "description": "Every brand with a known cuisine or food format counts, including unfinished ones and\nthose of internal testers.",
+        "operationId": "concepts_summary_v1_hq_concepts_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConceptSummaryOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "DevHQ": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -2831,6 +2878,38 @@
         ],
         "title": "ComplexityOut"
       },
+      "ConceptSummaryOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "by_cuisine_and_city": {
+            "items": {
+              "$ref": "#/components/schemas/CuisineAndCityOut"
+            },
+            "type": "array",
+            "title": "By Cuisine And City",
+            "description": "Most frequent first"
+          },
+          "by_food_format": {
+            "items": {
+              "$ref": "#/components/schemas/FoodFormatCountOut"
+            },
+            "type": "array",
+            "title": "By Food Format",
+            "description": "Most frequent first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "by_cuisine_and_city",
+          "by_food_format"
+        ],
+        "title": "ConceptSummaryOut",
+        "description": "Each concept is counted once in each list."
+      },
       "ConversationDetailOut": {
         "properties": {
           "id": {
@@ -3083,6 +3162,41 @@
           "other"
         ],
         "title": "Cuisine"
+      },
+      "CuisineAndCityOut": {
+        "properties": {
+          "cuisines": {
+            "items": {
+              "$ref": "#/components/schemas/Cuisine"
+            },
+            "type": "array",
+            "title": "Cuisines",
+            "description": "Two are a fusion, in any order: Greek-Mexican and Mexican-Greek count together. Empty if not known yet."
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City",
+            "description": "Empty if not known yet"
+          },
+          "concepts": {
+            "type": "integer",
+            "title": "Concepts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cuisines",
+          "city",
+          "concepts"
+        ],
+        "title": "CuisineAndCityOut"
       },
       "CuisineOut": {
         "properties": {
@@ -3434,6 +3548,31 @@
           "other"
         ],
         "title": "FoodFormat"
+      },
+      "FoodFormatCountOut": {
+        "properties": {
+          "food_format": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FoodFormat"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty if not known yet"
+          },
+          "concepts": {
+            "type": "integer",
+            "title": "Concepts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "food_format",
+          "concepts"
+        ],
+        "title": "FoodFormatCountOut"
       },
       "FoodFormatOut": {
         "properties": {

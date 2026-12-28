@@ -1,4 +1,4 @@
-"""Reading every creator's brands (tasks 2.21, 3.12, 6.4 and 6.7). For HQ only."""
+"""Reading every creator's brands (tasks 2.21, 3.12, 6.4, 6.7 and 6.10). For HQ only."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -7,6 +7,7 @@ from uuid import UUID
 from melio.infra.context import Context
 from melio.modules.brands.application.view import BrandView, view_of
 from melio.modules.brands.domain.brand import Brand, BrandStatus
+from melio.modules.brands.domain.counts import ConceptCounts
 from melio.modules.brands.domain.filters import NO_FILTERS, BrandFilters
 from melio.modules.brands.infrastructure.repository import BrandRepository
 
@@ -44,6 +45,11 @@ async def count_brands(ctx: Context, creator_ids: Iterable[UUID]) -> dict[UUID, 
         )
         for creator_id, by_status in counts.items()
     }
+
+
+async def count_concepts(ctx: Context) -> ConceptCounts:
+    """Including unfinished ones (FR-31)."""
+    return ConceptCounts.of(await BrandRepository(ctx.session).count_concepts())
 
 
 async def get_brand_for_hq(ctx: Context, brand_id: UUID) -> Brand:

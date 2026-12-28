@@ -77,10 +77,11 @@ Last updated: 2026-12-28
 - Phase 6, task 6.7: HQ sees how many brands each creator has, and exports all creators (`GET /v1/hq/creators/export`), including those who never started one. 910 tests pass.
 - Phase 6, task 6.8: every brand that HQ opens and every export is recorded, with the name of the person and the filters used. 914 tests pass.
 - Phase 6, task 6.9: HQ opens a brand with its files, images and history, and downloads the files (`GET /v1/hq/files/{id}`). Each download is recorded. 918 tests pass.
+- Phase 6, task 6.10: HQ counts the concepts by cuisine and city, and by food format (`GET /v1/hq/concepts/summary`), including unfinished ones. 923 tests pass.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: phases 6 and 7, continuing with task 6.10. Fine-tuning how the agent behaves (5.17, 7.7 to 7.9 and 7.15) moved to a separate spec, not written yet.
+- Implement the AI Brand Builder backend: phases 6 and 7, continuing with task 6.11. Fine-tuning how the agent behaves (5.17, 7.7 to 7.9 and 7.15) moved to a separate spec, not written yet.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.

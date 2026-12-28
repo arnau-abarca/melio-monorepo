@@ -100,6 +100,7 @@ On `/docs`, as HQ (**DevHQ**):
 - `GET /v1/hq/brands/export` downloads them as a CSV file for a spreadsheet, with the same filters: one row per brand or, with `level=dish`, one row per dish.
 - `GET /v1/hq/brands/{brand_id}` opens one with its dishes, versions, conversation, files, images, what the AI has cost and everything that has happened to it.
 - `GET /v1/hq/files/{file_id}` downloads one of those files or images.
+- `GET /v1/hq/concepts/summary` counts the concepts by cuisine and city, and by food format, including unfinished ones.
 
 Melio records who opens a brand, downloads a file or exports data, and when.
 
