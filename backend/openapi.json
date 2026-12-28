@@ -1390,7 +1390,7 @@
           "HQ: creators"
         ],
         "summary": "Export all creators to a spreadsheet",
-        "description": "One row per creator, with their contact details: be careful who you share it with.",
+        "description": "One row per creator, with their contact details: be careful who you share it with.\n\nEvery export is recorded with your name.",
         "operationId": "export_creators_v1_hq_creators_export_get",
         "responses": {
           "200": {
@@ -1765,7 +1765,7 @@
           "HQ: brands"
         ],
         "summary": "Export brands to a spreadsheet",
-        "description": "The same filters as the list, and without pages: every brand that meets them.\n\nWith `level=dish` there is one row for each dish of those brands, with the desired earnings\nthat apply to it. A brand without dishes has no rows there.",
+        "description": "The same filters as the list, and without pages: every brand that meets them.\n\nWith `level=dish` there is one row for each dish of those brands, with the desired earnings\nthat apply to it. A brand without dishes has no rows there.\n\nEvery export is recorded with your name and the filters.",
         "operationId": "export_brands_v1_hq_brands_export_get",
         "security": [
           {
@@ -2073,6 +2073,7 @@
           "HQ: brands"
         ],
         "summary": "Open a brand with its versions and conversation",
+        "description": "Every time that somebody opens a brand is recorded with their name.",
         "operationId": "open_brand_v1_hq_brands__brand_id__get",
         "security": [
           {

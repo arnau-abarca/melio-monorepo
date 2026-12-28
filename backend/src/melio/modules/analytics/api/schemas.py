@@ -1,7 +1,7 @@
 """Shapes of the HQ requests and responses."""
 
 from datetime import date, datetime
-from typing import Annotated, Self
+from typing import Annotated, Any, Self
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -43,6 +43,11 @@ class BrandFiltersIn(RequestModel):
         None, description="The day the conversation was opened, in UTC like all dates here"
     )
     created_to: date | None = Field(None, description="Included")
+
+    def sent(self) -> dict[str, Any]:
+        """Only the filters that were sent, for the record of exports."""
+        names = set(BrandFiltersIn.model_fields)
+        return self.model_dump(mode="json", include=names, exclude_defaults=True)
 
     def to_domain(self) -> brands.BrandFilters:
         return brands.BrandFilters(

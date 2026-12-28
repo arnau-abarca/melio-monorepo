@@ -8,6 +8,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from melio.kernel.clock import FixedClock
 from melio.modules.analytics.application import creators as listing
 from tests.integration.test_confirm_brand import confirm, ready_to_confirm
 from tests.integration.test_hq_brands import start
@@ -53,7 +54,7 @@ async def test_brands_and_confirmed_brands_of_every_creator(
     assert [(r["Email"], int(r["Brands"]), int(r["Confirmed brands"])) for r in rows] == counts
 
 
-async def test_a_whole_row(app: FastAPI, client: httpx.AsyncClient) -> None:
+async def test_a_whole_row(app: FastAPI, client: httpx.AsyncClient, clock: FixedClock) -> None:
     ana = await new_creator(client, internal=True)
     answers = {
         "name": "=Ana", "city": "bcn", "follower_range": "1k_to_5k",
@@ -61,7 +62,7 @@ async def test_a_whole_row(app: FastAPI, client: httpx.AsyncClient) -> None:
     }  # fmt: skip
     assert (await client.patch(PROFILE, headers=ana, json=answers)).status_code == 200
     [row] = await export(client)
-    now = f"{app.state.clock.now():%Y-%m-%d %H:%M:%S}"
+    now = f"{clock.now():%Y-%m-%d %H:%M:%S}"
     assert row == {
         "Creator ID": ana["X-Dev-Creator-Id"],
         "Email": "ana@example.com",
@@ -117,9 +118,9 @@ async def test_every_creator_and_not_only_a_page(
     assert pages == 3
 
 
-async def test_the_file(app: FastAPI, client: httpx.AsyncClient) -> None:
+async def test_the_file(client: httpx.AsyncClient, clock: FixedClock) -> None:
     response = await client.get(f"{CREATORS}/export", headers=HQ)
-    name = f"melio-creator-export-{app.state.clock.now():%Y-%m-%d}.csv"
+    name = f"melio-creator-export-{clock.now():%Y-%m-%d}.csv"
     assert response.headers["content-disposition"] == f'attachment; filename="{name}"'
     assert response.content.count(b"\r\n") == 1  # without creators, only the header
 

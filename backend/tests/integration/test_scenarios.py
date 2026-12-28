@@ -61,10 +61,11 @@ async def test_scenario_2_a_fusion_from_someone_who_leaves(
         "Love it.",
         "What would you sell?",
     ]
-    assert (await event_types(database))[-3:] == [
+    assert (await event_types(database))[-4:] == [
         "ConversationStarted",
         "BrandVersionCreated",
         "ConceptIdentified",
+        "BrandViewed",  # by HQ, just now
     ]
 
 

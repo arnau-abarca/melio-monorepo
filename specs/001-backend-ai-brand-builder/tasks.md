@@ -789,9 +789,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 6.5, 1.20
   - Check: tests include a creator who never started a conversation.
   - Done 2026-12-28: both requests are in `analytics/api/creators.py`, because `partners` does not know about brands. The number of brands includes unfinished ones.
-- [ ] **6.8** Record HQ access: brand views and exports (`CreatorDataExported` for creator exports) are recorded with the HQ user and the filters used.
+- [x] **6.8** Record HQ access: brand views and exports (`CreatorDataExported` for creator exports) are recorded with the HQ user and the filters used.
   - Needs: 6.6, 6.7
   - Check: tests show an event for each view and export.
+  - Done 2026-12-28: events `BrandViewed`, `BrandsExported` (level, filters and number of brands) and `CreatorDataExported` (number of creators). They are saved with the request: if it cannot be recorded, nothing is shown. The creators' export has no filters. Opening only the list of brands or creators is not recorded.
 - [ ] **6.9** Complete the HQ brand view: brand, conversation, files, versions, image jobs, AI cost and the event timeline (FR-32). Add `GET /v1/hq/files/{id}` so HQ can open files, and record every download with the HQ user (C11).
   - Needs: 5.13, 4.10
   - Check: an integration test opens a full brand, downloads one of its files as HQ, and finds the download record.

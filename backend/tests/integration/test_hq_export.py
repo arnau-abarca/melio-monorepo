@@ -9,6 +9,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from melio.kernel.clock import FixedClock
 from melio.modules.analytics.application import brands as listing
 from tests.integration.test_hq_brands import BRANDS, start
 from tests.integration.test_studio_brands import act
@@ -65,12 +66,14 @@ async def whole_brand(app: FastAPI, client: httpx.AsyncClient, ana: dict[str, st
     return brand_id
 
 
-async def test_one_row_per_brand(app: FastAPI, client: httpx.AsyncClient) -> None:
+async def test_one_row_per_brand(
+    app: FastAPI, client: httpx.AsyncClient, clock: FixedClock
+) -> None:
     ana = await new_creator(client, internal=True)
     await client.patch(PROFILE, headers=ana, json=ANSWERS)
     brand_id = await whole_brand(app, client, ana)
     [row] = await export(client)
-    now = f"{app.state.clock.now():%Y-%m-%d %H:%M:%S}"
+    now = f"{clock.now():%Y-%m-%d %H:%M:%S}"
     assert row == {
         "Brand ID": brand_id,
         "Brand": "'=Opa Güey",  # never a formula
@@ -208,8 +211,8 @@ async def test_every_brand_and_not_only_a_page(
     assert len(asked) == 3
 
 
-async def test_the_file(app: FastAPI, client: httpx.AsyncClient) -> None:
-    day = f"{app.state.clock.now():%Y-%m-%d}"
+async def test_the_file(client: httpx.AsyncClient, clock: FixedClock) -> None:
+    day = f"{clock.now():%Y-%m-%d}"
     for level in ("brand", "dish"):
         response = await client.get(EXPORT, headers=HQ, params={"level": level})
         assert response.headers["content-type"] == "text/csv; charset=utf-8"

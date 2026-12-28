@@ -1,4 +1,4 @@
-"""Brands as HQ sees them: with their creator and conversation (tasks 2.21, 3.12, 6.4 and 6.6).
+"""Brands as HQ sees them: with their creator and conversation (tasks 2.21, 3.12, 6.4, 6.6 and 6.8).
 
 Each module is asked once per page, not once per brand.
 """
@@ -9,6 +9,7 @@ from uuid import UUID
 
 from melio.infra.context import Context
 from melio.modules import ai, brands, partners
+from melio.modules.analytics.application.access import record_brand_view
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -64,13 +65,15 @@ async def all_brands(ctx: Context, filters: brands.BrandFilters) -> list[HqBrand
             return found
 
 
-async def open_brand(ctx: Context, brand_id: UUID) -> OpenedBrand:
+async def open_brand(ctx: Context, brand_id: UUID, *, hq_user: str) -> OpenedBrand:
     view = await brands.open_brand_for_hq(ctx, brand_id)
     [found] = await _with_details(ctx, [view.brand])
-    return OpenedBrand(
+    opened = OpenedBrand(
         found=found,
         view=view,
         versions=await brands.list_versions(ctx, brand_id, creator_id=found.creator.id),
         messages=await ai.get_visible_messages(ctx, found.conversation.id),
         ai_cost_micro_usd=await ai.get_ai_cost_micro_usd(ctx, found.conversation.id),
     )
+    await record_brand_view(ctx, view.brand, hq_user=hq_user)
+    return opened
