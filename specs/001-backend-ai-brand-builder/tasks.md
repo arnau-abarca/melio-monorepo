@@ -810,9 +810,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 6.1, 2.17
   - Check: tests with a fixed clock cover confirmation on day 13 and day 15, recent conversations, and internal testers being excluded.
   - Done 2026-12-28: worked out from the recorded events. The percentage only looks at conversations whose 14 days are over; the ones under 14 days are in `recent`. Each group shows how many reached each stage: `confirmed` includes brands confirmed late, and `confirmed_in_time` does not. Accepting the concept is not required before confirming (open question of 6.1), so fewer may have accepted than confirmed. The cost per confirmed brand divides the cost of all the conversations, also the ones that stopped, by the confirmed brands.
-- [ ] **6.12** Add integration tests for scenarios 1 (Barcelona, from idea to confirmed brand, found and exported in HQ), 5 (Valencia recorded under `other`), 7 (both amounts in the export) and 8 (confirmation refused with the missing list).
+- [x] **6.12** Add integration tests for scenarios 1 (Barcelona, from idea to confirmed brand, found and exported in HQ), 5 (Valencia recorded under `other`), 7 (both amounts in the export) and 8 (confirmation refused with the missing list).
   - Needs: 6.2, 6.6, 6.9
   - Check: all four tests pass.
+  - Done 2026-12-28: scenarios 1, 5 and 8 are in `tests/integration/test_confirmation_scenarios.py`, and scenario 7 in `test_scenarios.py` now ends with the export. The replies of the agent are prepared, so these tests do not say how the real one behaves.
 - [ ] **6.13** *(you)* Complete the flow as a creator from Barcelona and one from Valencia, then filter, export and open the file in a spreadsheet.
   - Needs: 6.12
   - Check: you confirm that the data is correct and the file opens cleanly.
