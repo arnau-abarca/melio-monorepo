@@ -39,7 +39,11 @@ Building the first MVP feature: the backend of the Studio AI Brand Builder (`spe
 ## Next steps
 - Packaging: an idea can be saved in the brand, and it is shown in one image from phase 5. The agent does not present it in the conversation for now (5.17).
 - Later, when the founder says so: write the spec for fine-tuning the agent, after phase 6, starting from the founder's feedback and the questions in 5.17, 7.7 to 7.9 and 7.15.
-- Continue phase 6 with task 6.13 (the founder's own test). The CSV files keep the format for Excel in Spanish or Catalan (founder, 2026-12-28).
+- Continue phase 6 with task 6.13 (the founder's own test), which is under way. On 2026-12-28 the founder created the brand Zancada (Madrid, ID `01a2be5c-dd88-73dd-be66-0c283e8325cd`, creator `01a2be5c-dd3d-7530-96f0-7f38ee376abb`) in the test chat with `--free-images`, so its images are test drawings on purpose. When the work stopped it was a draft without a logo or the audience answers. Resume here:
+  1. Finish it as the creator on `/docs`: confirm (it must be refused with what is missing), choose logo 2 (file `01a2be5f-a892-74d0-bc51-9f0607135d99`), answer the audience questions with `PATCH /v1/studio/profile`, and confirm.
+  2. Walk the founder through HQ on `/docs`, one step at a time: filters, the whole brand with its history, downloading a file, and the export opened in a spreadsheet.
+  3. Still needed to tick 6.13: a brand from Barcelona and one from Valencia, made in the test chat with `/logo`, `/followers`, `/audience` and `/confirm`. Ideally one has a different amount of desired earnings for one dish.
+- The CSV files keep the format for Excel in Spanish or Catalan (founder, 2026-12-28).
 - Founder to decide: whether a creator must accept the written concept before confirming the brand (6.1). FR-27 does not ask for it.
 - Before inviting creators: limit the size of uploads in the hosting, because the application only checks it once the whole file has arrived.
 - Add the Google trial cost to ADR 0005 once Google shows it.

@@ -817,6 +817,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [ ] **6.13** *(you)* Complete the flow as a creator from Barcelona and one from Valencia, then filter, export and open the file in a spreadsheet.
   - Needs: 6.12
   - Check: you confirm that the data is correct and the file opens cleanly.
+  - Prepared 2026-12-28: the test chat has `/followers`, `/audience` and `/confirm`, so the whole flow can be done there. The agent itself has not changed.
 - [ ] **6.14** Close phase 6: memory bank updated, pull request reviewed and merged.
   - Needs: 6.3, 6.8, 6.10, 6.11, 6.13
   - Check: all phase 6 boxes are ticked and the CI run is green.

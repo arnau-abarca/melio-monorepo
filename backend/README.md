@@ -77,6 +77,9 @@ It always talks to the real Claude and makes real images, whatever `MELIO_LLM_PR
 | `/accept` | Accept the written concept. Its 8 to 13 images start, about $0.40 to $0.65 (three fewer if you have chosen your own logo) |
 | `/images` | See how the images are and where to open them. The new ones also appear when you press Enter |
 | `/logo 2` or `/logo file 1` | Choose the logo number 2 made by Melio, or your attached file number 1. You can also ask the agent |
+| `/followers 10k_to_50k` | Answer how many followers you have. Write `/followers` alone to see the ranges |
+| `/audience Madrid` or `/audience not sure` | Answer in which city most of your audience is |
+| `/confirm` | Confirm the brand, or see what is still missing. A confirmed brand cannot be changed |
 | `/retry` or `/retry 4` | Answer again after a failure, or make again the image number 4 of the list if it failed |
 | `/exit` | Finish. It waits for the images that are being made |
 

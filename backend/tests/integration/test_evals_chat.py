@@ -207,3 +207,41 @@ def test_what_stops_it_before_paying(
     monkeypatch.setattr(chat.Chat, "unfinished_of_others", two)
     assert chat.main([], keys) == 2
     assert "2 unfinished images of other brands" in capsys.readouterr().err
+
+
+def test_from_the_idea_to_the_confirmed_brand(
+    monkeypatch: pytest.MonkeyPatch, settings: Settings, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """What the founder does in task 6.13, for free."""
+    replies = [
+        PreparedReply(
+            actions=(
+                ("save_restaurant_concept", CONCEPT | {"city": "Val\u00e8ncia"}),
+                ("save_brand_draft", COMPLETE),
+                ("set_desired_earnings", {"amount": 1.5}),
+            )
+        ),
+        PreparedReply(text="Here is your brand"),
+    ]
+    monkeypatch.setattr(main, "create_llm", lambda _: FakeLlmProvider(replies))
+    write(
+        monkeypatch,
+        "Greek tacos", "/confirm", "/accept", WAIT, "/logo 2",
+        "/followers", "/followers many", "/followers 10k_to_50k",
+        "/audience", "/audience ana@example.com", "/audience bcn", "/audience Not sure",
+        "/brand", "/confirm", "/logo 1", "/brand",
+    )  # fmt: skip
+    assert chat.main(["--free"], settings) == 0
+
+    shown = capsys.readouterr().out
+    assert "[The brand is not complete yet. Missing: Logo, Follower range and main" in shown
+    assert shown.count("[Write /followers and one of these: under_1k, 1k_to_5k") == 2
+    assert "[Your follower range is saved: 10k_to_50k]" in shown
+    assert "[Write /audience and a city, or /audience not sure]" in shown
+    assert "[Your main audience is saved: Barcelona]" in shown
+    assert "[Your main audience is saved: not sure]" in shown
+    assert shown.count("    status: draft") == 1
+    assert "[The brand is confirmed, and HQ can find it. Its ID is " in shown
+    assert "[A confirmed brand cannot be changed]" in shown
+    [saved] = (settings.data_dir / "evals").glob("chat_*.txt")
+    assert "    status: confirmed" in saved.read_text(encoding="utf-8")
