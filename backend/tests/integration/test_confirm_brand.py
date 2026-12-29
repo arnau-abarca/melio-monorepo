@@ -1,5 +1,6 @@
 """The creator confirms the brand (task 6.1, FR-27 and FR-28)."""
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -10,6 +11,7 @@ from sqlalchemy import select
 
 from melio.infra.database import Database
 from melio.infra.events import EventRecord
+from melio.integrations.llm.fake import PreparedReply
 from melio.kernel.clock import FixedClock
 from melio.kernel.events import ActorType
 from melio.modules.ai.application.actions import brand_builder_actions
@@ -21,6 +23,7 @@ from tests.integration.test_hq_brands import start
 from tests.integration.test_studio_brands import BRANDS, act, get
 from tests.integration.test_studio_conversations import HQ, new_creator
 from tests.integration.test_studio_profile import PROFILE
+from tests.integration.test_turns import CONVERSATIONS, finished, leave_after_the_first_piece
 
 ANSWERS = {"follower_range": "10k_to_50k", "main_audience": {"not_sure": True}}
 
@@ -151,6 +154,43 @@ async def test_confirming_again_changes_nothing(
     again = await confirm(client, ana, brand_id)
     assert (again.status_code, again.json()) == (200, first)
     assert len(await confirmations(database)) == 1
+
+
+async def test_it_waits_for_the_reply_in_progress(
+    app: FastAPI, live: httpx.AsyncClient, database: Database, gate: asyncio.Event
+) -> None:
+    gate.set()
+    ana = await new_creator(live)
+    conversation = await ready_to_confirm(app, live, ana)
+    brand_id, url = conversation["brand"]["id"], f"{CONVERSATIONS}/{conversation['id']}"
+
+    gate.clear()
+    rename = ("save_brand_draft", {"name": "The new name"})
+    app.state.llm.prepare(
+        PreparedReply(text="One moment.", actions=(rename,)), PreparedReply(text="Done!")
+    )
+    await leave_after_the_first_piece(live, url, ana, "Change the name")
+    refused = await confirm(live, ana, brand_id)
+    assert (refused.status_code, refused.json()["code"]) == (409, "reply_in_progress")
+    # Another creator does not learn that it exists.
+    assert (await confirm(live, await new_creator(live, "eve"), brand_id)).status_code == 404
+    assert await confirmations(database) == []
+
+    gate.set()
+    await finished(live, url, ana)
+    confirmed = (await confirm(live, ana, brand_id)).json()
+    assert (confirmed["status"], confirmed["identity"]["name"]) == (
+        "confirmed",
+        "The new name",
+    )
+
+    # Once confirmed, a reply can no longer change it, so confirming again is harmless.
+    gate.clear()
+    app.state.llm.prepare(PreparedReply(text="You are welcome"))
+    await leave_after_the_first_piece(live, url, ana, "Thanks")
+    assert (await confirm(live, ana, brand_id)).json() == confirmed
+    gate.set()
+    await finished(live, url, ana)
 
 
 async def test_another_creators_brand(

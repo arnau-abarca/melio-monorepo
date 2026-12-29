@@ -114,6 +114,27 @@ async def test_a_full_brand_and_the_download_of_its_files(
     ]
 
 
+async def test_a_logo_attached_in_another_conversation(
+    client: httpx.AsyncClient, ana: dict[str, str]
+) -> None:
+    other = f"{CONVERSATIONS}/{(await start(client, ana))['id']}"
+    logo = (await attach(client, ana, other, image(), "logo.png")).json()
+    await attach(client, ana, other, image(), "not the logo.png")
+    conversation = await start(client, ana)
+    brand_id = conversation["brand"]["id"]
+    url = f"{CONVERSATIONS}/{conversation['id']}"
+    recipe = (await attach(client, ana, url, pdf("Tacos"), "recipe.pdf")).json()
+    chosen = await client.post(
+        f"/v1/studio/brands/{brand_id}/logo", headers=ana, json={"file_id": logo["id"]}
+    )
+    assert chosen.status_code == 200
+
+    found = (await opened(client, brand_id))["files"]
+    assert [file["id"] for file in found] == [logo["id"], recipe["id"]]
+    assert (await client.get(found[0]["download_link"], headers=PAU)).status_code == 200
+    assert "FileDownloaded" in [e["type"] for e in (await opened(client, brand_id))["events"]]
+
+
 async def test_an_empty_brand(client: httpx.AsyncClient, ana: dict[str, str]) -> None:
     brand = await opened(client, (await start(client, ana))["brand"]["id"])
     assert (brand["files"], brand["images"], brand["events"]) == ([], [], [])

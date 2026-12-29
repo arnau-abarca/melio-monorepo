@@ -39,10 +39,10 @@ Building the first MVP feature: the backend of the Studio AI Brand Builder (`spe
 ## Next steps
 - Packaging: an idea can be saved in the brand, and it is shown in one image from phase 5. The agent does not present it in the conversation for now (5.17).
 - Later, when the founder says so: write the spec for fine-tuning the agent, after phase 6, starting from the founder's feedback and the questions in 5.17, 7.7 to 7.9 and 7.15.
-- Continue phase 6 with task 6.14 (close the phase: pull request, review and merge).
+- Phase 6 only has task 6.14 left. Pull request #9 is open and its code review is done (2026-12-29): the founder merges it, and then 6.14 is ticked.
 - Task 6.13 was closed on 2026-12-29 with one brand, Zancada (Madrid), checked by the founder on `/docs` and in Microsoft Excel. The founder skipped the brands from Barcelona and Valencia, which only the automatic tests cover.
 - To review in the future spec for automatic analysis in HQ (solution design 9.1; founder, 2026-12-29), nothing changed for now: the HQ list of brands does not show the name of the brand; and `original_words` misses the creator's first sentence if the agent only saves the concept after a later message (the conversation has it, so it can be recovered; it could also be fixed in the spec for the agent's behaviour).
-- The CSV files keep the format for Excel in Spanish or Catalan (founder, 2026-12-28).
+- The CSV files keep the format for Excel in Spanish or Catalan (founder, 2026-12-28). In a program that separates columns with commas, a text could still run as a formula: a known limit, accepted by the founder on 2026-12-29.
 - Founder to decide: whether a creator must accept the written concept before confirming the brand (6.1). FR-27 does not ask for it.
 - Before inviting creators: limit the size of uploads in the hosting, because the application only checks it once the whole file has arrived.
 - Add the Google trial cost to ADR 0005 once Google shows it.

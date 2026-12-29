@@ -209,7 +209,10 @@ class HqBrandDetailOut(HqBrandOut, brands.BrandDetailOut):
         description="Newest first: the first one is how the brand is now"
     )
     conversation: HqConversationOut
-    files: list[HqFileOut] = Field(description="What the creator attached, oldest first")
+    files: list[HqFileOut] = Field(
+        description="What the creator attached, oldest first. Also their chosen logo, if they "
+        "attached it in another conversation."
+    )
     images: list[HqImageOut] = Field(description="In the order in which they were asked for")
     events: list[HqEventOut] = Field(
         description="What has happened to the brand, its conversation, files and images, oldest "

@@ -3,6 +3,9 @@
 They are written for Excel in Spanish or Catalan, which is what HQ uses: semicolons between
 columns and commas for decimals. With commas and points, it puts a whole row in one column and
 reads 12.50 as a date. Google Sheets and LibreOffice recognise the semicolons by themselves.
+
+A program that separates with commas could still run part of a text, such as `Tacos,=1+1`, as a
+formula. That is a known limit: preventing it would mean altering what creators write.
 """
 
 import csv

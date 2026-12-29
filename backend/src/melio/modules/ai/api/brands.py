@@ -6,16 +6,19 @@ They are here because `brands` does not know how images are made.
 
 from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import Field
 
 from melio.infra.context import Context, RequestContext
 from melio.infra.dev_login import CurrentCreatorId
 from melio.infra.errors import ErrorResponse
 from melio.infra.schemas import RequestModel
+from melio.kernel.errors import ConflictError
 from melio.modules import brands
 from melio.modules.ai.api.schemas import ImageOut
 from melio.modules.ai.application import images
+from melio.modules.ai.application.hq import get_conversations_of_brands
+from melio.modules.ai.turns import TurnRunner
 
 router = APIRouter(
     prefix="/brands",
@@ -126,17 +129,32 @@ async def choose_logo(
     responses={
         409: {
             "model": ErrorResponse,
-            "description": "`brand_incomplete`, with the list in `details.missing`",
+            "description": "`brand_incomplete`, with the list in `details.missing`, or "
+            "`reply_in_progress`",
         }
     },
 )
 async def confirm_brand(
-    ctx: RequestContext, creator_id: CurrentCreatorId, brand_id: UUID
+    request: Request, ctx: RequestContext, creator_id: CurrentCreatorId, brand_id: UUID
 ) -> BrandWithImagesOut:
     """Only the creator can do it, never the assistant. A confirmed brand cannot be changed.
 
     What it needs is in `missing.to_confirm` of the brand. The audience answers are in my
     profile. Confirming again changes nothing.
+
+    It is refused while the assistant is replying, because the reply may still change the brand.
     """
+    # A message is reserved inside its own transaction, so none can start between this and the end.
+    turns: TurnRunner = request.app.state.turns
+    opened = await brands.open_brand(ctx, brand_id, creator_id=creator_id)
+    conversation = (await get_conversations_of_brands(ctx, [brand_id])).get(brand_id)
+    if (
+        not opened.brand.is_confirmed
+        and conversation is not None
+        and turns.is_replying(conversation.id)
+    ):
+        raise ConflictError(
+            "Wait until the reply has finished, then confirm", code="reply_in_progress"
+        )
     view = await brands.confirm_brand(ctx, brand_id, creator_id=creator_id)
     return await _with_images(ctx, view)

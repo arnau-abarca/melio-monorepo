@@ -58,6 +58,8 @@ def test_loads_the_text_and_its_version() -> None:
         "what is still missing before they can confirm",
         "it cannot be changed afterwards",
         "Once the brand is confirmed, nothing in it can change",
+        "it can only be retried before confirming",
+        "A failed image cannot be retried any more either",
     ],
 )
 def test_covers_the_rules_in_the_spec(rule: str) -> None:

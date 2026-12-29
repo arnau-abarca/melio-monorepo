@@ -33,7 +33,7 @@ class OpenedBrand:
     view: brands.BrandView
     versions: list[brands.BrandVersion]  # newest first
     messages: list[ai.VisibleMessage]
-    files: list[files.CreatorFile]  # attached by the creator
+    files: list[files.CreatorFile]  # attached here, and the logo even if it was elsewhere
     images: list[ai.BrandImage]  # made by Melio, or on their way
     ai_cost_micro_usd: int
     events: list[EventRecord]  # oldest first
@@ -76,6 +76,11 @@ async def open_brand(ctx: Context, brand_id: UUID, *, hq_user: str) -> OpenedBra
     conversation = found.conversation
     attached = await files.list_files(ctx, conversation.id, creator_id=found.creator.id)
     images = await ai.images_of_brand(ctx, brand_id)
+    logo_id = view.brand.logo_file_id
+    here = {file.id for file in attached} | {image.job.file_id for image in images}
+    if logo_id is not None and logo_id not in here:  # attached in another conversation
+        logo = await files.get_file(ctx, logo_id, creator_id=found.creator.id)
+        attached = sorted([*attached, logo], key=lambda file: file.id)
     opened = OpenedBrand(
         found=found,
         view=view,

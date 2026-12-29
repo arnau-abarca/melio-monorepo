@@ -1169,7 +1169,7 @@
           "Studio: brands"
         ],
         "summary": "Confirm my brand",
-        "description": "Only the creator can do it, never the assistant. A confirmed brand cannot be changed.\n\nWhat it needs is in `missing.to_confirm` of the brand. The audience answers are in my\nprofile. Confirming again changes nothing.",
+        "description": "Only the creator can do it, never the assistant. A confirmed brand cannot be changed.\n\nWhat it needs is in `missing.to_confirm` of the brand. The audience answers are in my\nprofile. Confirming again changes nothing.\n\nIt is refused while the assistant is replying, because the reply may still change the brand.",
         "operationId": "confirm_brand_v1_studio_brands__brand_id__confirm_post",
         "security": [
           {
@@ -1230,7 +1230,7 @@
             }
           },
           "409": {
-            "description": "`brand_incomplete`, with the list in `details.missing`",
+            "description": "`brand_incomplete`, with the list in `details.missing`, or `reply_in_progress`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4017,7 +4017,7 @@
             },
             "type": "array",
             "title": "Files",
-            "description": "What the creator attached, oldest first"
+            "description": "What the creator attached, oldest first. Also their chosen logo, if they attached it in another conversation."
           },
           "images": {
             "items": {

@@ -106,6 +106,8 @@ On `/docs`, as HQ (**DevHQ**):
 - `GET /v1/hq/concepts/summary` counts the concepts by cuisine and city, and by food format, including unfinished ones.
 - `GET /v1/hq/metrics/brand-confirmation-rate` shows how many conversations end in a confirmed brand within 14 days, where creators stop and what the AI costs. Internal testers are left out, so your own tests with them do not appear here.
 
+The CSV files are for Excel in Spanish or Catalan. Do not open them in a program that separates columns with commas, such as Excel in English: the columns come out wrong, and a text that a creator wrote could run as a formula.
+
 Melio records who opens a brand, downloads a file or exports data, and when.
 
 ## Check the quality of the agent

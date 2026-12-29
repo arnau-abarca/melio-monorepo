@@ -82,6 +82,7 @@ Last updated: 2026-12-28
 - Phase 6, task 6.12: tests of scenarios 1, 5, 7 and 8, from the first idea to the confirmed brand and what HQ exports. 934 tests pass.
 - For task 6.13: the test chat has `/followers`, `/audience` and `/confirm`, so a brand can be confirmed there. The agent has not changed. 935 tests pass.
 - Phase 6, task 6.13: the founder confirmed one brand (Madrid), checked it as HQ and opened its exports in Microsoft Excel. The brands from Barcelona and Valencia were skipped.
+- Phase 6, code review of pull request #9: four problems found. Three are fixed: HQ did not show a logo attached in another conversation, the agent could suggest retrying an image after confirming (not tried with the real Claude), and a brand could be confirmed while a reply was still changing it. The fourth is a known limit, written down: the CSV files are only safe and readable in Excel in Spanish or Catalan. 939 tests pass.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending

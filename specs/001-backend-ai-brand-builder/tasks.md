@@ -755,6 +755,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 3.5, 5.12, 1.21
   - Check: tests cover confirmation, refusal with the exact missing list, and that the agent's action list has no confirm action.
   - Done 2026-12-28: an incomplete brand is refused with the code `brand_incomplete`. Confirming again changes nothing and records nothing.
+  - Changed 2026-12-29 after the code review, approved by the founder: confirming is refused with `reply_in_progress` while the agent is replying, because that reply could still change the brand.
   - To decide (you): FR-27 does not ask for an accepted concept, so a creator with their own logo can confirm without accepting it, and then no images are made.
 - [x] **6.2** Make confirmed brands read-only: every way of changing a brand (each agent action, logo choice, image retry, concept acceptance) refuses a confirmed brand. The agent gets a clear action error.
   - Needs: 6.1
@@ -781,6 +782,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 1.3
   - Check: unit tests for each dangerous starting character.
   - Done 2026-12-28: in `infra/csv_files.py`. Such text gets an apostrophe in front. The files have semicolons between columns and commas for decimals, for Excel in Spanish or Catalan. Opening one in a real spreadsheet is part of 6.13.
+  - Known limit, accepted by the founder on 2026-12-29: the files are only for Excel in Spanish or Catalan. In a program that separates columns with commas, such as Excel in English, a text like `Tacos,=1+1` could still run as a formula.
 - [x] **6.6** `GET /v1/hq/brands/export`, with the same filters as the list, and two levels: one row per brand, or one row per dish with the dish's desired earnings (C10).
   - Needs: 6.4, 6.5
   - Check: tests show both levels, and the dish level shows €1.50 and €2 (scenario 7).
