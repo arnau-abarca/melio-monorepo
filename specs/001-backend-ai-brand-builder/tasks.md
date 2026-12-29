@@ -847,9 +847,11 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 7.1
   - Check: an integration test deletes a creator and finds the audit record.
   - Done 2026-12-29: in `partners/api/hq.py`. The answer is the proof: the random ID and the date. The record also has the HQ user. The same person can be created again afterwards, from nothing.
-- [ ] **7.4** Check that every creator action updates last activity: messages, uploads, profile changes, privacy acceptance, acceptance, logo choice and confirmation.
+- [x] **7.4** Check that every creator action updates last activity: messages, uploads, profile changes, privacy acceptance, acceptance, logo choice and confirmation.
   - Needs: 7.1
   - Check: one test per action.
+  - Done 2026-12-29: in `tests/integration/test_last_activity.py`, which fails if a new creator request is left out. Three cases were missing and are fixed: starting a conversation, and accepting or confirming again.
+  - To decide (you): only looking does not count, such as opening a finished brand or downloading a logo. A creator who only does that for 12 months would be deleted by 7.5.
 - [ ] **7.5** Add automatic deletion: once a day, and each time the application starts, the worker deletes creators with no activity for 12 months, using the same use case as 7.1.
   - Needs: 7.1, 7.4, 5.5
   - Check: tests with a fixed clock show that a creator inactive for 12 months and one day is deleted and one inactive for 11 months is kept.
