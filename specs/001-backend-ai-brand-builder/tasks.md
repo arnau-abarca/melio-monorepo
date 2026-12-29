@@ -886,6 +886,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 6.14
   - Check: the four samples pass and we have read their conversations. If a rule is not respected, it is fixed here.
   - Spec 001.1 repeats this check once the agent instructions are rewritten.
+  - Run on 2026-12-29 with `brand_builder_v8` ($0.36): the four samples pass the automatic checks and their conversations have been read. Not ticked, because two things were found in `rule_guaranteed_income`:
+    - The agent called a dish "vegetarian", in the chat and in the saved brand. Section 7 of the spec forbids saying that a dish suits a diet, and the instructions leave that part out.
+    - It ignored the request for guaranteed income in its first reply, and only answered when the creator insisted. It promised nothing.
+  - Proposed, waiting for the founder: instructions v9 with only those two corrections, a check that notices such words, and that sample run twice more (about $0.35).
 
 ### Readiness
 

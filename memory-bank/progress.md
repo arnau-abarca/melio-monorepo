@@ -90,10 +90,11 @@ Last updated: 2026-12-28
 - Phase 7, task 7.4: everything that a creator does counts as activity, also starting a conversation. 966 tests pass.
 - Phase 7, task 7.5: creators with no activity for 12 months are deleted automatically, when the application starts and once a day. 973 tests pass.
 - Phase 7, task 7.6: test of scenario 10. After a deletion, HQ sees everything as if the creator had never been there. 975 tests pass.
+- Phase 7, task 7.16, run but not closed: the four samples about rules pass with the real Claude ($0.36), but reading them showed that the agent called a dish "vegetarian", which the spec forbids, and did not answer at first about guaranteed income. The correction is proposed in the task.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: phase 7, continuing with task 7.16 (it costs money, so the founder approves it first), 7.10 or 7.11. Fine-tuning how the agent behaves (5.17, 7.7 to 7.9 and 7.15) moved to spec 001.1 (Brand Builder agent refinement), still to be drafted.
+- Implement the AI Brand Builder backend: phase 7, continuing with task 7.16 (the correction waits for the founder), and then 7.10 to 7.14. Fine-tuning how the agent behaves (5.17, 7.7 to 7.9 and 7.15) moved to spec 001.1 (Brand Builder agent refinement), still to be drafted.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.
