@@ -81,10 +81,11 @@ Last updated: 2026-12-28
 - Phase 6, task 6.11: HQ sees the brand confirmation rate, where creators stop and what the AI costs (`GET /v1/hq/metrics/brand-confirmation-rate`). 931 tests pass.
 - Phase 6, task 6.12: tests of scenarios 1, 5, 7 and 8, from the first idea to the confirmed brand and what HQ exports. 934 tests pass.
 - For task 6.13: the test chat has `/followers`, `/audience` and `/confirm`, so a brand can be confirmed there. The agent has not changed. 935 tests pass.
+- Phase 6, task 6.13: the founder confirmed one brand (Madrid), checked it as HQ and opened its exports in Microsoft Excel. The brands from Barcelona and Valencia were skipped.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: phases 6 and 7, continuing with task 6.13. Fine-tuning how the agent behaves (5.17, 7.7 to 7.9 and 7.15) moved to a separate spec, not written yet.
+- Implement the AI Brand Builder backend: phases 6 and 7, continuing with task 6.14. Fine-tuning how the agent behaves (5.17, 7.7 to 7.9 and 7.15) moved to a separate spec, not written yet.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.

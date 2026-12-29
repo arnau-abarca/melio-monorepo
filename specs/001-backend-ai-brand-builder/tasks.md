@@ -814,10 +814,11 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 6.2, 6.6, 6.9
   - Check: all four tests pass.
   - Done 2026-12-28: scenarios 1, 5 and 8 are in `tests/integration/test_confirmation_scenarios.py`, and scenario 7 in `test_scenarios.py` now ends with the export. The replies of the agent are prepared, so these tests do not say how the real one behaves.
-- [ ] **6.13** *(you)* Complete the flow as a creator from Barcelona and one from Valencia, then filter, export and open the file in a spreadsheet.
+- [x] **6.13** *(you)* Complete the flow as a creator from Barcelona and one from Valencia, then filter, export and open the file in a spreadsheet.
   - Needs: 6.12
   - Check: you confirm that the data is correct and the file opens cleanly.
   - Prepared 2026-12-28: the test chat has `/followers`, `/audience` and `/confirm`, so the whole flow can be done there. The agent itself has not changed.
+  - Done 2026-12-29, with a caveat: the founder checked **only one brand**, Zancada, from Madrid, and decided to skip the ones from Barcelona and Valencia. With Zancada, everything was as expected: the refused confirmation with what was missing, the confirmation, the filters, the whole brand with its history, a file download, and both exports, which open correctly in Microsoft Excel. Not tried by hand: a brand from Barcelona or Valencia, and a dish with its own desired earnings in the export. The automatic tests of 6.12 cover these three.
 - [ ] **6.14** Close phase 6: memory bank updated, pull request reviewed and merged.
   - Needs: 6.3, 6.8, 6.10, 6.11, 6.13
   - Check: all phase 6 boxes are ticked and the CI run is green.
