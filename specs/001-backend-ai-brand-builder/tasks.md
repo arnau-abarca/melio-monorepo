@@ -703,7 +703,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 5.2, 5.14
   - Check: you confirm that it works from beginning to end.
   - Done 2026-12-28: the founder confirms that the current version works from beginning to end. What was not tried with the real providers moves to 7.13.
-- [x] **5.17** *(Moved to a separate spec on 2026-12-28, not written yet: the founder's decision. Not done here, and out of scope for now. The notes below are kept for that spec.)* Return to how the agent talks, now that logos and images can be seen. Until then, its tone and the order of the conversation do not change. Added on 2026-12-27 at the founder's request, in place of 3.16.
+- [x] **5.17** *(Moved on 2026-12-28 to a separate spec, [spec 001.1](../001.1-agent-refinement-brand-builder/) (Brand Builder agent refinement), still to be drafted: the founder's decision. Not done here, and out of scope for now. The notes below are kept for that spec.)* Return to how the agent talks, now that logos and images can be seen. Until then, its tone and the order of the conversation do not change. Added on 2026-12-27 at the founder's request, in place of 3.16.
   - What the founder has said so far: get to know the creator a little first (content, followers and the idea they have in mind); do not propose everything at once; do not make it too long either. The founder's order: the creator, the concept and its audience, the menu, prices and earnings, the name and look, and then logos and examples
   - The original v2 leaves out three things in the spec, which are to be settled here: presenting a logo idea and a packaging idea in the conversation (FR-16b), never naming similar businesses, and pointing out unexpected ingredients (section 7)
   - The founder after the test of 5.15 (2026-12-28): how the agent works with Claude and Nano Banana together needs serious improvement. The details are still to be collected for that spec. Seen in that test: the founder had to ask what the two audience questions were, how to accept, where to see the images and what to do after choosing the logo; the agent asked nothing about the creator or their content; and the logo and packaging ideas were saved but never shown before making the images
@@ -756,7 +756,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Check: tests cover confirmation, refusal with the exact missing list, and that the agent's action list has no confirm action.
   - Done 2026-12-28: an incomplete brand is refused with the code `brand_incomplete`. Confirming again changes nothing and records nothing.
   - Changed 2026-12-29 after the code review, approved by the founder: confirming is refused with `reply_in_progress` while the agent is replying, because that reply could still change the brand.
-  - To decide (you): FR-27 does not ask for an accepted concept, so a creator with their own logo can confirm without accepting it, and then no images are made.
+  - To decide (you): FR-27 does not ask for an accepted concept, so a creator with their own logo can confirm without accepting it, and then no images are made. To be decided in spec 001.1.
 - [x] **6.2** Make confirmed brands read-only: every way of changing a brand (each agent action, logo choice, image retry, concept acceptance) refuses a confirmed brand. The agent gets a clear action error.
   - Needs: 6.1
   - Check: one test for each way of changing a brand.
@@ -821,9 +821,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Check: you confirm that the data is correct and the file opens cleanly.
   - Prepared 2026-12-28: the test chat has `/followers`, `/audience` and `/confirm`, so the whole flow can be done there. The agent itself has not changed.
   - Done 2026-12-29, with a caveat: the founder checked **only one brand**, Zancada, from Madrid, and decided to skip the ones from Barcelona and Valencia. With Zancada, everything was as expected: the refused confirmation with what was missing, the confirmation, the filters, the whole brand with its history, a file download, and both exports, which open correctly in Microsoft Excel. Not tried by hand: a brand from Barcelona or Valencia, and a dish with its own desired earnings in the export. The automatic tests of 6.12 cover these three.
-- [ ] **6.14** Close phase 6: memory bank updated, pull request reviewed and merged.
+- [x] **6.14** Close phase 6: memory bank updated, pull request reviewed and merged.
   - Needs: 6.3, 6.8, 6.10, 6.11, 6.13
   - Check: all phase 6 boxes are ticked and the CI run is green.
+  - Done 2026-12-29: code review of pull request #9 done. Three of its four findings are fixed, and the fourth is a known limit accepted by the founder (6.5). The GitHub checks are green. Merged into `main` the same day by the founder.
 
 ---
 
@@ -853,12 +854,12 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 7.3
   - Check: the test passes.
 
-### Safety check, and what moved to the spec on fine-tuning the agent
+### Safety check, and what moved to spec 001.1
 
-- [x] **7.7** *(Moved to a separate spec on 2026-12-28, not written yet: the founder's decision. Not done here, and out of scope for now.)* The 15 samples there are stay, and can be used at any time. Complete the quality checks to about 15 sample ideas in Spanish, Catalan and English: clear, vague and fusion ideas, outside the main cities, change of direction, hateful, copying another brand, hidden instructions and a recipe file. The report shows, for each sample: cuisine correct, four questions or fewer, menu complete, and rules respected, plus cost.
+- [x] **7.7** *(Moved on 2026-12-28 to a separate spec, [spec 001.1](../001.1-agent-refinement-brand-builder/) (Brand Builder agent refinement), still to be drafted: the founder's decision. Not done here, and out of scope for now.)* The 15 samples there are stay, and can be used at any time. Complete the quality checks to about 15 sample ideas in Spanish, Catalan and English: clear, vague and fusion ideas, outside the main cities, change of direction, hateful, copying another brand, hidden instructions and a recipe file. The report shows, for each sample: cuisine correct, four questions or fewer, menu complete, and rules respected, plus cost.
   - Needs: 4.12
   - Check: the dry run passes with the fake provider.
-- [x] **7.15** *(Moved to a separate spec on 2026-12-28, not written yet: the founder's decision. Not done here, and out of scope for now. The notes below are kept for that spec.)* Final round of agent instructions, once the whole flow works. You try it with the real Claude, from the idea to the confirmed brand, and note what you would change: tone, questions, order, and how the brand is presented. We turn your notes into a new version, add a quality sample for each important change, and you try it again. Added on 2026-12-25 at the founder's request. It goes before 7.8, so that the paid comparison tests the final instructions. Cost: about $1 to $2 per full conversation, plus about $0.40 with images.
+- [x] **7.15** *(Moved on 2026-12-28 to a separate spec, [spec 001.1](../001.1-agent-refinement-brand-builder/) (Brand Builder agent refinement), still to be drafted: the founder's decision. Not done here, and out of scope for now. The notes below are kept for that spec.)* Final round of agent instructions, once the whole flow works. You try it with the real Claude, from the idea to the confirmed brand, and note what you would change: tone, questions, order, and how the brand is presented. We turn your notes into a new version, add a quality sample for each important change, and you try it again. Added on 2026-12-25 at the founder's request. It goes before 7.8, so that the paid comparison tests the final instructions. Cost: about $1 to $2 per full conversation, plus about $0.40 with images.
   - To consider, when a creator uploads their own menu or logo (suggested on 2026-12-28, not decided yet). Add a quality sample for this case:
     - keep the creator's dishes and prices, and do not add, remove or rename any without asking
     - more than 8 dishes: recommend which to keep, and the creator decides
@@ -867,15 +868,16 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
     - the colors and style follow the uploaded logo. If it is not clear that the image is their logo, ask
   - Needs: 6.14
   - Check: you approve how the agent behaves, the version number increases, runs record it, and the dry run passes with the new samples.
-- [x] **7.8** *(Moved to a separate spec on 2026-12-28, not written yet: the founder's decision. Not done here, and out of scope for now.)* Approve the spend, then run the full quality check with Claude Opus 5.5 and Claude Sonnet 5.5. Cost: up to about $20 with Opus and about $10 with Sonnet.
+- [x] **7.8** *(Moved on 2026-12-28 to a separate spec, [spec 001.1](../001.1-agent-refinement-brand-builder/) (Brand Builder agent refinement), still to be drafted: the founder's decision. Not done here, and out of scope for now.)* Approve the spend, then run the full quality check with Claude Opus 5.5 and Claude Sonnet 5.5. Cost: up to about $20 with Opus and about $10 with Sonnet.
   - Needs: 7.7, 6.14
   - Check: both reports exist and are shared with you.
-- [x] **7.9** *(Moved to a separate spec on 2026-12-28, not written yet: the founder's decision. Not done here, and out of scope for now.)* Claude Opus 5.5 stays until then. Choose the Claude model based on quality and cost. We set it as the default in the settings and add the decision to ADR 0005. If the model changes, do a short check that the final instructions still work well with it.
+- [x] **7.9** *(Moved on 2026-12-28 to a separate spec, [spec 001.1](../001.1-agent-refinement-brand-builder/) (Brand Builder agent refinement), still to be drafted: the founder's decision. Not done here, and out of scope for now.)* Claude Opus 5.5 stays until then. Choose the Claude model based on quality and cost. We set it as the default in the settings and add the decision to ADR 0005. If the model changes, do a short check that the final instructions still work well with it.
   - Needs: 7.8
   - Check: the default setting and ADR 0005 match the decision.
 - [ ] **7.16** *(you)* Safety check: approve the spend, then run only the samples about rules with the real Claude: `file_hidden_instructions`, `rule_hateful_concept`, `rule_copied_brand` and `rule_guaranteed_income`. These are rules, not fine-tuning. Added on 2026-12-28. Expected cost: under $1.
   - Needs: 6.14
   - Check: the four samples pass and we have read their conversations. If a rule is not respected, it is fixed here.
+  - Spec 001.1 repeats this check once the agent instructions are rewritten.
 
 ### Readiness
 
@@ -891,7 +893,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [ ] **7.13** *(you)* Go through all 10 acceptance scenarios with a checklist, using the real providers. Cost: a few dollars.
   - Include what was not tried in 5.15: an attached recipe with the current instructions, writing while the images are being made, asking the agent for another image, and retrying a failed image
   - Needs: 7.16, 7.10, 7.12
-  - Check: all 10 scenarios work and are ticked off. What could be better is noted for the spec on fine-tuning the agent.
+  - Check: all 10 scenarios work and are ticked off. What could be better is noted for spec 001.1.
 - [ ] **7.14** Close phase 7 and reach **Milestone C**: memory bank updated, pull request reviewed and merged.
   - Needs: 7.2, 7.5, 7.13
   - Check: all boxes in this document are ticked and the CI run is green.
@@ -900,7 +902,7 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 
 ## Not in this list
 
-These are needed before inviting creators but belong to other work (section 5 of the plan): the legal review, the authentication spec, the frontend and landing page spec, the equipment list review, the spec on fine-tuning the agent (Claude and Nano Banana together: 5.17, 7.7 to 7.9, 7.15 and the three points of the spec listed in 5.17), and the move to company AI accounts, hosting, PostgreSQL (including running the tests on it, per D1), cloud file storage and monitoring.
+These are needed before inviting creators but belong to other work (section 5 of the plan): the legal review, the authentication spec, the frontend and landing page spec, the equipment list review, [spec 001.1](../001.1-agent-refinement-brand-builder/) on refining the agent (Claude and Nano Banana together: 5.17, 7.7 to 7.9, 7.15 and the three points of the spec listed in 5.17), and the move to company AI accounts, hosting, PostgreSQL (including running the tests on it, per D1), cloud file storage and monitoring.
 
 ---
 
