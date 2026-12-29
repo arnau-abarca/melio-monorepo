@@ -48,6 +48,14 @@ async def until(done: Callable[[], bool]) -> None:
             await asyncio.sleep(0.02)
 
 
+async def nothing_pending(database: Database) -> None:
+    """A file goes a moment before its place in the list. If the application stops in between,
+    the next start finishes it, so wait for this before stopping."""
+    async with asyncio.timeout(5):
+        while await pending(database):  # noqa: ASYNC110 - the worker has no event for this
+            await asyncio.sleep(0.02)
+
+
 async def test_the_worker_removes_them_and_only_them(
     app: FastAPI, client: httpx.AsyncClient, database: Database, settings: Settings
 ) -> None:
@@ -59,9 +67,7 @@ async def test_the_worker_removes_them_and_only_them(
 
     async with running(settings):
         await until(lambda: in_storage(settings) == others)
-        async with asyncio.timeout(5):
-            while await pending(database):  # noqa: ASYNC110 - as above
-                await asyncio.sleep(0.02)
+        await nothing_pending(database)
 
 
 async def test_a_deletion_that_is_undone_keeps_the_files(
@@ -120,8 +126,8 @@ async def test_one_that_cannot_be_removed_is_tried_again_after_a_restart(
         repository = deletion.FileRepository(session)
         await repository.postpone_removals([stuck], clock.now() - timedelta(days=365))
     async with running(settings):
-        await until(lambda: in_storage(settings) == set())
-    assert await pending(database) == []
+        await nothing_pending(database)
+    assert in_storage(settings) == set()
 
 
 async def test_one_that_is_already_gone(

@@ -857,9 +857,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Check: tests with a fixed clock show that a creator inactive for 12 months and one day is deleted and one inactive for 11 months is kept.
   - Done 2026-12-29: `delete_inactive_creators` in `partners/application/deletion.py`. Each creator is deleted apart, so a problem with one does not keep the others, and somebody who comes back at that moment is kept. The proof says that the system did it.
   - Idea for later, before inviting creators (founder, 2026-12-29): warn creators, and perhaps HQ, some weeks before they are deleted. The spec does not ask for it, and it needs a way to send emails.
-- [ ] **7.6** Add an integration test for scenario 10: after deletion, the creator no longer appears in the HQ lists, exports, concept summary or metric.
+- [x] **7.6** Add an integration test for scenario 10: after deletion, the creator no longer appears in the HQ lists, exports, concept summary or metric.
   - Needs: 7.3
   - Check: the test passes.
+  - Done 2026-12-29: in `tests/integration/test_deletion_scenario.py`. After the deletion, everything that HQ sees is exactly as if the creator had never been there. The test fails if a new HQ request is left out.
 
 ### Safety check, and what moved to spec 001.1
 
