@@ -1384,6 +1384,75 @@
         }
       }
     },
+    "/v1/hq/creators/{creator_id}": {
+      "delete": {
+        "tags": [
+          "HQ: creators"
+        ],
+        "summary": "Delete everything about a creator",
+        "description": "**It cannot be undone.** Their profile, brands, conversations, files and history are deleted,\nalso what HQ did with them. The files leave the storage a moment later.\n\nOnly the answer is kept, with who asked for it, as proof that it was done.",
+        "operationId": "delete_creator_v1_hq_creators__creator_id__delete",
+        "security": [
+          {
+            "DevHQ": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "creator_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Creator Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The creator does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/hq/creators/export": {
       "get": {
         "tags": [
@@ -3442,6 +3511,27 @@
           "description"
         ],
         "title": "CuisineOut"
+      },
+      "DeletionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "Of this deletion. It is new, and says nothing about the creator"
+          },
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Deleted At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "deleted_at"
+        ],
+        "title": "DeletionOut"
       },
       "DesiredEarningsOut": {
         "properties": {

@@ -99,6 +99,7 @@ To see the brand of a conversation, copy the `id` inside `brand` and use:
 On `/docs`, as HQ (**DevHQ**):
 
 - `GET /v1/hq/creators` lists every creator with their number of brands, and `GET /v1/hq/creators/export` downloads them as a CSV file for a spreadsheet.
+- `DELETE /v1/hq/creators/{creator_id}` deletes everything about a creator: profile, brands, conversations and files. **It cannot be undone**, so check the ID first.
 - `GET /v1/hq/brands` lists every brand, including unfinished ones. You can filter by city, cuisine, food format, equipment, average dish price, desired earnings, complexity, status and date. Prices are in cents: write `1250` for €12.50.
 - `GET /v1/hq/brands/export` downloads them as a CSV file for a spreadsheet, with the same filters: one row per brand or, with `level=dish`, one row per dish.
 - `GET /v1/hq/brands/{brand_id}` opens one with its dishes, versions, conversation, files, images, what the AI has cost and everything that has happened to it.
@@ -108,7 +109,7 @@ On `/docs`, as HQ (**DevHQ**):
 
 The CSV files are for Excel in Spanish or Catalan. Do not open them in a program that separates columns with commas, such as Excel in English: the columns come out wrong, and a text that a creator wrote could run as a formula.
 
-Melio records who opens a brand, downloads a file or exports data, and when.
+Melio records who opens a brand, downloads a file, exports data or deletes a creator, and when.
 
 ## Check the quality of the agent
 

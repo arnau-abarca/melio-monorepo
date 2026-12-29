@@ -166,6 +166,11 @@ class HqCreatorOut(BaseModel):
         )
 
 
+class DeletionOut(BaseModel):
+    id: UUID = Field(description="Of this deletion. It is new, and says nothing about the creator")
+    deleted_at: datetime
+
+
 class PrivacyNoticeOut(BaseModel):
     current_version: str
     accepted: bool = Field(description="Whether the creator accepted the current version")
