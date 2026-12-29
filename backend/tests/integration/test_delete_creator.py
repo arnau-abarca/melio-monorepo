@@ -69,12 +69,18 @@ async def test_every_table_is_empty_afterwards(
 ) -> None:
     ana, conversation = await with_data_everywhere(app, client, "ana")
     before = await everything(database)
+    assert before.pop("files_pending_removals") == []
     # If this fails, there is a new table: give it data above and make sure that it is deleted.
     assert [name for name, rows in before.items() if not rows] == []
 
     deletion = await delete(app, ana)
     after = await everything(database)
     [proof] = after.pop("events")
+    # The files themselves are still to be removed, and nothing says whose they were.
+    kept = {f[column] for f in before["files_files"] for column in ("location", "copy_location")}
+    removals = after.pop("files_pending_removals")
+    assert {removal["location"] for removal in removals} == kept - {None}
+    assert set(removals[0]) == {"id", "location", "next_try_at", "created_at", "updated_at"}
     assert [name for name, rows in after.items() if rows] == []
 
     # Only a new ID, the date and who did it.
@@ -95,6 +101,7 @@ async def test_other_creators_keep_everything(
     await delete(app, ana)
     after = await everything(database)
     after["events"] = [e for e in after["events"] if e["type"] != "CreatorDeleted"]
+    after["files_pending_removals"] = []
     assert after == before
 
 

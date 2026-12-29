@@ -1,4 +1,5 @@
 """The background worker: makes images while the creator keeps chatting (task 5.5, ADR 0004).
+It also removes the files of deleted creators (task 7.2).
 
 The jobs are in the database, so a restart never loses one. It knows nothing about the API: it
 starts together with it for now, and can also run on its own (`uv run melio-worker`). Only one
@@ -23,15 +24,20 @@ CLOSE_WAIT = 10.0  # seconds for images to finish when the worker stops
 
 
 class Worker:
-    """`make` finishes a job and saves how it ended. If it crashes, the job is marked as failed."""
+    """`make` finishes a job and saves how it ended. If it crashes, the job is marked as failed.
+    `remove_files` removes the files that are waiting for it."""
 
     def __init__(
-        self, open_context: OpenContext, make: Callable[[ai.ImageJob], Awaitable[None]]
+        self,
+        open_context: OpenContext,
+        make: Callable[[ai.ImageJob], Awaitable[None]],
+        remove_files: Callable[[], Awaitable[None]],
     ) -> None:
         self._open_context = open_context
         self._make = make
+        self._remove_files = remove_files
         self._wake = asyncio.Event()
-        self._loop: asyncio.Task[None] | None = None
+        self._loops: list[asyncio.Task[None]] = []
         self._tasks: set[asyncio.Task[None]] = set()
 
     async def start(self) -> None:
@@ -39,7 +45,8 @@ class Worker:
             unfinished = await ai.requeue_unfinished_images(ctx)
         if unfinished:
             logger.info("images_resumed", count=unfinished)
-        self._loop = asyncio.create_task(self._run())
+        # Apart, so that a slow storage does not hold up the images.
+        self._loops = [asyncio.create_task(self._run()), asyncio.create_task(self._tidy())]
 
     def wake(self) -> None:
         """There is something new to do. Without this it is noticed a little later."""
@@ -47,10 +54,9 @@ class Worker:
 
     async def close(self) -> None:
         """Lets images finish, and then cancels the rest. They are made again after a restart."""
-        if self._loop is not None:
-            self._loop.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await self._loop
+        for loop in self._loops:
+            loop.cancel()
+        await asyncio.gather(*self._loops, return_exceptions=True)
         if self._tasks:
             _, unfinished = await asyncio.wait(self._tasks, timeout=CLOSE_WAIT)
             for task in unfinished:
@@ -63,6 +69,15 @@ class Worker:
             await self._take()
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(self._wake.wait(), PAUSE)
+
+    async def _tidy(self) -> None:
+        while True:
+            try:
+                await self._remove_files()
+            except Exception as error:
+                # Such as a busy database. What is left stays in it.
+                logger.error("removal_failed", error=type(error).__name__)
+            await asyncio.sleep(PAUSE)
 
     async def _take(self) -> None:
         free = AT_ONCE - len(self._tasks)

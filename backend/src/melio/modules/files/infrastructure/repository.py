@@ -1,13 +1,14 @@
-"""Saves and loads the records of files (task 4.2)."""
+"""Saves and loads the records of files (task 4.2), and what is left to remove (task 7.2)."""
 
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from melio.kernel.errors import NotFoundError
 from melio.modules.files.domain.file import CreatorFile, FileType, Problem, ReadAs
-from melio.modules.files.infrastructure.tables import FileRecord
+from melio.modules.files.infrastructure.tables import FileRecord, PendingRemovalRecord
 
 
 class FileRepository:
@@ -63,9 +64,37 @@ class FileRepository:
         )
         return [_to_file(record) for record in await self._session.scalars(query)]
 
-    async def delete_of_creator(self, creator_id: UUID) -> None:
-        """Only the records: the contents are in the file storage."""
+    async def delete_of_creator(self, creator_id: UUID, now: datetime) -> None:
+        """Only the records. Their contents are left as pending, to be removed afterwards."""
+        query = select(FileRecord.location, FileRecord.copy_location).where(
+            FileRecord.creator_id == creator_id
+        )
+        for locations in (await self._session.execute(query)).all():
+            for location in filter(None, locations):
+                self._session.add(PendingRemovalRecord(location=location, next_try_at=now))
+        await self._session.flush()
         await self._session.execute(delete(FileRecord).where(FileRecord.creator_id == creator_id))
+
+    async def removals_due(self, now: datetime) -> list[str]:
+        """The locations of the contents to remove now."""
+        query = (
+            select(PendingRemovalRecord.location)
+            .where(PendingRemovalRecord.next_try_at <= now)
+            .order_by(PendingRemovalRecord.id)
+        )
+        return list(await self._session.scalars(query))
+
+    async def finish_removals(self, locations: list[str]) -> None:
+        await self._session.execute(
+            delete(PendingRemovalRecord).where(PendingRemovalRecord.location.in_(locations))
+        )
+
+    async def postpone_removals(self, locations: list[str], until: datetime) -> None:
+        await self._session.execute(
+            update(PendingRemovalRecord)
+            .where(PendingRemovalRecord.location.in_(locations))
+            .values(next_try_at=until)
+        )
 
 
 def _not_found() -> NotFoundError:

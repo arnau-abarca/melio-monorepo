@@ -135,7 +135,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def make(job: ImageJob) -> None:
         await make_image(open_context, images, app.state.storage, job)
 
-    app.state.worker = Worker(open_context, make)
+    async def remove_files() -> None:
+        await files_deletion.remove_pending_files(open_context, app.state.storage)
+
+    app.state.worker = Worker(open_context, make, remove_files)
     app.state.turns = TurnRunner(
         Agent(
             open_context=open_context,

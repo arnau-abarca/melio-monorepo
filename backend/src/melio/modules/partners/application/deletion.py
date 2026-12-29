@@ -25,7 +25,7 @@ async def delete_creator(
 
     Each module removes its own data when it hears `CreatorDeletionRequested`. That event goes
     too, with the rest of the creator's, and only `CreatorDeleted` stays. The contents of the
-    files are not in the database, so they are not removed here (task 7.2).
+    files are not in the database, so the worker removes them right afterwards (task 7.2).
     """
     repository = CreatorRepository(ctx.session)
     await repository.get(creator_id)  # "not found" if there is nobody to delete
