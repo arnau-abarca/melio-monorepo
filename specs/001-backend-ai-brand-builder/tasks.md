@@ -835,9 +835,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 
 ### Deletion
 
-- [ ] **7.1** Add the deletion use case. `partners` records `CreatorDeletionRequested`, and each module deletes its own data in **one transaction**: profile, brands, dishes, recipes, versions, conversations, messages, runs, image jobs, file records and the creator's events. Only a random ID and the deletion date are kept as proof.
+- [x] **7.1** Add the deletion use case. `partners` records `CreatorDeletionRequested`, and each module deletes its own data in **one transaction**: profile, brands, dishes, recipes, versions, conversations, messages, runs, image jobs, file records and the creator's events. Only a random ID and the deletion date are kept as proof.
   - Needs: 6.14
   - Check: a test checks every table after deletion, and a forced failure halfway leaves everything in place.
+  - Done 2026-12-29: `delete_creator` in `partners/application/deletion.py`. Each module removes its own data when it hears `CreatorDeletionRequested`. The proof is the event `CreatorDeleted`, with a new random ID, the date and who did it (the HQ user, or the system in 7.5). The test fails if a new table is added and left out. A reply or an image that ends after the deletion leaves nothing behind. Nobody can use it until 7.3, and the stored files are removed in 7.2.
 - [ ] **7.2** After the transaction, remove the stored files, retrying failures. Pending removals are kept in the database so they survive a restart.
   - Needs: 7.1, 5.5
   - Check: tests show files removed, and a failed removal retried after a restart.

@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any, assert_never
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from melio.kernel.errors import NotFoundError
@@ -151,6 +151,12 @@ class ConversationRepository:
             RunRecord.conversation_id
         )
         return {one: int(cost) for one, cost in await self._session.execute(query)}
+
+    async def delete_of_creator(self, creator_id: UUID) -> None:
+        """The database removes their messages, runs and image jobs with them."""
+        await self._session.execute(
+            delete(ConversationRecord).where(ConversationRecord.creator_id == creator_id)
+        )
 
     async def _record(self, conversation_id: UUID, creator_id: UUID) -> ConversationRecord:
         record = await self._session.get(ConversationRecord, conversation_id)

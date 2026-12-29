@@ -208,7 +208,10 @@ async def take_pending_images(ctx: Context, *, limit: int) -> list[ImageJob]:
 
 
 async def fail_image(ctx: Context, job: ImageJob, error: str, *, cost_micro_usd: int = 0) -> None:
+    """Nothing happens if the creator was deleted meanwhile: there is nowhere to save it."""
     repository = ImageJobRepository(ctx.session)
+    if not await repository.exists(job.id):
+        return
     saved = await repository.get(job.id, brand_id=job.brand_id)
     saved.fail(error, cost_micro_usd=cost_micro_usd)
     await repository.save(saved)
@@ -224,6 +227,8 @@ async def make_image(
     No transaction is open while the image is made and stored, because it takes a while.
     """
     async with open_context() as ctx:
+        if not await ImageJobRepository(ctx.session).exists(job.id):
+            return  # the creator was deleted after the job was taken
         wanted = await _wanted_image(ctx, job)
         if wanted is None:
             # Such as a dish that was removed after accepting. Nothing is spent.

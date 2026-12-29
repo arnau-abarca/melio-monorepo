@@ -1,4 +1,4 @@
-"""Event records and in-process subscribers (tasks 1.14, 6.9 and 6.11).
+"""Event records and in-process subscribers (tasks 1.14, 6.9, 6.11 and 7.1).
 
 An event is saved in the same transaction as the change that caused it, and its
 subscribers run in that transaction too. If anything fails, everything is undone.
@@ -10,7 +10,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import JSON, Enum, String, select
+from sqlalchemy import JSON, Enum, String, delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -81,3 +81,8 @@ async def events_of_types(session: AsyncSession, *types: str) -> list[EventRecor
         .order_by(EventRecord.occurred_at, EventRecord.id)
     )
     return list(await session.scalars(query))
+
+
+async def delete_events_of(session: AsyncSession, creator_id: UUID) -> None:
+    """Also what HQ did with their data, such as opening a brand."""
+    await session.execute(delete(EventRecord).where(EventRecord.creator_id == creator_id))

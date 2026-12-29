@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from melio.kernel.errors import NotFoundError
@@ -62,6 +62,10 @@ class FileRepository:
             .order_by(FileRecord.id)
         )
         return [_to_file(record) for record in await self._session.scalars(query)]
+
+    async def delete_of_creator(self, creator_id: UUID) -> None:
+        """Only the records: the contents are in the file storage."""
+        await self._session.execute(delete(FileRecord).where(FileRecord.creator_id == creator_id))
 
 
 def _not_found() -> NotFoundError:

@@ -30,6 +30,7 @@ from melio.modules import brands
 from melio.modules.ai.agent import Agent
 from melio.modules.ai.api import brands as ai_brands
 from melio.modules.ai.api import studio as ai_studio
+from melio.modules.ai.application import deletion as ai_deletion
 from melio.modules.ai.application import images as ai_images
 from melio.modules.ai.application.images import make_image
 from melio.modules.ai.domain.images import ImageJob
@@ -40,8 +41,10 @@ from melio.modules.analytics.api import creators as analytics_creators
 from melio.modules.analytics.api import hq as analytics_hq
 from melio.modules.analytics.api import metrics as analytics_metrics
 from melio.modules.brands.api import studio as brands_studio
+from melio.modules.brands.application import deletion as brands_deletion
 from melio.modules.files.api import hq as files_hq
 from melio.modules.files.api import studio as files_studio
+from melio.modules.files.application import deletion as files_deletion
 from melio.modules.partners.api import hq as partners_hq
 from melio.modules.partners.api import studio as partners_studio
 from melio.worker import Worker
@@ -119,6 +122,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.ids = Uuid7IdGenerator()
     brands.register_subscribers(app.state.events)
     ai_images.register_subscribers(app.state.events, app.state.ids)
+    # Every module with data of a creator has to be here, or some of it would stay (7.1).
+    for deletion in (ai_deletion, brands_deletion, files_deletion):
+        deletion.register_subscribers(app.state.events)
     app.state.clock = SystemClock()
     app.state.llm = llm
     app.state.images = images

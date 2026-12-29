@@ -7,7 +7,7 @@ from typing import Any
 from uuid import UUID
 
 from pydantic import TypeAdapter
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -176,6 +176,10 @@ class BrandRepository:
             .order_by(BrandVersionRecord.number.desc())
         )
         return [_to_version(record) for record in await self._session.scalars(query)]
+
+    async def delete_of_creator(self, creator_id: UUID) -> None:
+        """The database removes their dishes, recipes and versions with them."""
+        await self._session.execute(delete(BrandRecord).where(BrandRecord.creator_id == creator_id))
 
     async def _record(self, brand_id: UUID, creator_id: UUID) -> BrandRecord:
         record = await self._session.get(BrandRecord, brand_id, options=_WHOLE)

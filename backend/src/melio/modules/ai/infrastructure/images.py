@@ -39,6 +39,10 @@ class ImageJobRepository:
         """The image of another brand is "not found"."""
         return _to_job(await self._record(job_id, brand_id))
 
+    async def exists(self, job_id: UUID) -> bool:
+        """Not any more if the creator was deleted while the image was being made."""
+        return await self._session.get(ImageJobRecord, job_id) is not None
+
     async def of_brand(self, brand_id: UUID) -> list[ImageJob]:
         """In the order in which they were asked for."""
         query = (
