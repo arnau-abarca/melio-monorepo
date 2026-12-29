@@ -852,9 +852,11 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Check: one test per action.
   - Done 2026-12-29: in `tests/integration/test_last_activity.py`, which fails if a new creator request is left out. Three cases were missing and are fixed: starting a conversation, and accepting or confirming again.
   - To decide (you): only looking does not count, such as opening a finished brand or downloading a logo. A creator who only does that for 12 months would be deleted by 7.5.
-- [ ] **7.5** Add automatic deletion: once a day, and each time the application starts, the worker deletes creators with no activity for 12 months, using the same use case as 7.1.
+- [x] **7.5** Add automatic deletion: once a day, and each time the application starts, the worker deletes creators with no activity for 12 months, using the same use case as 7.1.
   - Needs: 7.1, 7.4, 5.5
   - Check: tests with a fixed clock show that a creator inactive for 12 months and one day is deleted and one inactive for 11 months is kept.
+  - Done 2026-12-29: `delete_inactive_creators` in `partners/application/deletion.py`. Each creator is deleted apart, so a problem with one does not keep the others, and somebody who comes back at that moment is kept. The proof says that the system did it.
+  - Idea for later, before inviting creators (founder, 2026-12-29): warn creators, and perhaps HQ, some weeks before they are deleted. The spec does not ask for it, and it needs a way to send emails.
 - [ ] **7.6** Add an integration test for scenario 10: after deletion, the creator no longer appears in the HQ lists, exports, concept summary or metric.
   - Needs: 7.3
   - Check: the test passes.

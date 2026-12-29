@@ -1,5 +1,6 @@
 """The background worker: makes images while the creator keeps chatting (task 5.5, ADR 0004).
-It also removes the files of deleted creators (task 7.2).
+It also removes the files of deleted creators (task 7.2), and once a day it deletes the creators
+with no activity for 12 months (task 7.5).
 
 The jobs are in the database, so a restart never loses one. It knows nothing about the API: it
 starts together with it for now, and can also run on its own (`uv run melio-worker`). Only one
@@ -19,23 +20,28 @@ logger = structlog.get_logger("melio.worker")
 
 AT_ONCE = 3  # images, so as not to reach the limits of the provider
 PAUSE = 2.0  # seconds between looks at the database, if nobody calls `wake`
+DAY = 24 * 60 * 60.0  # seconds between looks for inactive creators
+DAILY_RETRY = 10 * 60.0  # seconds, if it could not look
 SAVE_TRIES = 5  # to save that an image crashed, with a pause between them
 CLOSE_WAIT = 10.0  # seconds for images to finish when the worker stops
 
 
 class Worker:
     """`make` finishes a job and saves how it ended. If it crashes, the job is marked as failed.
-    `remove_files` removes the files that are waiting for it."""
+    `remove_files` removes the files that are waiting for it, and `delete_inactive` deletes the
+    creators whose time is over."""
 
     def __init__(
         self,
         open_context: OpenContext,
         make: Callable[[ai.ImageJob], Awaitable[None]],
         remove_files: Callable[[], Awaitable[None]],
+        delete_inactive: Callable[[], Awaitable[None]],
     ) -> None:
         self._open_context = open_context
         self._make = make
         self._remove_files = remove_files
+        self._delete_inactive = delete_inactive
         self._wake = asyncio.Event()
         self._loops: list[asyncio.Task[None]] = []
         self._tasks: set[asyncio.Task[None]] = set()
@@ -46,7 +52,9 @@ class Worker:
         if unfinished:
             logger.info("images_resumed", count=unfinished)
         # Apart, so that a slow storage does not hold up the images.
-        self._loops = [asyncio.create_task(self._run()), asyncio.create_task(self._tidy())]
+        self._loops = [
+            asyncio.create_task(loop) for loop in (self._run(), self._tidy(), self._daily())
+        ]
 
     def wake(self) -> None:
         """There is something new to do. Without this it is noticed a little later."""
@@ -78,6 +86,16 @@ class Worker:
                 # Such as a busy database. What is left stays in it.
                 logger.error("removal_failed", error=type(error).__name__)
             await asyncio.sleep(PAUSE)
+
+    async def _daily(self) -> None:
+        while True:
+            pause = DAY
+            try:
+                await self._delete_inactive()
+            except Exception as error:
+                logger.error("daily_failed", error=type(error).__name__)
+                pause = DAILY_RETRY
+            await asyncio.sleep(pause)
 
     async def _take(self) -> None:
         free = AT_ONCE - len(self._tasks)

@@ -109,6 +109,8 @@ On `/docs`, as HQ (**DevHQ**):
 
 The CSV files are for Excel in Spanish or Catalan. Do not open them in a program that separates columns with commas, such as Excel in English: the columns come out wrong, and a text that a creator wrote could run as a formula.
 
+Melio also deletes by itself the creators with no activity for 12 months. It looks each time it starts and once a day.
+
 Melio records who opens a brand, downloads a file, exports data or deletes a creator, and when.
 
 ## Check the quality of the agent

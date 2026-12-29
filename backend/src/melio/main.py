@@ -47,6 +47,7 @@ from melio.modules.files.api import studio as files_studio
 from melio.modules.files.application import deletion as files_deletion
 from melio.modules.partners.api import hq as partners_hq
 from melio.modules.partners.api import studio as partners_studio
+from melio.modules.partners.application import deletion as partners_deletion
 from melio.worker import Worker
 
 HOST = "127.0.0.1"  # this computer only, until real login exists
@@ -138,7 +139,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def remove_files() -> None:
         await files_deletion.remove_pending_files(open_context, app.state.storage)
 
-    app.state.worker = Worker(open_context, make, remove_files)
+    async def delete_inactive() -> None:
+        await partners_deletion.delete_inactive_creators(open_context)
+
+    app.state.worker = Worker(open_context, make, remove_files, delete_inactive)
     app.state.turns = TurnRunner(
         Agent(
             open_context=open_context,

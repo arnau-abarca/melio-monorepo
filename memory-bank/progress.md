@@ -88,10 +88,11 @@ Last updated: 2026-12-28
 - Phase 7, task 7.2: the worker removes the stored files of a deleted creator within about 2 seconds, and keeps trying if one fails, also after a restart. 951 tests pass.
 - Phase 7, task 7.3: HQ deletes a creator (`DELETE /v1/hq/creators/{id}`), and it is recorded who did it. 953 tests pass.
 - Phase 7, task 7.4: everything that a creator does counts as activity, also starting a conversation. 966 tests pass.
+- Phase 7, task 7.5: creators with no activity for 12 months are deleted automatically, when the application starts and once a day. 973 tests pass.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: phase 7, continuing with task 7.5. Fine-tuning how the agent behaves (5.17, 7.7 to 7.9 and 7.15) moved to spec 001.1 (Brand Builder agent refinement), still to be drafted.
+- Implement the AI Brand Builder backend: phase 7, continuing with task 7.6. Fine-tuning how the agent behaves (5.17, 7.7 to 7.9 and 7.15) moved to spec 001.1 (Brand Builder agent refinement), still to be drafted.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.

@@ -1,6 +1,7 @@
 """Saves and loads creators (task 1.19)."""
 
 from collections.abc import Iterable
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import delete, select
@@ -47,6 +48,11 @@ class CreatorRepository:
         if before is not None:
             query = query.where(CreatorRecord.id < before)
         return [_to_creator(record) for record in await self._session.scalars(query)]
+
+    async def inactive_since(self, moment: datetime) -> list[UUID]:
+        """Those who have done nothing after this moment."""
+        query = select(CreatorRecord.id).where(CreatorRecord.last_activity_at <= moment)
+        return list(await self._session.scalars(query.order_by(CreatorRecord.id)))
 
     async def delete(self, creator_id: UUID) -> None:
         await self._session.execute(delete(CreatorRecord).where(CreatorRecord.id == creator_id))
