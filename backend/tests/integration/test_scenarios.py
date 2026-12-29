@@ -17,6 +17,7 @@ from melio.integrations.llm.fake import PreparedReply
 from melio.modules.ai import CreatorMessage, SystemNote
 from tests.integration.test_hq_brands import BRANDS
 from tests.integration.test_hq_brands import start as start_brand
+from tests.integration.test_hq_export import export
 from tests.integration.test_studio_brands import act, euros, get
 from tests.integration.test_studio_conversations import HQ, new_creator
 from tests.integration.test_studio_messages import read_events
@@ -61,10 +62,11 @@ async def test_scenario_2_a_fusion_from_someone_who_leaves(
         "Love it.",
         "What would you sell?",
     ]
-    assert (await event_types(database))[-3:] == [
+    assert (await event_types(database))[-4:] == [
         "ConversationStarted",
         "BrandVersionCreated",
         "ConceptIdentified",
+        "BrandViewed",  # by HQ, just now
     ]
 
 
@@ -148,7 +150,7 @@ async def test_scenario_6_a_dish_and_its_price_change(
 async def test_scenario_7_desired_earnings_for_the_menu_and_one_dish(
     app: FastAPI, client: httpx.AsyncClient
 ) -> None:
-    """€1.50 per dish and €2 for one of them. The HQ export is checked in task 6.6."""
+    """€1.50 per dish and €2 for one of them. HQ sees both amounts, also in its export."""
     ana = await new_creator(client)
     conversation = await start_brand(client, ana)
     brand_id = conversation["brand"]["id"]
@@ -185,3 +187,21 @@ async def test_scenario_7_desired_earnings_for_the_menu_and_one_dish(
     change = {"change_dishes": [{"dish": "Margherita", "price": 8}]}
     await act(app, client, ana, conversation, ("save_brand_draft", change))
     assert await earnings() == [("Margherita", 200, True, 25.0), *others]
+
+    [row] = await export(client)
+    assert row["Desired earnings per dish sold, not agreed (€)"] == "1,50"
+    dishes = await export(client, level="dish")
+    assert [
+        (
+            dish["Dish"],
+            dish["Desired earnings per dish sold, not agreed (€)"],
+            dish["Own amount for this dish"],
+            dish["Desired earnings (% of the price)"],
+        )
+        for dish in dishes
+    ] == [
+        ("Margherita", "2,00", "yes", "25,0"),
+        ("Diavola", "1,50", "no", "12,0"),
+        ("Quattro formaggi", "1,50", "no", "11,5"),
+        ("Calzone", "1,50", "no", "12,5"),
+    ]

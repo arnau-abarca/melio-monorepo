@@ -13,7 +13,6 @@ from melio.integrations.images.fake import FakeImageGenerator
 from melio.integrations.llm.fake import FakeLlmProvider
 from melio.modules.ai import ActionResults, ImageError
 from melio.modules.ai.domain.images import ImageKind
-from melio.modules.brands.infrastructure.tables import BrandRecord
 from tests.files import image, pdf
 from tests.integration.test_accept_concept import accept, complete_brand
 from tests.integration.test_first_images import jobs_of
@@ -190,15 +189,3 @@ async def test_the_agent_saves_the_creators_choice(
     assert (await get(client, ana, brand_id))["logo_file_id"] == own
     [newest, *_] = (await get(client, ana, f"{brand_id}/versions"))["items"]
     assert (newest["changed_by"], newest["brand"]["logo_file_id"]) == ("agent", own)
-
-
-async def test_a_confirmed_brand_keeps_its_logo(
-    client: httpx.AsyncClient, database: Database, ana: dict[str, str], conversation: Any
-) -> None:
-    own = await upload(client, ana, conversation)
-    async with database.transaction() as session:  # confirming comes in 6.1
-        record = await session.get(BrandRecord, UUID(conversation["brand"]["id"]))
-        assert record is not None
-        record.status = "confirmed"
-    response = await choose(client, ana, conversation, own)
-    assert (response.status_code, response.json()["code"]) == (409, "brand_confirmed")

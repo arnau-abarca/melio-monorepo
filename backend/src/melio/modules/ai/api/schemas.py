@@ -1,4 +1,4 @@
-"""Shapes of the responses about conversations."""
+"""Shapes of the responses about conversations and images."""
 
 from datetime import datetime
 from typing import Literal, Self
@@ -11,6 +11,8 @@ from melio.kernel.languages import Language
 from melio.modules import brands
 from melio.modules.ai.agent import MAX_MESSAGE_LENGTH
 from melio.modules.ai.application.conversations import ConversationWithBrand, VisibleMessage
+from melio.modules.ai.application.images import BrandImage
+from melio.modules.ai.domain.images import ImageKind, ImageProgress
 
 
 class MessageIn(RequestModel):
@@ -56,3 +58,30 @@ class ConversationDetailOut(ConversationOut):
     messages: list[MessageOut] = Field(description="Oldest first")
     is_replying: bool = Field(description="A reply is being written: ask again in a moment")
     can_retry: bool = Field(description="The last message has no reply because it failed")
+
+
+class ImageOut(BaseModel):
+    id: UUID
+    kind: ImageKind
+    logo_number: int | None = Field(
+        description="Only for a logo made by Melio: how to refer to it in the conversation"
+    )
+    dish_id: UUID | None = Field(description="Only for the image of a dish")
+    status: ImageProgress
+    file_id: UUID | None = Field(description="Once it is ready")
+    download_link: str | None = Field(description="Once it is ready")
+    error: str | None = Field(description="Only if it failed: the code of the reason")
+
+    @classmethod
+    def from_domain(cls, image: BrandImage, *, files_url: str = "/v1/studio/files") -> Self:
+        job = image.job
+        return cls(
+            id=job.id,
+            kind=job.kind,
+            logo_number=image.logo_number,
+            dish_id=job.dish_id,
+            status=job.progress,
+            file_id=job.file_id,
+            download_link=f"{files_url}/{job.file_id}" if job.file_id else None,
+            error=job.error,
+        )

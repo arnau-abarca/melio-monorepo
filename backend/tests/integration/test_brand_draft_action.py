@@ -12,7 +12,7 @@ from melio.infra.context import Context
 from melio.modules import brands
 from melio.modules.ai import ActionCall, ActionResult
 from melio.modules.ai.application.actions import brand_builder_actions
-from melio.modules.brands.domain.brand import Brand, BrandStatus
+from melio.modules.brands.domain.brand import Brand
 from melio.modules.brands.domain.catalog import Choice, Equipment
 from melio.modules.brands.domain.details import Color, Complexity, ComplexityLevel
 from melio.modules.brands.domain.version import BrandVersion
@@ -192,14 +192,6 @@ async def test_an_unknown_dish_shows_the_menu(ctx: Context, scope: ActionScope) 
     await run(ctx, scope, add_dishes=MENU[:2])
     _, content = await run(ctx, scope, remove_dishes=["Pizza"])
     assert content["details"] == {"dish": "Pizza", "menu": ["Dish 1", "Dish 2"]}
-
-
-async def test_a_confirmed_brand_is_read_only(ctx: Context, scope: ActionScope) -> None:
-    brand = await stored(ctx, scope)
-    brand.status = BrandStatus.CONFIRMED
-    await BrandRepository(ctx.session).save(brand)
-    _, content = await run(ctx, scope, name="Opa")
-    assert content["code"] == "brand_confirmed"
 
 
 async def test_what_is_missing_shrinks_as_the_brand_is_filled_in(

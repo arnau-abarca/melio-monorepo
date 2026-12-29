@@ -726,6 +726,9 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
     | Brand assets | All the images start on approval, before a logo is chosen | Packaging and dish photos come last, from the final logo and look |
 
   - It is more than new instructions: what approval requires and when the images are made change too (C9 and FR-23)
+  - **The founder's feedback after another test (2026-12-28, "MadCroquetas", instructions v8).** Nothing changes in spec 001 for now:
+    - They do not like that the concept cannot be changed. It can be after accepting it, but not once the brand is confirmed (FR-28). Idea to consider: the creator reopens a confirmed brand, changes it and confirms it again
+    - They do not like that the two audience questions cannot be answered in the chat (FR-2). In the test they gave their followers and city there, and the agent could not save them. This answers question 1 below: yes
   - Questions to settle in that spec:
     1. Community: now the agent never asks about followers or where the audience is, because the website does (FR-2). Should it ask in the chat?
     2. Name: with the concept, as in this feedback, or with the look, as in the earlier order above?
@@ -734,9 +737,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Decide whether to keep conversations saved at Claude for longer, after checking Anthropic's options and prices (from 3.16)
   - Needs: 5.15
   - Check: you approve how the agent talks in general. Finer details wait for 7.15.
-- [ ] **5.16** Close phase 5 and reach **Milestone B**: memory bank updated, pull request reviewed and merged.
+- [x] **5.16** Close phase 5 and reach **Milestone B**: memory bank updated, pull request reviewed and merged.
   - Needs: 5.3, 5.11, 5.13, 5.15
   - Check: all phase 5 boxes are ticked and the CI run is green.
+  - Done 2026-12-28: merged through pull request #8 after a code review, with its GitHub checks green. 5.17 was not done here: it moved to the separate spec for fine-tuning the agent.
 
 ---
 
@@ -747,19 +751,24 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 
 ### Confirmation
 
-- [ ] **6.1** `POST /v1/studio/brands/{id}/confirm`: creator only, since the agent has no such action. It runs the confirmation checklist, including the audience answers from the profile. If anything is missing, it is refused with the missing list in `details` (scenario 8). Otherwise the status becomes `confirmed`, a final version is saved and `BrandConfirmed` is recorded.
+- [x] **6.1** `POST /v1/studio/brands/{id}/confirm`: creator only, since the agent has no such action. It runs the confirmation checklist, including the audience answers from the profile. If anything is missing, it is refused with the missing list in `details` (scenario 8). Otherwise the status becomes `confirmed`, a final version is saved and `BrandConfirmed` is recorded.
   - Needs: 3.5, 5.12, 1.21
   - Check: tests cover confirmation, refusal with the exact missing list, and that the agent's action list has no confirm action.
-- [ ] **6.2** Make confirmed brands read-only: every way of changing a brand (each agent action, logo choice, image retry, concept acceptance) refuses a confirmed brand. The agent gets a clear action error.
+  - Done 2026-12-28: an incomplete brand is refused with the code `brand_incomplete`. Confirming again changes nothing and records nothing.
+  - Changed 2026-12-29 after the code review, approved by the founder: confirming is refused with `reply_in_progress` while the agent is replying, because that reply could still change the brand.
+  - To decide (you): FR-27 does not ask for an accepted concept, so a creator with their own logo can confirm without accepting it, and then no images are made.
+- [x] **6.2** Make confirmed brands read-only: every way of changing a brand (each agent action, logo choice, image retry, concept acceptance) refuses a confirmed brand. The agent gets a clear action error.
   - Needs: 6.1
   - Check: one test for each way of changing a brand.
-- [ ] **6.3** Write the next version of the agent instructions: explain that only the creator can accept and confirm, and point to what is still missing before confirmation.
+  - Done 2026-12-28: all are refused with `brand_confirmed`, before anything else is checked. A new city in the creator's profile does not change a confirmed brand either.
+- [x] **6.3** Write the next version of the agent instructions: explain that only the creator can accept and confirm, and point to what is still missing before confirmation.
   - Needs: 6.1
   - Check: the version number increases, and runs record it.
+  - Done 2026-12-28: instructions `brand_builder_v8`: v7 plus the last step (confirming) and what to do once the brand is confirmed. Only that, because the separate spec will rewrite the instructions (5.17). Melio's notes now tell the agent whether the brand is confirmed. Not tried with the real Claude: that is part of 6.13.
 
 ### HQ tools (`analytics`)
 
-- [ ] **6.4** Add the HQ brand filters on `GET /v1/hq/brands`:
+- [x] **6.4** Add the HQ brand filters on `GET /v1/hq/brands`:
   - city (standard name)
   - cuisine (main **or** secondary)
   - food format, and equipment (any of those chosen)
@@ -768,25 +777,33 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - complexity, status, and date range
   - Needs: 3.3, 3.4, 2.21
   - Check: one test per filter, including that a Greek-Mexican brand appears when filtering by Mexican.
-- [ ] **6.5** Add a CSV safety helper: values a spreadsheet could run as formulas (starting with `=`, `+`, `-`, `@`, tab or line return) are neutralized. Files are UTF-8 and open correctly in spreadsheets.
+  - Done 2026-12-28: a brand must meet all the filters that are sent. The range of desired earnings looks at the amount for the menu and at those of single dishes. The dates are when the conversation was opened, in UTC, with both days included. A filter with a typing mistake is refused.
+- [x] **6.5** Add a CSV safety helper: values a spreadsheet could run as formulas (starting with `=`, `+`, `-`, `@`, tab or line return) are neutralized. Files are UTF-8 and open correctly in spreadsheets.
   - Needs: 1.3
   - Check: unit tests for each dangerous starting character.
-- [ ] **6.6** `GET /v1/hq/brands/export`, with the same filters as the list, and two levels: one row per brand, or one row per dish with the dish's desired earnings (C10).
+  - Done 2026-12-28: in `infra/csv_files.py`. Such text gets an apostrophe in front. The files have semicolons between columns and commas for decimals, for Excel in Spanish or Catalan. Opening one in a real spreadsheet is part of 6.13.
+  - Known limit, accepted by the founder on 2026-12-29: the files are only for Excel in Spanish or Catalan. In a program that separates columns with commas, such as Excel in English, a text like `Tacos,=1+1` could still run as a formula.
+- [x] **6.6** `GET /v1/hq/brands/export`, with the same filters as the list, and two levels: one row per brand, or one row per dish with the dish's desired earnings (C10).
   - Needs: 6.4, 6.5
   - Check: tests show both levels, and the dish level shows €1.50 and €2 (scenario 7).
-- [ ] **6.7** `GET /v1/hq/creators` lists **all** creators, including those with no brand, with their number of brands and confirmed brands. `GET /v1/hq/creators/export` exports them to CSV (FR-29).
+  - Done 2026-12-28: in `analytics/api/exports.py`. It exports every brand that meets the filters, without pages. The text of the recipes and of the conversation is not in the file: HQ reads it by opening the brand.
+- [x] **6.7** `GET /v1/hq/creators` lists **all** creators, including those with no brand, with their number of brands and confirmed brands. `GET /v1/hq/creators/export` exports them to CSV (FR-29).
   - Needs: 6.5, 1.20
   - Check: tests include a creator who never started a conversation.
-- [ ] **6.8** Record HQ access: brand views and exports (`CreatorDataExported` for creator exports) are recorded with the HQ user and the filters used.
+  - Done 2026-12-28: both requests are in `analytics/api/creators.py`, because `partners` does not know about brands. The number of brands includes unfinished ones.
+- [x] **6.8** Record HQ access: brand views and exports (`CreatorDataExported` for creator exports) are recorded with the HQ user and the filters used.
   - Needs: 6.6, 6.7
   - Check: tests show an event for each view and export.
-- [ ] **6.9** Complete the HQ brand view: brand, conversation, files, versions, image jobs, AI cost and the event timeline (FR-32). Add `GET /v1/hq/files/{id}` so HQ can open files, and record every download with the HQ user (C11).
+  - Done 2026-12-28: events `BrandViewed`, `BrandsExported` (level, filters and number of brands) and `CreatorDataExported` (number of creators). They are saved with the request: if it cannot be recorded, nothing is shown. The creators' export has no filters. Opening only the list of brands or creators is not recorded.
+- [x] **6.9** Complete the HQ brand view: brand, conversation, files, versions, image jobs, AI cost and the event timeline (FR-32). Add `GET /v1/hq/files/{id}` so HQ can open files, and record every download with the HQ user (C11).
   - Needs: 5.13, 4.10
   - Check: an integration test opens a full brand, downloads one of its files as HQ, and finds the download record.
-- [ ] **6.10** `GET /v1/hq/concepts/summary` counts concepts by cuisine and city, and by food format, including unfinished ones (FR-31). A fusion is counted once, as its own combination.
+  - Done 2026-12-28: the brand now shows the attached files, each image with its attempts and cost, and its history: everything recorded about the brand, its conversation, files and images, including who in HQ opened or downloaded something before. `GET /v1/hq/files/{id}` downloads attached files and generated images, and records `FileDownloaded` with the HQ user but without the name of the file, which the creator wrote. A download that fails is not recorded.
+- [x] **6.10** `GET /v1/hq/concepts/summary` counts concepts by cuisine and city, and by food format, including unfinished ones (FR-31). A fusion is counted once, as its own combination.
   - Needs: 2.21
   - Check: tests cover drafts being included, and a Greek-Mexican brand counted once.
-- [ ] **6.11** `GET /v1/hq/metrics/brand-confirmation-rate` returns:
+  - Done 2026-12-28: a concept counts as soon as its cuisine or its food format is known; what is not known yet has its own group, so both lists add up to the same total. Greek-Mexican and Mexican-Greek are the same combination. The concepts of internal testers are counted too, because FR-31 does not leave them out, unlike the metric of 6.11.
+- [x] **6.11** `GET /v1/hq/metrics/brand-confirmation-rate` returns:
   - conversations confirmed within 14 days of `ConversationStarted`, divided by conversations started
   - internal tests excluded
   - conversations under 14 days old shown separately
@@ -794,12 +811,16 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - AI cost per conversation and per confirmed brand
   - Needs: 6.1, 2.17
   - Check: tests with a fixed clock cover confirmation on day 13 and day 15, recent conversations, and internal testers being excluded.
-- [ ] **6.12** Add integration tests for scenarios 1 (Barcelona, from idea to confirmed brand, found and exported in HQ), 5 (Valencia recorded under `other`), 7 (both amounts in the export) and 8 (confirmation refused with the missing list).
+  - Done 2026-12-28: worked out from the recorded events. The percentage only looks at conversations whose 14 days are over; the ones under 14 days are in `recent`. Each group shows how many reached each stage: `confirmed` includes brands confirmed late, and `confirmed_in_time` does not. Accepting the concept is not required before confirming (open question of 6.1), so fewer may have accepted than confirmed. The cost per confirmed brand divides the cost of all the conversations, also the ones that stopped, by the confirmed brands.
+- [x] **6.12** Add integration tests for scenarios 1 (Barcelona, from idea to confirmed brand, found and exported in HQ), 5 (Valencia recorded under `other`), 7 (both amounts in the export) and 8 (confirmation refused with the missing list).
   - Needs: 6.2, 6.6, 6.9
   - Check: all four tests pass.
-- [ ] **6.13** *(you)* Complete the flow as a creator from Barcelona and one from Valencia, then filter, export and open the file in a spreadsheet.
+  - Done 2026-12-28: scenarios 1, 5 and 8 are in `tests/integration/test_confirmation_scenarios.py`, and scenario 7 in `test_scenarios.py` now ends with the export. The replies of the agent are prepared, so these tests do not say how the real one behaves.
+- [x] **6.13** *(you)* Complete the flow as a creator from Barcelona and one from Valencia, then filter, export and open the file in a spreadsheet.
   - Needs: 6.12
   - Check: you confirm that the data is correct and the file opens cleanly.
+  - Prepared 2026-12-28: the test chat has `/followers`, `/audience` and `/confirm`, so the whole flow can be done there. The agent itself has not changed.
+  - Done 2026-12-29, with a caveat: the founder checked **only one brand**, Zancada, from Madrid, and decided to skip the ones from Barcelona and Valencia. With Zancada, everything was as expected: the refused confirmation with what was missing, the confirmation, the filters, the whole brand with its history, a file download, and both exports, which open correctly in Microsoft Excel. Not tried by hand: a brand from Barcelona or Valencia, and a dish with its own desired earnings in the export. The automatic tests of 6.12 cover these three.
 - [ ] **6.14** Close phase 6: memory bank updated, pull request reviewed and merged.
   - Needs: 6.3, 6.8, 6.10, 6.11, 6.13
   - Check: all phase 6 boxes are ticked and the CI run is green.

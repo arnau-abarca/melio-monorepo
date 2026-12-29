@@ -1,4 +1,4 @@
-"""The agent's written instructions (tasks 2.10, 3.13, 4.11 and 5.11), one file per version.
+"""The agent's written instructions (tasks 2.10, 3.13, 4.11, 5.11 and 6.3), one file per version.
 
 Every AI run records its version. Once creators have used a version, do not edit it: add
 a new file with the next number and change `CURRENT_VERSION`.
@@ -10,7 +10,7 @@ from pathlib import Path
 
 # v3, v4 and v5 were tried and deleted (task 3.16), and their numbers are not used again: the
 # conversations of those trials are still recorded with them.
-CURRENT_VERSION = "brand_builder_v7"
+CURRENT_VERSION = "brand_builder_v8"
 
 
 @dataclass(frozen=True, slots=True)

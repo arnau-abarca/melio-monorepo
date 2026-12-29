@@ -127,7 +127,7 @@ async def save_recipe(
     actor: ActorType,
 ) -> Brand:
     """A new recipe needs its original. One that is already saved only changes in the rest."""
-    brand = await BrandRepository(ctx.session).get(brand_id, creator_id=creator_id)
+    brand = await BrandRepository(ctx.session).get_to_change(brand_id, creator_id=creator_id)
     dish_id = brand.dish_named(dish_name).id if dish_name is not None else None
     saved = brand.recipe_named(name)
     if saved is not None:

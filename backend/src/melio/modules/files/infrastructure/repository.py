@@ -38,9 +38,16 @@ class FileRepository:
 
     async def get(self, file_id: UUID, *, creator_id: UUID) -> CreatorFile:
         """Another creator's file is "not found", so nobody learns that it exists."""
+        file = await self.get_for_hq(file_id)
+        if file.creator_id != creator_id:
+            raise _not_found()
+        return file
+
+    async def get_for_hq(self, file_id: UUID) -> CreatorFile:
+        """Whoever it belongs to. Never use it alone in a creator's request."""
         record = await self._session.get(FileRecord, file_id)
-        if record is None or record.creator_id != creator_id:
-            raise NotFoundError("This file does not exist", code="file_not_found")
+        if record is None:
+            raise _not_found()
         return _to_file(record)
 
     async def attached_to(self, conversation_id: UUID, *, creator_id: UUID) -> list[CreatorFile]:
@@ -55,6 +62,10 @@ class FileRepository:
             .order_by(FileRecord.id)
         )
         return [_to_file(record) for record in await self._session.scalars(query)]
+
+
+def _not_found() -> NotFoundError:
+    return NotFoundError("This file does not exist", code="file_not_found")
 
 
 def _to_file(record: FileRecord) -> CreatorFile:

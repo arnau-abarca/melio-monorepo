@@ -184,15 +184,3 @@ async def test_it_counts_towards_the_limit(
     assert (told["code"], told["details"]["left"]) == ("too_many_images", 2)
     assert await jobs_of(database, brand_id) == first
     assert (await ask(app, ana, conversation, LOGOS | {"how_many": 2}))["requested"] == 2
-
-
-async def test_not_for_a_confirmed_brand(
-    app: FastAPI,
-    client: httpx.AsyncClient,
-    database: Database,
-    ana: dict[str, str],
-    conversation: Any,
-) -> None:
-    await accept(client, ana, conversation["brand"]["id"])
-    await edit(database, conversation, status="confirmed")  # confirming comes in 6.1
-    assert (await ask(app, ana, conversation, LOGOS))["code"] == "brand_confirmed"

@@ -1,15 +1,12 @@
-"""HQ requests about creators (task 1.20)."""
+"""HQ creates creators (task 1.20). `analytics` lists them, together with their brands."""
 
-from typing import Annotated
-from uuid import UUID
-
-from fastapi import APIRouter, Query
+from fastapi import APIRouter
 
 from melio.infra.context import RequestContext
 from melio.infra.dev_login import CurrentHqUser
 from melio.infra.errors import ErrorResponse
 from melio.kernel.cities import City
-from melio.modules.partners.api.schemas import CreateCreatorIn, CreatorPageOut, HqCreatorOut
+from melio.modules.partners.api.schemas import CreateCreatorIn, HqCreatorOut
 from melio.modules.partners.application import creators
 
 router = APIRouter(prefix="/creators", tags=["HQ: creators"])
@@ -32,16 +29,3 @@ async def create_creator(
         is_internal_tester=body.is_internal_tester,
     )
     return HqCreatorOut.from_domain(await creators.create_creator(ctx, new, hq_user=hq_user))
-
-
-@router.get("", summary="List creators, newest first")
-async def list_creators(
-    ctx: RequestContext,
-    limit: Annotated[int, Query(ge=1, le=100)] = 50,
-    before: UUID | None = None,
-) -> CreatorPageOut:
-    page = await creators.list_creators(ctx, limit=limit, before=before)
-    return CreatorPageOut(
-        items=[HqCreatorOut.from_domain(creator) for creator in page.creators],
-        next_before=page.next_before,
-    )

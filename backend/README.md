@@ -77,6 +77,9 @@ It always talks to the real Claude and makes real images, whatever `MELIO_LLM_PR
 | `/accept` | Accept the written concept. Its 8 to 13 images start, about $0.40 to $0.65 (three fewer if you have chosen your own logo) |
 | `/images` | See how the images are and where to open them. The new ones also appear when you press Enter |
 | `/logo 2` or `/logo file 1` | Choose the logo number 2 made by Melio, or your attached file number 1. You can also ask the agent |
+| `/followers 10k_to_50k` | Answer how many followers you have. Write `/followers` alone to see the ranges |
+| `/audience Madrid` or `/audience not sure` | Answer in which city most of your audience is |
+| `/confirm` | Confirm the brand, or see what is still missing. A confirmed brand cannot be changed |
 | `/retry` or `/retry 4` | Answer again after a failure, or make again the image number 4 of the list if it failed |
 | `/exit` | Finish. It waits for the images that are being made |
 
@@ -95,8 +98,17 @@ To see the brand of a conversation, copy the `id` inside `brand` and use:
 
 On `/docs`, as HQ (**DevHQ**):
 
-- `GET /v1/hq/brands` lists every brand, including unfinished ones.
-- `GET /v1/hq/brands/{brand_id}` opens one with its dishes, versions, conversation and what the AI has cost.
+- `GET /v1/hq/creators` lists every creator with their number of brands, and `GET /v1/hq/creators/export` downloads them as a CSV file for a spreadsheet.
+- `GET /v1/hq/brands` lists every brand, including unfinished ones. You can filter by city, cuisine, food format, equipment, average dish price, desired earnings, complexity, status and date. Prices are in cents: write `1250` for €12.50.
+- `GET /v1/hq/brands/export` downloads them as a CSV file for a spreadsheet, with the same filters: one row per brand or, with `level=dish`, one row per dish.
+- `GET /v1/hq/brands/{brand_id}` opens one with its dishes, versions, conversation, files, images, what the AI has cost and everything that has happened to it.
+- `GET /v1/hq/files/{file_id}` downloads one of those files or images.
+- `GET /v1/hq/concepts/summary` counts the concepts by cuisine and city, and by food format, including unfinished ones.
+- `GET /v1/hq/metrics/brand-confirmation-rate` shows how many conversations end in a confirmed brand within 14 days, where creators stop and what the AI costs. Internal testers are left out, so your own tests with them do not appear here.
+
+The CSV files are for Excel in Spanish or Catalan. Do not open them in a program that separates columns with commas, such as Excel in English: the columns come out wrong, and a text that a creator wrote could run as a formula.
+
+Melio records who opens a brand, downloads a file or exports data, and when.
 
 ## Check the quality of the agent
 

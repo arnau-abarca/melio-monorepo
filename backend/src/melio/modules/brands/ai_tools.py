@@ -269,6 +269,7 @@ def _draft(ctx: Context, given: SaveBrandDraftInput, logo_file_id: UUID | None) 
 async def _save_brand_draft(
     ctx: Context, scope: ActionScope, given: SaveBrandDraftInput
 ) -> Mapping[str, Any]:
+    await BrandRepository(ctx.session).get_to_change(scope.brand_id, creator_id=scope.creator_id)
     logo = given.logo
     logo_file_id = await logo_with_number(ctx, scope, logo.source, logo.number) if logo else None
     brand = await save_brand_draft(
@@ -371,6 +372,7 @@ class SaveRecipeInput(ActionInput):
 async def _save_recipe(
     ctx: Context, scope: ActionScope, given: SaveRecipeInput
 ) -> Mapping[str, Any]:
+    await BrandRepository(ctx.session).get_to_change(scope.brand_id, creator_id=scope.creator_id)
     part = RecipePart(starts_with=given.starts_with, ends_with=given.ends_with)
     original = None
     if given.file_number is not None:

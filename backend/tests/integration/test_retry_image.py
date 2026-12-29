@@ -12,7 +12,6 @@ from melio.integrations.images.fake import FakeImageGenerator
 from melio.modules.ai import ImageError
 from melio.modules.ai.domain import images as rules
 from melio.modules.ai.domain.images import ImageStatus
-from melio.modules.brands.infrastructure.tables import BrandRecord
 from tests.integration.test_accept_concept import accept, complete_brand
 from tests.integration.test_first_images import jobs_of
 from tests.integration.test_make_images import USED, cost, make, paid
@@ -125,16 +124,3 @@ async def test_a_retry_respects_the_limit(
     assert (await jobs_of(database, brand_id))[0] == failed
     monkeypatch.setattr(rules, "MAX_IMAGES", len(ready) + 1)
     assert (await retry(client, ana, brand_id, failed.id)).status_code == 202
-
-
-async def test_a_confirmed_brand_keeps_its_images(
-    client: httpx.AsyncClient, database: Database, ana: dict[str, str], conversation: Any
-) -> None:
-    brand_id = conversation["brand"]["id"]
-    failed = (await jobs_of(database, brand_id))[0]
-    async with database.transaction() as session:  # confirming comes in 6.1
-        record = await session.get(BrandRecord, UUID(brand_id))
-        assert record is not None
-        record.status = "confirmed"
-    response = await retry(client, ana, brand_id, failed.id)
-    assert (response.status_code, response.json()["code"]) == (409, "brand_confirmed")

@@ -1,8 +1,8 @@
 """A conversation with the agent in the terminal: `uv run python -m evals.chat`.
 
-For trying the agent by hand (task 3.16) and the whole way from an idea to the chosen logo (task
-5.15). It works like the application, with the local database and the same background worker, so
-HQ can open the brand afterwards. The creator is an internal tester.
+For trying the agent by hand (task 3.16) and the whole way from an idea to the confirmed brand
+(tasks 5.15 and 6.13). It works like the application, with the local database and the same
+background worker, so HQ can open the brand afterwards. The creator is an internal tester.
 """
 
 import argparse
@@ -24,6 +24,7 @@ from evals.report import dollars, message_lines, recipe_lines, saved_lines
 from melio.dev import create_sample_creator
 from melio.infra.context import Context, context_opener
 from melio.infra.settings import Settings, get_settings
+from melio.kernel.cities import City
 from melio.kernel.errors import DomainError
 from melio.main import HOST, PORT, close_app, create_app
 from melio.modules import ai, brands, files
@@ -40,7 +41,8 @@ from melio.modules.ai.domain.images import ImageProgress, ImageStatus
 from melio.modules.ai.infrastructure.images import ImageJobRepository
 from melio.modules.ai.prompts import CURRENT_VERSION, versions
 from melio.modules.ai.turns import TurnRunner
-from melio.modules.partners.application.profile import accept_privacy_notice
+from melio.modules.partners.application.profile import accept_privacy_notice, correct_profile
+from melio.modules.partners.domain.creator import AudienceAnswer, FollowerRange, ProfileChanges
 
 HELP = """\
 /file and its path   attach a file that you have the rights to
@@ -49,6 +51,9 @@ HELP = """\
 /images              how the images are and where to open them
 /logo 2              choose the logo number 2 made by Melio
 /logo file 1         choose your attached file number 1 as the logo
+/followers           answer how many followers you have: it shows what to write
+/audience Madrid     answer in which city most of your audience is, or: /audience not sure
+/confirm             confirm the brand. It cannot be changed afterwards
 /retry               answer again after a failure
 /retry 4             make again the image number 4 of the list, if it failed
 /exit                finish"""
@@ -150,6 +155,28 @@ class Chat:
             view = await choose_logo(ctx, self.brand_id, file_id, creator_id=self._creator_id)
         return f"This is now the logo of the brand, in its version {view.version}"
 
+    async def answer_followers(self, given: str) -> str:
+        """The two questions about the audience are answered outside the conversation."""
+        if given not in list(FollowerRange):
+            return f"Write /followers and one of these: {', '.join(FollowerRange)}"
+        async with self._open_context() as ctx:
+            answer: ProfileChanges = {"follower_range": FollowerRange(given)}
+            await correct_profile(ctx, self._creator_id, answer)
+        return f"Your follower range is saved: {given}"
+
+    async def answer_audience(self, given: str) -> str:
+        if not given:
+            return "Write /audience and a city, or /audience not sure"
+        city = None if given.casefold() == "not sure" else City.from_text(given)
+        async with self._open_context() as ctx:
+            await correct_profile(ctx, self._creator_id, {"main_audience": AudienceAnswer(city)})
+        return f"Your main audience is saved: {city.standard if city else 'not sure'}"
+
+    async def confirm(self) -> str:
+        async with self._open_context() as ctx:
+            await brands.confirm_brand(ctx, self.brand_id, creator_id=self._creator_id)
+        return f"The brand is confirmed, and HQ can find it. Its ID is {self.brand_id}"
+
     async def retry_image(self, number: str) -> str:
         async with self._open_context() as ctx:
             images = dict(enumerate(await images_of_brand(ctx, self.brand_id), start=1))
@@ -247,7 +274,7 @@ class Chat:
         async with self._open_context() as ctx:
             known = await brands.get_brand_for_ai(ctx, self.brand_id, creator_id=self._creator_id)
             brand = await brands.get_brand(ctx, self.brand_id, creator_id=self._creator_id)
-            lines = [*saved_lines(known), *recipe_lines(brand)]
+            lines = [*saved_lines(known), f"    status: {brand.status.value}", *recipe_lines(brand)]
         images = await self.images()
         return [*lines, *(["  Images:", *images] if images else [])]
 
@@ -382,6 +409,8 @@ def _talk(runner: BackgroundLoop, chat: Chat) -> None:
                     print("\n".join(runner.run(chat.saved())))
                 case "/accept":
                     print(f"[{runner.run(chat.accept())}]")
+                case "/confirm":
+                    print(f"[{runner.run(chat.confirm())}]")
                 case "/images":
                     print("\n".join(runner.run(chat.images()) or ["No images yet"]))
                     print(f"[{dollars(runner.run(chat.cost()))} so far]")
@@ -391,6 +420,12 @@ def _talk(runner: BackgroundLoop, chat: Chat) -> None:
                     print(f"[{runner.run(chat.retry_image(text.removeprefix('/retry ').strip()))}]")
                 case _ if text.startswith("/logo"):
                     print(f"[{runner.run(chat.choose_logo(text.removeprefix('/logo')))}]")
+                case _ if text.startswith("/followers"):
+                    given = text.removeprefix("/followers").strip()
+                    print(f"[{runner.run(chat.answer_followers(given))}]")
+                case _ if text.startswith("/audience"):
+                    given = text.removeprefix("/audience").strip()
+                    print(f"[{runner.run(chat.answer_audience(given))}]")
                 case _ if text.startswith("/file "):
                     # Dragging a file to the terminal can add quotes around its path.
                     path = Path(text.removeprefix("/file ").strip(" '\"")).expanduser()

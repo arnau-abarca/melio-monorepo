@@ -1,54 +1,30 @@
-"""Creator requests about a brand together with its images (tasks 3.11, 5.6, 5.10, 5.12 and 5.13).
+"""Creator requests about a brand together with its images (tasks 3.11, 5.6, 5.10, 5.12, 5.13
+and 6.1).
 
 They are here because `brands` does not know how images are made.
 """
 
-from typing import Self
 from uuid import UUID
 
-from fastapi import APIRouter
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Request
+from pydantic import Field
 
 from melio.infra.context import Context, RequestContext
 from melio.infra.dev_login import CurrentCreatorId
 from melio.infra.errors import ErrorResponse
 from melio.infra.schemas import RequestModel
+from melio.kernel.errors import ConflictError
 from melio.modules import brands
+from melio.modules.ai.api.schemas import ImageOut
 from melio.modules.ai.application import images
-from melio.modules.ai.domain.images import ImageKind, ImageProgress
+from melio.modules.ai.application.hq import get_conversations_of_brands
+from melio.modules.ai.turns import TurnRunner
 
 router = APIRouter(
     prefix="/brands",
     tags=["Studio: brands"],
     responses={404: {"model": ErrorResponse, "description": "The brand does not exist"}},
 )
-
-
-class ImageOut(BaseModel):
-    id: UUID
-    kind: ImageKind
-    logo_number: int | None = Field(
-        description="Only for a logo made by Melio: how to refer to it in the conversation"
-    )
-    dish_id: UUID | None = Field(description="Only for the image of a dish")
-    status: ImageProgress
-    file_id: UUID | None = Field(description="Once it is ready")
-    download_link: str | None = Field(description="Once it is ready")
-    error: str | None = Field(description="Only if it failed: the code of the reason")
-
-    @classmethod
-    def from_domain(cls, image: images.BrandImage) -> Self:
-        job = image.job
-        return cls(
-            id=job.id,
-            kind=job.kind,
-            logo_number=image.logo_number,
-            dish_id=job.dish_id,
-            status=job.progress,
-            file_id=job.file_id,
-            download_link=f"/v1/studio/files/{job.file_id}" if job.file_id else None,
-            error=job.error,
-        )
 
 
 class BrandWithImagesOut(brands.BrandDetailOut):
@@ -90,7 +66,8 @@ async def accept_concept(
     """Only the creator can do it, never the assistant. The logos and images are made next, in
     the background.
 
-    What it needs is in `missing.to_accept` of the brand. Accepting again changes nothing.
+    What it needs is in `missing.to_accept` of the brand. Accepting again changes nothing,
+    and it is refused once the brand is confirmed.
     """
     view = await brands.accept_concept(ctx, brand_id, creator_id=creator_id)
     return await _with_images(ctx, view)
@@ -143,4 +120,41 @@ async def choose_logo(
     If it is chosen before accepting the concept, no logos are made.
     """
     view = await images.choose_logo(ctx, brand_id, body.file_id, creator_id=creator_id)
+    return await _with_images(ctx, view)
+
+
+@router.post(
+    "/{brand_id}/confirm",
+    summary="Confirm my brand",
+    responses={
+        409: {
+            "model": ErrorResponse,
+            "description": "`brand_incomplete`, with the list in `details.missing`, or "
+            "`reply_in_progress`",
+        }
+    },
+)
+async def confirm_brand(
+    request: Request, ctx: RequestContext, creator_id: CurrentCreatorId, brand_id: UUID
+) -> BrandWithImagesOut:
+    """Only the creator can do it, never the assistant. A confirmed brand cannot be changed.
+
+    What it needs is in `missing.to_confirm` of the brand. The audience answers are in my
+    profile. Confirming again changes nothing.
+
+    It is refused while the assistant is replying, because the reply may still change the brand.
+    """
+    # A message is reserved inside its own transaction, so none can start between this and the end.
+    turns: TurnRunner = request.app.state.turns
+    opened = await brands.open_brand(ctx, brand_id, creator_id=creator_id)
+    conversation = (await get_conversations_of_brands(ctx, [brand_id])).get(brand_id)
+    if (
+        not opened.brand.is_confirmed
+        and conversation is not None
+        and turns.is_replying(conversation.id)
+    ):
+        raise ConflictError(
+            "Wait until the reply has finished, then confirm", code="reply_in_progress"
+        )
+    view = await brands.confirm_brand(ctx, brand_id, creator_id=creator_id)
     return await _with_images(ctx, view)

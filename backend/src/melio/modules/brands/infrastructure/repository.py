@@ -1,12 +1,13 @@
 """Saves and loads brands with their dishes and versions (tasks 2.3, 3.6 and 3.7)."""
 
+from collections.abc import Iterable
 from datetime import datetime
 from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
 from pydantic import TypeAdapter
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -16,6 +17,7 @@ from melio.kernel.events import ActorType
 from melio.kernel.money import Money
 from melio.modules.brands.domain.brand import Brand, BrandStatus
 from melio.modules.brands.domain.catalog import Choice, Cuisine, Equipment, FoodFormat
+from melio.modules.brands.domain.counts import ConceptGroup
 from melio.modules.brands.domain.details import (
     Color,
     Complexity,
@@ -25,9 +27,11 @@ from melio.modules.brands.domain.details import (
     Production,
     Strategy,
 )
+from melio.modules.brands.domain.filters import NO_FILTERS, BrandFilters
 from melio.modules.brands.domain.menu import DesiredEarnings, Dish
 from melio.modules.brands.domain.recipe import Recipe, RecipeSource
 from melio.modules.brands.domain.version import BrandVersion
+from melio.modules.brands.infrastructure.filters import conditions
 from melio.modules.brands.infrastructure.tables import (
     BrandRecord,
     BrandVersionRecord,
@@ -72,6 +76,13 @@ class BrandRepository:
         """Another creator's brand is "not found", so nobody learns that it exists."""
         return _to_brand(await self._record(brand_id, creator_id))
 
+    async def get_to_change(self, brand_id: UUID, *, creator_id: UUID) -> Brand:
+        """Every way of changing a brand starts here, so that a confirmed one is refused before
+        anything else is checked, and always with the same error (FR-28)."""
+        brand = await self.get(brand_id, creator_id=creator_id)
+        brand.check_editable()
+        return brand
+
     async def get_for_hq(self, brand_id: UUID) -> Brand:
         """Whoever it belongs to. Never use it in a creator's request."""
         record = await self._session.get(BrandRecord, brand_id, options=_WHOLE)
@@ -79,9 +90,12 @@ class BrandRepository:
             raise _not_found()
         return _to_brand(record)
 
-    async def list_newest_first(self, *, limit: int, before: UUID | None = None) -> list[Brand]:
+    async def list_newest_first(
+        self, *, limit: int, before: UUID | None = None, filters: BrandFilters = NO_FILTERS
+    ) -> list[Brand]:
         """Every creator's. IDs sort by creation time, so `before` continues after the last one."""
-        query = select(BrandRecord).options(*_WHOLE).order_by(BrandRecord.id.desc()).limit(limit)
+        query = select(BrandRecord).options(*_WHOLE).where(*conditions(filters))
+        query = query.order_by(BrandRecord.id.desc()).limit(limit)
         if before is not None:
             query = query.where(BrandRecord.id < before)
         return [_to_brand(record) for record in await self._session.scalars(query)]
@@ -94,6 +108,44 @@ class BrandRepository:
             .order_by(BrandRecord.id.desc())
         )
         return [_to_brand(record) for record in await self._session.scalars(query)]
+
+    async def count_by_status(
+        self, creator_ids: Iterable[UUID]
+    ) -> dict[UUID, dict[BrandStatus, int]]:
+        """Every creator is in the answer, even without brands."""
+        counts: dict[UUID, dict[BrandStatus, int]] = {one: {} for one in creator_ids}
+        query = (
+            select(BrandRecord.creator_id, BrandRecord.status, func.count())
+            .where(BrandRecord.creator_id.in_(counts))
+            .group_by(BrandRecord.creator_id, BrandRecord.status)
+        )
+        for creator_id, status, count in await self._session.execute(query):
+            counts[creator_id][BrandStatus(status)] = count
+        return counts
+
+    async def count_concepts(self) -> list[ConceptGroup]:
+        """Of all the brands where something of the concept is known."""
+        kind = (
+            BrandRecord.main_cuisine,
+            BrandRecord.secondary_cuisine,
+            BrandRecord.food_format,
+            BrandRecord.city,
+        )
+        query = (
+            select(*kind, func.count())
+            .where(or_(BrandRecord.main_cuisine.is_not(None), BrandRecord.food_format.is_not(None)))
+            .group_by(*kind)
+        )
+        return [
+            ConceptGroup(
+                main_cuisine=Cuisine(main) if main is not None else None,
+                secondary_cuisine=Cuisine(secondary) if secondary is not None else None,
+                food_format=FoodFormat(food_format) if food_format is not None else None,
+                city=city,
+                concepts=concepts,
+            )
+            for main, secondary, food_format, city, concepts in await self._session.execute(query)
+        ]
 
     async def last_version_number(self, brand_id: UUID) -> int:
         """0 if the brand has not changed since it was created."""

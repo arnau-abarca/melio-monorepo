@@ -7,7 +7,7 @@ from melio.modules.ai.prompts import CURRENT_VERSION, load_instructions
 
 def test_loads_the_text_and_its_version() -> None:
     instructions = load_instructions()
-    assert instructions.version == CURRENT_VERSION == "brand_builder_v7"
+    assert instructions.version == CURRENT_VERSION == "brand_builder_v8"
     assert instructions.text.startswith("You are the brand builder of Melio Studio.")
 
 
@@ -54,6 +54,12 @@ def test_loads_the_text_and_its_version() -> None:
         "only when the creator clearly says which image they want as the logo",
         "a failed image never stops it",
         "never describe them or say how they turned out",
+        "Only the creator can do it, outside this chat",
+        "what is still missing before they can confirm",
+        "it cannot be changed afterwards",
+        "Once the brand is confirmed, nothing in it can change",
+        "it can only be retried before confirming",
+        "A failed image cannot be retried any more either",
     ],
 )
 def test_covers_the_rules_in_the_spec(rule: str) -> None:
@@ -61,8 +67,8 @@ def test_covers_the_rules_in_the_spec(rule: str) -> None:
 
 
 def test_earlier_versions_are_kept() -> None:
-    texts = {load_instructions(f"brand_builder_v{number}").text for number in (1, 2, 6, 7)}
-    assert len(texts) == 4
+    texts = {load_instructions(f"brand_builder_v{number}").text for number in (1, 2, 6, 7, 8)}
+    assert len(texts) == 5
 
 
 def test_the_agent_no_longer_says_that_it_cannot_make_images() -> None:

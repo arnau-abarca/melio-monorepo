@@ -67,10 +67,26 @@ Last updated: 2026-12-28
 - Phase 5, task 5.13: the creator's brand view shows the images with their status and download link, and the agent knows how they are. 807 tests pass.
 - Phase 5, task 5.14: tests of scenarios 4 (own logo and PDF recipe) and 9 (an image fails, the chat goes on and the retry succeeds). 809 tests pass.
 - Phase 5, task 5.15: the founder went from an idea to the chosen logo with the real Claude and Nano Banana ("Mar i Múscul", 11 images, $0.92) and confirmed that it works. How the agent behaves needs serious improvement, in a separate spec: their feedback is in 5.17. The code review of pull request 8 found four problems, all fixed and tested, but not tried with the real providers. 817 tests pass.
+- Phase 5 (logos and images) complete and merged through pull request #8 on 2026-12-28. Milestone B reached.
+- Phase 6, task 6.1: the creator confirms the brand (`POST /v1/studio/brands/{id}/confirm`), or gets the exact list of what is missing. The agent cannot. 825 tests pass.
+- Phase 6, task 6.2: a confirmed brand cannot be changed in any way, and the agent is told why. 839 tests pass.
+- Phase 6, task 6.3: instructions `brand_builder_v8`, with the least needed to explain confirming, because the separate spec will rewrite them. 844 tests pass.
+- Phase 6, task 6.4: HQ filters the list of brands (`GET /v1/hq/brands`) by city, cuisine, food format, equipment, average price, desired earnings, complexity, status and date. 868 tests pass.
+- Phase 6, task 6.5: a helper writes CSV files that are safe to open in a spreadsheet, for the exports of 6.6 and 6.7. 893 tests pass.
+- Phase 6, task 6.6: HQ exports the brands (`GET /v1/hq/brands/export`), one row per brand or per dish, with the same filters as the list. 903 tests pass.
+- Phase 6, task 6.7: HQ sees how many brands each creator has, and exports all creators (`GET /v1/hq/creators/export`), including those who never started one. 910 tests pass.
+- Phase 6, task 6.8: every brand that HQ opens and every export is recorded, with the name of the person and the filters used. 914 tests pass.
+- Phase 6, task 6.9: HQ opens a brand with its files, images and history, and downloads the files (`GET /v1/hq/files/{id}`). Each download is recorded. 918 tests pass.
+- Phase 6, task 6.10: HQ counts the concepts by cuisine and city, and by food format (`GET /v1/hq/concepts/summary`), including unfinished ones. 923 tests pass.
+- Phase 6, task 6.11: HQ sees the brand confirmation rate, where creators stop and what the AI costs (`GET /v1/hq/metrics/brand-confirmation-rate`). 931 tests pass.
+- Phase 6, task 6.12: tests of scenarios 1, 5, 7 and 8, from the first idea to the confirmed brand and what HQ exports. 934 tests pass.
+- For task 6.13: the test chat has `/followers`, `/audience` and `/confirm`, so a brand can be confirmed there. The agent has not changed. 935 tests pass.
+- Phase 6, task 6.13: the founder confirmed one brand (Madrid), checked it as HQ and opened its exports in Microsoft Excel. The brands from Barcelona and Valencia were skipped.
+- Phase 6, code review of pull request #9: four problems found. Three are fixed: HQ did not show a logo attached in another conversation, the agent could suggest retrying an image after confirming (not tried with the real Claude), and a brand could be confirmed while a reply was still changing it. The fourth is a known limit, written down: the CSV files are only safe and readable in Excel in Spanish or Catalan. 939 tests pass.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: phases 5 to 7, continuing with task 5.16. Fine-tuning how the agent behaves (5.17, 7.7 to 7.9 and 7.15) moved to a separate spec, not written yet.
+- Implement the AI Brand Builder backend: phases 6 and 7, continuing with task 6.14. Fine-tuning how the agent behaves (5.17, 7.7 to 7.9 and 7.15) moved to a separate spec, not written yet.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.

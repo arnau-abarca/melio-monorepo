@@ -912,7 +912,7 @@
           "Studio: brands"
         ],
         "summary": "Accept the written concept",
-        "description": "Only the creator can do it, never the assistant. The logos and images are made next, in\nthe background.\n\nWhat it needs is in `missing.to_accept` of the brand. Accepting again changes nothing.",
+        "description": "Only the creator can do it, never the assistant. The logos and images are made next, in\nthe background.\n\nWhat it needs is in `missing.to_accept` of the brand. Accepting again changes nothing,\nand it is refused once the brand is confirmed.",
         "operationId": "accept_concept_v1_studio_brands__brand_id__accept_concept_post",
         "security": [
           {
@@ -1163,6 +1163,85 @@
         }
       }
     },
+    "/v1/studio/brands/{brand_id}/confirm": {
+      "post": {
+        "tags": [
+          "Studio: brands"
+        ],
+        "summary": "Confirm my brand",
+        "description": "Only the creator can do it, never the assistant. A confirmed brand cannot be changed.\n\nWhat it needs is in `missing.to_confirm` of the brand. The audience answers are in my\nprofile. Confirming again changes nothing.\n\nIt is refused while the assistant is replying, because the reply may still change the brand.",
+        "operationId": "confirm_brand_v1_studio_brands__brand_id__confirm_post",
+        "security": [
+          {
+            "DevCreator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "brand_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Brand Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandWithImagesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The brand does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`brand_incomplete`, with the list in `details.missing`, or `reply_in_progress`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/hq/creators": {
       "post": {
         "tags": [
@@ -1233,6 +1312,7 @@
           "HQ: creators"
         ],
         "summary": "List creators, newest first",
+        "description": "All of them, including those who never started a brand.",
         "operationId": "list_creators_v1_hq_creators_get",
         "security": [
           {
@@ -1276,7 +1356,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CreatorPageOut"
+                  "$ref": "#/components/schemas/HqCreatorPageOut"
                 }
               }
             }
@@ -1304,12 +1384,60 @@
         }
       }
     },
+    "/v1/hq/creators/export": {
+      "get": {
+        "tags": [
+          "HQ: creators"
+        ],
+        "summary": "Export all creators to a spreadsheet",
+        "description": "One row per creator, with their contact details: be careful who you share it with.\n\nEvery export is recorded with your name.",
+        "operationId": "export_creators_v1_hq_creators_export_get",
+        "responses": {
+          "200": {
+            "description": "A CSV file for a spreadsheet",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "DevHQ": []
+          }
+        ]
+      }
+    },
     "/v1/hq/brands": {
       "get": {
         "tags": [
           "HQ: brands"
         ],
         "summary": "List brands, newest first, including unfinished ones",
+        "description": "A brand must meet all the filters that are sent.",
         "operationId": "list_brands_v1_hq_brands_get",
         "security": [
           {
@@ -1317,6 +1445,254 @@
           }
         ],
         "parameters": [
+          {
+            "name": "city",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "However it is written: BCN is Barcelona",
+              "title": "City"
+            },
+            "description": "However it is written: BCN is Barcelona"
+          },
+          {
+            "name": "cuisine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Cuisine"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Main or secondary",
+              "title": "Cuisine"
+            },
+            "description": "Main or secondary"
+          },
+          {
+            "name": "food_format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/FoodFormat"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Food Format"
+            }
+          },
+          {
+            "name": "equipment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Equipment"
+              },
+              "description": "Brands that need any of these",
+              "default": [],
+              "title": "Equipment"
+            },
+            "description": "Brands that need any of these"
+          },
+          {
+            "name": "average_price_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 20000,
+                  "minimum": 0,
+                  "examples": [
+                    1250
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Average dish price in cents: 1250 is €12.50",
+              "title": "Average Price From"
+            },
+            "description": "Average dish price in cents: 1250 is €12.50"
+          },
+          {
+            "name": "average_price_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 20000,
+                  "minimum": 0,
+                  "examples": [
+                    1250
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "In cents, included",
+              "title": "Average Price To"
+            },
+            "description": "In cents, included"
+          },
+          {
+            "name": "desired_earnings_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 20000,
+                  "minimum": 0,
+                  "examples": [
+                    1250
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Desired earnings per dish sold, in cents: 150 is €1.50. It looks at the amount for the menu and at those of single dishes.",
+              "title": "Desired Earnings From"
+            },
+            "description": "Desired earnings per dish sold, in cents: 150 is €1.50. It looks at the amount for the menu and at those of single dishes."
+          },
+          {
+            "name": "desired_earnings_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 20000,
+                  "minimum": 0,
+                  "examples": [
+                    1250
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "In cents, included",
+              "title": "Desired Earnings To"
+            },
+            "description": "In cents, included"
+          },
+          {
+            "name": "desired_earnings_answer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/EarningsAnswer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`not_asked` if there is no answer yet, for the menu or for any dish",
+              "title": "Desired Earnings Answer"
+            },
+            "description": "`not_asked` if there is no answer yet, for the menu or for any dish"
+          },
+          {
+            "name": "complexity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ComplexityLevel"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Complexity"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/BrandStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "created_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The day the conversation was opened, in UTC like all dates here",
+              "title": "Created From"
+            },
+            "description": "The day the conversation was opened, in UTC like all dates here"
+          },
+          {
+            "name": "created_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Included",
+              "title": "Created To"
+            },
+            "description": "Included"
+          },
           {
             "name": "limit",
             "in": "query",
@@ -1343,8 +1719,10 @@
                   "type": "null"
                 }
               ],
+              "description": "`next_before` of the previous page",
               "title": "Before"
-            }
+            },
+            "description": "`next_before` of the previous page"
           }
         ],
         "responses": {
@@ -1381,12 +1759,321 @@
         }
       }
     },
+    "/v1/hq/brands/export": {
+      "get": {
+        "tags": [
+          "HQ: brands"
+        ],
+        "summary": "Export brands to a spreadsheet",
+        "description": "The same filters as the list, and without pages: every brand that meets them.\n\nWith `level=dish` there is one row for each dish of those brands, with the desired earnings\nthat apply to it. A brand without dishes has no rows there.\n\nEvery export is recorded with your name and the filters.",
+        "operationId": "export_brands_v1_hq_brands_export_get",
+        "security": [
+          {
+            "DevHQ": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "city",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "However it is written: BCN is Barcelona",
+              "title": "City"
+            },
+            "description": "However it is written: BCN is Barcelona"
+          },
+          {
+            "name": "cuisine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Cuisine"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Main or secondary",
+              "title": "Cuisine"
+            },
+            "description": "Main or secondary"
+          },
+          {
+            "name": "food_format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/FoodFormat"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Food Format"
+            }
+          },
+          {
+            "name": "equipment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Equipment"
+              },
+              "description": "Brands that need any of these",
+              "default": [],
+              "title": "Equipment"
+            },
+            "description": "Brands that need any of these"
+          },
+          {
+            "name": "average_price_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 20000,
+                  "minimum": 0,
+                  "examples": [
+                    1250
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Average dish price in cents: 1250 is €12.50",
+              "title": "Average Price From"
+            },
+            "description": "Average dish price in cents: 1250 is €12.50"
+          },
+          {
+            "name": "average_price_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 20000,
+                  "minimum": 0,
+                  "examples": [
+                    1250
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "In cents, included",
+              "title": "Average Price To"
+            },
+            "description": "In cents, included"
+          },
+          {
+            "name": "desired_earnings_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 20000,
+                  "minimum": 0,
+                  "examples": [
+                    1250
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Desired earnings per dish sold, in cents: 150 is €1.50. It looks at the amount for the menu and at those of single dishes.",
+              "title": "Desired Earnings From"
+            },
+            "description": "Desired earnings per dish sold, in cents: 150 is €1.50. It looks at the amount for the menu and at those of single dishes."
+          },
+          {
+            "name": "desired_earnings_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 20000,
+                  "minimum": 0,
+                  "examples": [
+                    1250
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "In cents, included",
+              "title": "Desired Earnings To"
+            },
+            "description": "In cents, included"
+          },
+          {
+            "name": "desired_earnings_answer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/EarningsAnswer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`not_asked` if there is no answer yet, for the menu or for any dish",
+              "title": "Desired Earnings Answer"
+            },
+            "description": "`not_asked` if there is no answer yet, for the menu or for any dish"
+          },
+          {
+            "name": "complexity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ComplexityLevel"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Complexity"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/BrandStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "created_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The day the conversation was opened, in UTC like all dates here",
+              "title": "Created From"
+            },
+            "description": "The day the conversation was opened, in UTC like all dates here"
+          },
+          {
+            "name": "created_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Included",
+              "title": "Created To"
+            },
+            "description": "Included"
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ExportLevel",
+              "description": "One row per brand, or one row per dish",
+              "default": "brand"
+            },
+            "description": "One row per brand, or one row per dish"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A CSV file for a spreadsheet",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/hq/brands/{brand_id}": {
       "get": {
         "tags": [
           "HQ: brands"
         ],
-        "summary": "Open a brand with its versions and conversation",
+        "summary": "Open a brand with everything about it",
+        "description": "Every time that somebody opens a brand is recorded with their name.",
         "operationId": "open_brand_v1_hq_brands__brand_id__get",
         "security": [
           {
@@ -1447,6 +2134,169 @@
             }
           }
         }
+      }
+    },
+    "/v1/hq/files/{file_id}": {
+      "get": {
+        "tags": [
+          "HQ: files"
+        ],
+        "summary": "Download a creator's file or an image made for them",
+        "description": "Every download is recorded with your name.",
+        "operationId": "download_file_v1_hq_files__file_id__get",
+        "security": [
+          {
+            "DevHQ": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The original file",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The file does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/hq/concepts/summary": {
+      "get": {
+        "tags": [
+          "HQ: metrics"
+        ],
+        "summary": "Count the concepts by cuisine and city, and by format",
+        "description": "Every brand with a known cuisine or food format counts, including unfinished ones and\nthose of internal testers.",
+        "operationId": "concepts_summary_v1_hq_concepts_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConceptSummaryOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "DevHQ": []
+          }
+        ]
+      }
+    },
+    "/v1/hq/metrics/brand-confirmation-rate": {
+      "get": {
+        "tags": [
+          "HQ: metrics"
+        ],
+        "summary": "See how many conversations end in a confirmed brand",
+        "description": "A conversation starts with the creator's first message. Those of internal testers are\nleft out. Those of the last 14 days are shown apart, because they still have time.",
+        "operationId": "brand_confirmation_rate_v1_hq_metrics_brand_confirmation_rate_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmationMetricsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "DevHQ": []
+          }
+        ]
       }
     }
   },
@@ -2049,6 +2899,76 @@
         ],
         "title": "ColorOut"
       },
+      "CompletedConversationsOut": {
+        "properties": {
+          "started": {
+            "type": "integer",
+            "title": "Started",
+            "description": "Conversations"
+          },
+          "concept_identified": {
+            "type": "integer",
+            "title": "Concept Identified",
+            "description": "Of those, how many got to a main cuisine"
+          },
+          "concept_accepted": {
+            "type": "integer",
+            "title": "Concept Accepted",
+            "description": "How many creators accepted the written concept. It is not required for confirming, so it can be lower than `confirmed`."
+          },
+          "confirmed": {
+            "type": "integer",
+            "title": "Confirmed",
+            "description": "How many brands were confirmed, sooner or later"
+          },
+          "ai_cost_micro_usd": {
+            "type": "integer",
+            "title": "Ai Cost Micro Usd",
+            "description": "Of all of them, in millionths of a dollar: 1000000 is $1"
+          },
+          "ai_cost_per_conversation_micro_usd": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Cost Per Conversation Micro Usd",
+            "description": "Empty without conversations"
+          },
+          "ai_cost_per_confirmed_brand_micro_usd": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Cost Per Confirmed Brand Micro Usd",
+            "description": "The cost of all the conversations, also the ones that stopped, divided by the confirmed brands. Empty without any."
+          },
+          "confirmed_in_time": {
+            "type": "integer",
+            "title": "Confirmed In Time",
+            "description": "Within the 14 days: the ones that count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "started",
+          "concept_identified",
+          "concept_accepted",
+          "confirmed",
+          "ai_cost_micro_usd",
+          "ai_cost_per_conversation_micro_usd",
+          "ai_cost_per_confirmed_brand_micro_usd",
+          "confirmed_in_time"
+        ],
+        "title": "CompletedConversationsOut"
+      },
       "ComplexityLevel": {
         "type": "string",
         "enum": [
@@ -2074,6 +2994,77 @@
           "reason"
         ],
         "title": "ComplexityOut"
+      },
+      "ConceptSummaryOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "by_cuisine_and_city": {
+            "items": {
+              "$ref": "#/components/schemas/CuisineAndCityOut"
+            },
+            "type": "array",
+            "title": "By Cuisine And City",
+            "description": "Most frequent first"
+          },
+          "by_food_format": {
+            "items": {
+              "$ref": "#/components/schemas/FoodFormatCountOut"
+            },
+            "type": "array",
+            "title": "By Food Format",
+            "description": "Most frequent first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "by_cuisine_and_city",
+          "by_food_format"
+        ],
+        "title": "ConceptSummaryOut",
+        "description": "Each concept is counted once in each list."
+      },
+      "ConfirmationMetricsOut": {
+        "properties": {
+          "days_to_confirm": {
+            "type": "integer",
+            "title": "Days To Confirm"
+          },
+          "confirmation_percentage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmation Percentage",
+            "description": "The success metric: of the conversations whose 14 days are over, how many were confirmed in time. Empty if there are none yet.",
+            "examples": [
+              12.5
+            ]
+          },
+          "completed": {
+            "$ref": "#/components/schemas/CompletedConversationsOut",
+            "description": "Started 14 or more days ago"
+          },
+          "recent": {
+            "$ref": "#/components/schemas/ConversationGroupOut",
+            "description": "Started less than 14 days ago. They do not count for the percentage yet."
+          }
+        },
+        "type": "object",
+        "required": [
+          "days_to_confirm",
+          "confirmation_percentage",
+          "completed",
+          "recent"
+        ],
+        "title": "ConfirmationMetricsOut"
       },
       "ConversationDetailOut": {
         "properties": {
@@ -2145,6 +3136,70 @@
           "can_retry"
         ],
         "title": "ConversationDetailOut"
+      },
+      "ConversationGroupOut": {
+        "properties": {
+          "started": {
+            "type": "integer",
+            "title": "Started",
+            "description": "Conversations"
+          },
+          "concept_identified": {
+            "type": "integer",
+            "title": "Concept Identified",
+            "description": "Of those, how many got to a main cuisine"
+          },
+          "concept_accepted": {
+            "type": "integer",
+            "title": "Concept Accepted",
+            "description": "How many creators accepted the written concept. It is not required for confirming, so it can be lower than `confirmed`."
+          },
+          "confirmed": {
+            "type": "integer",
+            "title": "Confirmed",
+            "description": "How many brands were confirmed, sooner or later"
+          },
+          "ai_cost_micro_usd": {
+            "type": "integer",
+            "title": "Ai Cost Micro Usd",
+            "description": "Of all of them, in millionths of a dollar: 1000000 is $1"
+          },
+          "ai_cost_per_conversation_micro_usd": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Cost Per Conversation Micro Usd",
+            "description": "Empty without conversations"
+          },
+          "ai_cost_per_confirmed_brand_micro_usd": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Cost Per Confirmed Brand Micro Usd",
+            "description": "The cost of all the conversations, also the ones that stopped, divided by the confirmed brands. Empty without any."
+          }
+        },
+        "type": "object",
+        "required": [
+          "started",
+          "concept_identified",
+          "concept_accepted",
+          "confirmed",
+          "ai_cost_micro_usd",
+          "ai_cost_per_conversation_micro_usd",
+          "ai_cost_per_confirmed_brand_micro_usd"
+        ],
+        "title": "ConversationGroupOut"
       },
       "ConversationListOut": {
         "properties": {
@@ -2265,36 +3320,6 @@
         ],
         "title": "CreateCreatorIn"
       },
-      "CreatorPageOut": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/HqCreatorOut"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "next_before": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Before",
-            "description": "Send it as `before` to get the next page. Empty on the last page."
-          }
-        },
-        "type": "object",
-        "required": [
-          "items",
-          "next_before"
-        ],
-        "title": "CreatorPageOut"
-      },
       "CreatorSummaryOut": {
         "properties": {
           "id": {
@@ -2357,6 +3382,41 @@
           "other"
         ],
         "title": "Cuisine"
+      },
+      "CuisineAndCityOut": {
+        "properties": {
+          "cuisines": {
+            "items": {
+              "$ref": "#/components/schemas/Cuisine"
+            },
+            "type": "array",
+            "title": "Cuisines",
+            "description": "Two are a fusion, in any order: Greek-Mexican and Mexican-Greek count together. Empty if not known yet."
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City",
+            "description": "Empty if not known yet"
+          },
+          "concepts": {
+            "type": "integer",
+            "title": "Concepts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cuisines",
+          "city",
+          "concepts"
+        ],
+        "title": "CuisineAndCityOut"
       },
       "CuisineOut": {
         "properties": {
@@ -2522,6 +3582,16 @@
         ],
         "title": "DishOut"
       },
+      "EarningsAnswer": {
+        "type": "string",
+        "enum": [
+          "amount",
+          "not_sure",
+          "not_asked"
+        ],
+        "title": "EarningsAnswer",
+        "description": "What the creator has said about their desired earnings, for the menu or for any dish."
+      },
       "Equipment": {
         "type": "string",
         "enum": [
@@ -2588,6 +3658,14 @@
           "details"
         ],
         "title": "ErrorResponse"
+      },
+      "ExportLevel": {
+        "type": "string",
+        "enum": [
+          "brand",
+          "dish"
+        ],
+        "title": "ExportLevel"
       },
       "FileOut": {
         "properties": {
@@ -2690,6 +3768,31 @@
           "other"
         ],
         "title": "FoodFormat"
+      },
+      "FoodFormatCountOut": {
+        "properties": {
+          "food_format": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FoodFormat"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty if not known yet"
+          },
+          "concepts": {
+            "type": "integer",
+            "title": "Concepts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "food_format",
+          "concepts"
+        ],
+        "title": "FoodFormatCountOut"
       },
       "FoodFormatOut": {
         "properties": {
@@ -2907,6 +4010,30 @@
           },
           "conversation": {
             "$ref": "#/components/schemas/HqConversationOut"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/HqFileOut"
+            },
+            "type": "array",
+            "title": "Files",
+            "description": "What the creator attached, oldest first. Also their chosen logo, if they attached it in another conversation."
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/HqImageOut"
+            },
+            "type": "array",
+            "title": "Images",
+            "description": "In the order in which they were asked for"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/HqEventOut"
+            },
+            "type": "array",
+            "title": "Events",
+            "description": "What has happened to the brand, its conversation, files and images, oldest first. Each time that HQ opened or downloaded something before is here too."
           }
         },
         "type": "object",
@@ -2936,7 +4063,10 @@
           "conversation_started_at",
           "original_words",
           "versions",
-          "conversation"
+          "conversation",
+          "files",
+          "images",
+          "events"
         ],
         "title": "HqBrandDetailOut",
         "description": "What the list shows, the whole brand as the creator sees it, and more."
@@ -3230,6 +4360,385 @@
           "last_activity_at"
         ],
         "title": "HqCreatorOut"
+      },
+      "HqCreatorPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HqCreatorWithBrandsOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before",
+            "description": "Send it as `before` to get the next page. Empty on the last page."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_before"
+        ],
+        "title": "HqCreatorPageOut"
+      },
+      "HqCreatorWithBrandsOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "social_account": {
+            "$ref": "#/components/schemas/SocialAccountOut"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CityOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "follower_range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FollowerRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "main_audience": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AudienceOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty until the creator is asked"
+          },
+          "privacy_notice_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Privacy Notice Version"
+          },
+          "privacy_accepted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Privacy Accepted At"
+          },
+          "is_internal_tester": {
+            "type": "boolean",
+            "title": "Is Internal Tester"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_activity_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Activity At"
+          },
+          "brands": {
+            "type": "integer",
+            "title": "Brands",
+            "description": "Including unfinished ones"
+          },
+          "confirmed_brands": {
+            "type": "integer",
+            "title": "Confirmed Brands"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "social_account",
+          "name",
+          "city",
+          "follower_range",
+          "main_audience",
+          "privacy_notice_version",
+          "privacy_accepted_at",
+          "is_internal_tester",
+          "created_at",
+          "last_activity_at",
+          "brands",
+          "confirmed_brands"
+        ],
+        "title": "HqCreatorWithBrandsOut"
+      },
+      "HqEventOut": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "examples": [
+              "ConceptAccepted"
+            ]
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          },
+          "actor": {
+            "$ref": "#/components/schemas/ActorType",
+            "description": "Who did it"
+          },
+          "hq_user": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hq User",
+            "description": "Only if it was HQ: who"
+          },
+          "record_type": {
+            "type": "string",
+            "title": "Record Type",
+            "description": "What it happened to",
+            "examples": [
+              "brand"
+            ]
+          },
+          "record_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Record Id"
+          },
+          "details": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "occurred_at",
+          "actor",
+          "hq_user",
+          "record_type",
+          "record_id",
+          "details"
+        ],
+        "title": "HqEventOut"
+      },
+      "HqFileOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "$ref": "#/components/schemas/FileType",
+            "description": "Found out from the content, not from the name"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size",
+            "description": "In bytes"
+          },
+          "can_be_read": {
+            "type": "boolean",
+            "title": "Can Be Read",
+            "description": "If not, the assistant tells the creator and the conversation continues"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Problem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only if it cannot be read: why"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "download_link": {
+            "type": "string",
+            "title": "Download Link"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "size",
+          "can_be_read",
+          "problem",
+          "created_at",
+          "download_link"
+        ],
+        "title": "HqFileOut"
+      },
+      "HqImageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ImageKind"
+          },
+          "logo_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Number",
+            "description": "Only for a logo made by Melio: how to refer to it in the conversation"
+          },
+          "dish_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dish Id",
+            "description": "Only for the image of a dish"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ImageProgress"
+          },
+          "file_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id",
+            "description": "Once it is ready"
+          },
+          "download_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Download Link",
+            "description": "Once it is ready"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Only if it failed: the code of the reason"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "cost_micro_usd": {
+            "type": "integer",
+            "title": "Cost Micro Usd",
+            "description": "Of all its attempts, in millionths of a dollar"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "When it was asked for"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "logo_number",
+          "dish_id",
+          "status",
+          "file_id",
+          "download_link",
+          "error",
+          "attempts",
+          "cost_micro_usd",
+          "created_at"
+        ],
+        "title": "HqImageOut"
       },
       "IdentityOut": {
         "properties": {
