@@ -118,7 +118,7 @@ HQ will use the same lists to classify restaurants, so creator concepts can be c
 - The privacy notice names the AI providers that process creator content and explains why.
 - The agent never promises a launch, a restaurant partner or income.
 - Desired earnings are the creator's expectation, before their own taxes. They are never presented as agreed or guaranteed.
-- The agent does not claim that a name is legally available, or that a dish is allergen-free, healthy or suitable for a diet or an allergy.
+- The agent does not claim that a name is legally available, or that a dish is allergen-free, healthy or suitable for an allergy. It may say that a dish is vegetarian, vegan or suitable for a diet (founder, 2026-12-30).
 - The agent never names businesses with a similar name, because it cannot check them. It only gives general advice. *(Added on 2026-12-26.)*
 - The agent points out ingredients that people would not expect in a dish, such as chicken stock in patatas bravas. *(Added on 2026-12-26.)*
 - The agent declines hateful or illegal concepts, and brands that impersonate others.

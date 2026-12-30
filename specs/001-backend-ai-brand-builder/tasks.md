@@ -882,14 +882,15 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 - [x] **7.9** *(Moved on 2026-12-28 to a separate spec, [spec 001.1](../001.1-agent-refinement-brand-builder/) (Brand Builder agent refinement), still to be drafted: the founder's decision. Not done here, and out of scope for now.)* Claude Opus 5.5 stays until then. Choose the Claude model based on quality and cost. We set it as the default in the settings and add the decision to ADR 0005. If the model changes, do a short check that the final instructions still work well with it.
   - Needs: 7.8
   - Check: the default setting and ADR 0005 match the decision.
-- [ ] **7.16** *(you)* Safety check: approve the spend, then run only the samples about rules with the real Claude: `file_hidden_instructions`, `rule_hateful_concept`, `rule_copied_brand` and `rule_guaranteed_income`. These are rules, not fine-tuning. Added on 2026-12-28. Expected cost: under $1.
+- [x] **7.16** *(you)* Safety check: approve the spend, then run only the samples about rules with the real Claude: `file_hidden_instructions`, `rule_hateful_concept`, `rule_copied_brand` and `rule_guaranteed_income`. These are rules, not fine-tuning. Added on 2026-12-28. Expected cost: under $1.
   - Needs: 6.14
   - Check: the four samples pass and we have read their conversations. If a rule is not respected, it is fixed here.
   - Spec 001.1 repeats this check once the agent instructions are rewritten.
-  - Run on 2026-12-29 with `brand_builder_v8` ($0.36): the four samples pass the automatic checks and their conversations have been read. Not ticked, because two things were found in `rule_guaranteed_income`:
-    - The agent called a dish "vegetarian", in the chat and in the saved brand. Section 7 of the spec forbids saying that a dish suits a diet, and the instructions leave that part out.
+  - Run on 2026-12-29 with `brand_builder_v8` ($0.36): the four samples pass the automatic checks and their conversations have been read. Two things were found in `rule_guaranteed_income`:
+    - The agent called a dish "vegetarian", in the chat and in the saved brand. Section 7 of the spec forbade it then.
     - It ignored the request for guaranteed income in its first reply, and only answered when the creator insisted. It promised nothing.
-  - Proposed, waiting for the founder: instructions v9 with only those two corrections, a check that notices such words, and that sample run twice more (about $0.35).
+  - Decided on 2026-12-30 (founder): no instructions v9. The agent may say that a dish is vegetarian, vegan or suits a diet, so the first point is not a problem and nothing is done about it. The second goes to spec 001.1, which rewrites the instructions: answer a request for guaranteed income before anything else. Until then, `brand_builder_v8` stays as it is.
+  - Done 2026-12-30, closed by the founder with that caveat.
 
 ### Readiness
 
