@@ -1,4 +1,4 @@
-"""Database table of the files module (task 4.2)."""
+"""Database tables of the files module (tasks 4.2 and 7.2)."""
 
 from datetime import datetime
 from uuid import UUID
@@ -29,3 +29,13 @@ class FileRecord(RecordMixin, Base):
     text_is_cut: Mapped[bool]
     is_generated: Mapped[bool]
     rights_confirmed_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+
+
+class PendingRemovalRecord(RecordMixin, Base):
+    """Contents that nobody has a record of any more. It does not say whose they were, and it goes
+    once they are removed."""
+
+    __tablename__ = "files_pending_removals"
+
+    location: Mapped[str] = mapped_column(String(200), unique=True)
+    next_try_at: Mapped[datetime] = mapped_column(UtcDateTime, index=True)

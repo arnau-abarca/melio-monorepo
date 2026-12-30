@@ -1,4 +1,6 @@
 """The background worker: makes images while the creator keeps chatting (task 5.5, ADR 0004).
+It also removes the files of deleted creators (task 7.2), and once a day it deletes the creators
+with no activity for 12 months (task 7.5).
 
 The jobs are in the database, so a restart never loses one. It knows nothing about the API: it
 starts together with it for now, and can also run on its own (`uv run melio-worker`). Only one
@@ -18,20 +20,30 @@ logger = structlog.get_logger("melio.worker")
 
 AT_ONCE = 3  # images, so as not to reach the limits of the provider
 PAUSE = 2.0  # seconds between looks at the database, if nobody calls `wake`
+DAY = 24 * 60 * 60.0  # seconds between looks for inactive creators
+DAILY_RETRY = 10 * 60.0  # seconds, if it could not look
 SAVE_TRIES = 5  # to save that an image crashed, with a pause between them
 CLOSE_WAIT = 10.0  # seconds for images to finish when the worker stops
 
 
 class Worker:
-    """`make` finishes a job and saves how it ended. If it crashes, the job is marked as failed."""
+    """`make` finishes a job and saves how it ended. If it crashes, the job is marked as failed.
+    `remove_files` removes the files that are waiting for it, and `delete_inactive` deletes the
+    creators whose time is over."""
 
     def __init__(
-        self, open_context: OpenContext, make: Callable[[ai.ImageJob], Awaitable[None]]
+        self,
+        open_context: OpenContext,
+        make: Callable[[ai.ImageJob], Awaitable[None]],
+        remove_files: Callable[[], Awaitable[None]],
+        delete_inactive: Callable[[], Awaitable[None]],
     ) -> None:
         self._open_context = open_context
         self._make = make
+        self._remove_files = remove_files
+        self._delete_inactive = delete_inactive
         self._wake = asyncio.Event()
-        self._loop: asyncio.Task[None] | None = None
+        self._loops: list[asyncio.Task[None]] = []
         self._tasks: set[asyncio.Task[None]] = set()
 
     async def start(self) -> None:
@@ -39,7 +51,10 @@ class Worker:
             unfinished = await ai.requeue_unfinished_images(ctx)
         if unfinished:
             logger.info("images_resumed", count=unfinished)
-        self._loop = asyncio.create_task(self._run())
+        # Apart, so that a slow storage does not hold up the images.
+        self._loops = [
+            asyncio.create_task(loop) for loop in (self._run(), self._tidy(), self._daily())
+        ]
 
     def wake(self) -> None:
         """There is something new to do. Without this it is noticed a little later."""
@@ -47,10 +62,9 @@ class Worker:
 
     async def close(self) -> None:
         """Lets images finish, and then cancels the rest. They are made again after a restart."""
-        if self._loop is not None:
-            self._loop.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await self._loop
+        for loop in self._loops:
+            loop.cancel()
+        await asyncio.gather(*self._loops, return_exceptions=True)
         if self._tasks:
             _, unfinished = await asyncio.wait(self._tasks, timeout=CLOSE_WAIT)
             for task in unfinished:
@@ -63,6 +77,25 @@ class Worker:
             await self._take()
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(self._wake.wait(), PAUSE)
+
+    async def _tidy(self) -> None:
+        while True:
+            try:
+                await self._remove_files()
+            except Exception as error:
+                # Such as a busy database. What is left stays in it.
+                logger.error("removal_failed", error=type(error).__name__)
+            await asyncio.sleep(PAUSE)
+
+    async def _daily(self) -> None:
+        while True:
+            pause = DAY
+            try:
+                await self._delete_inactive()
+            except Exception as error:
+                logger.error("daily_failed", error=type(error).__name__)
+                pause = DAILY_RETRY
+            await asyncio.sleep(pause)
 
     async def _take(self) -> None:
         free = AT_ONCE - len(self._tasks)

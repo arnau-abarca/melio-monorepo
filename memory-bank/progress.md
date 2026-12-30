@@ -83,10 +83,23 @@ Last updated: 2026-12-28
 - For task 6.13: the test chat has `/followers`, `/audience` and `/confirm`, so a brand can be confirmed there. The agent has not changed. 935 tests pass.
 - Phase 6, task 6.13: the founder confirmed one brand (Madrid), checked it as HQ and opened its exports in Microsoft Excel. The brands from Barcelona and Valencia were skipped.
 - Phase 6, code review of pull request #9: four problems found. Three are fixed: HQ did not show a logo attached in another conversation, the agent could suggest retrying an image after confirming (not tried with the real Claude), and a brand could be confirmed while a reply was still changing it. The fourth is a known limit, written down: the CSV files are only safe and readable in Excel in Spanish or Catalan. 939 tests pass.
+- Phase 6 completed: merged into `main` through pull request #9 on 2026-12-29.
+- Phase 7, task 7.1: everything in the database about a creator is deleted in one transaction, or nothing is. Only a random ID, the date and who did it stay. 946 tests pass.
+- Phase 7, task 7.2: the worker removes the stored files of a deleted creator within about 2 seconds, and keeps trying if one fails, also after a restart. 951 tests pass.
+- Phase 7, task 7.3: HQ deletes a creator (`DELETE /v1/hq/creators/{id}`), and it is recorded who did it. 953 tests pass.
+- Phase 7, task 7.4: everything that a creator does counts as activity, also starting a conversation. 966 tests pass.
+- Phase 7, task 7.5: creators with no activity for 12 months are deleted automatically, when the application starts and once a day. 973 tests pass.
+- Phase 7, task 7.6: test of scenario 10. After a deletion, HQ sees everything as if the creator had never been there. 975 tests pass.
+- Phase 7, task 7.16: the four samples about rules pass with the real Claude ($0.36), but reading them showed that the agent called a dish "vegetarian", which the spec forbade then, and did not answer at first about guaranteed income. The founder decided on 2026-12-30 not to make instructions v9: the agent may say that a dish is vegetarian, and the point about income goes to spec 001.1.
+- Phase 7, task 7.10: security review with no open items, and a new test that tries every request as somebody else. It also fixes a test of 6.1 that failed from 2026-12-30, because of a fixed date. 979 tests pass.
+- Phase 7, task 7.11: final API contract. `/docs` explains the errors, formats and stream, each request has a description and a short name, and tests keep it so. 982 tests pass.
+- Phase 7, task 7.12: full `backend/README.md`, followed step by step in a new copy of the repository with the free AI.
+- Phase 7, task 7.13: the 10 acceptance scenarios work with the real Claude and Nano Banana ($1.34), including deleting a test creator.
+- Phase 7, task 7.14: pull request #10 opened and reviewed. Fixed: a file stored just while its creator is deleted is now tried again if it cannot be removed. 984 tests pass. Waiting for the founder to merge it.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: phases 6 and 7, continuing with task 6.14. Fine-tuning how the agent behaves (5.17, 7.7 to 7.9 and 7.15) moved to a separate spec, not written yet.
+- Implement the AI Brand Builder backend: phase 7, only task 7.14 is left (pull request, code review and merge). Fine-tuning how the agent behaves (5.17, 7.7 to 7.9 and 7.15) moved to spec 001.1 (Brand Builder agent refinement), still to be drafted.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.

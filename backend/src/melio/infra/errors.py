@@ -6,7 +6,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException
 
 from melio.kernel.errors import (
@@ -20,9 +20,11 @@ from melio.kernel.errors import (
 
 
 class ErrorResponse(BaseModel):
-    code: str
-    message: str
-    details: dict[str, Any]
+    code: str = Field(
+        description="Never changes, so use it to decide what to do", examples=["email_taken"]
+    )
+    message: str = Field(description="In English, for developers")
+    details: dict[str, Any] = Field(description="Depends on the code. It can be empty.")
 
 
 _STATUS: dict[type[DomainError], int] = {

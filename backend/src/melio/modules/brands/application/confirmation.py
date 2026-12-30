@@ -20,6 +20,7 @@ async def confirm_brand(ctx: Context, brand_id: UUID, *, creator_id: UUID) -> Br
     repository = BrandRepository(ctx.session)
     brand = await repository.get(brand_id, creator_id=creator_id)
     view = await view_of(ctx, brand)
+    await partners.record_creator_activity(ctx, creator_id)
     if brand.is_confirmed:
         return view
     check_complete(
@@ -28,7 +29,6 @@ async def confirm_brand(ctx: Context, brand_id: UUID, *, creator_id: UUID) -> Br
     now = ctx.clock.now()
     brand.confirm()
     await save_change(ctx.session, ctx.events, brand, actor=ActorType.CREATOR, now=now)
-    await partners.record_creator_activity(ctx, creator_id)
     await ctx.publish(
         DomainEvent(
             type="BrandConfirmed",

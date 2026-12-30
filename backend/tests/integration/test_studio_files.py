@@ -6,7 +6,9 @@ from uuid import uuid7
 
 import httpx
 import pytest
+from fastapi import FastAPI
 
+from melio.infra.context import context_opener
 from melio.integrations.storage.local import LocalFileStorage
 from melio.modules.files import check_upload, store_upload
 from tests.files import image, pdf, word
@@ -122,7 +124,7 @@ async def test_refused_files_are_not_kept(
 
 
 async def test_nothing_is_left_behind_if_the_copy_cannot_be_stored(
-    storage: LocalFileStorage, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    app: FastAPI, storage: LocalFileStorage, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     upload = check_upload("photo.png", image(), rights_confirmed=True)
     save = storage.save
@@ -134,7 +136,7 @@ async def test_nothing_is_left_behind_if_the_copy_cannot_be_stored(
 
     monkeypatch.setattr(storage, "save", full_disk)
     with pytest.raises(OSError, match="No space left"):
-        await store_upload(storage, upload)
+        await store_upload(context_opener(app.state), storage, upload)
     assert list((tmp_path / "files").iterdir()) == []
 
 

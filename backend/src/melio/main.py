@@ -12,6 +12,7 @@ from alembic import command
 from alembic.config import Config
 from fastapi import APIRouter, Depends, FastAPI
 
+from melio.api_docs import DESCRIPTION, TAGS, operation_id
 from melio.infra.context import context_opener
 from melio.infra.database import Database
 from melio.infra.dev_login import current_creator_id, current_hq_user, refuse_outside_local
@@ -30,6 +31,7 @@ from melio.modules import brands
 from melio.modules.ai.agent import Agent
 from melio.modules.ai.api import brands as ai_brands
 from melio.modules.ai.api import studio as ai_studio
+from melio.modules.ai.application import deletion as ai_deletion
 from melio.modules.ai.application import images as ai_images
 from melio.modules.ai.application.images import make_image
 from melio.modules.ai.domain.images import ImageJob
@@ -40,18 +42,21 @@ from melio.modules.analytics.api import creators as analytics_creators
 from melio.modules.analytics.api import hq as analytics_hq
 from melio.modules.analytics.api import metrics as analytics_metrics
 from melio.modules.brands.api import studio as brands_studio
+from melio.modules.brands.application import deletion as brands_deletion
 from melio.modules.files.api import hq as files_hq
 from melio.modules.files.api import studio as files_studio
+from melio.modules.files.application import deletion as files_deletion
 from melio.modules.partners.api import hq as partners_hq
 from melio.modules.partners.api import studio as partners_studio
+from melio.modules.partners.application import deletion as partners_deletion
 from melio.worker import Worker
 
 HOST = "127.0.0.1"  # this computer only, until real login exists
 PORT = 8000
 
 _ERRORS: dict[int | str, dict[str, Any]] = {
-    401: {"model": ErrorResponse, "description": "Not authenticated"},
-    422: {"model": ErrorResponse, "description": "Not valid"},
+    401: {"model": ErrorResponse, "description": "`not_authenticated`"},
+    422: {"model": ErrorResponse, "description": "`invalid_request`, or the code of one rule"},
 }
 
 
@@ -94,6 +99,7 @@ def create_image_generator(settings: Settings) -> GeminiImageGenerator | FakeIma
 
 
 async def health() -> dict[str, str]:
+    """Says that the service is on. It is the only request that anybody can make."""
     return {"status": "ok"}
 
 
@@ -112,13 +118,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         yield
         await close_app(app)
 
-    app = FastAPI(title="Melio API", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(
+        title="Melio API",
+        version="0.1.0",
+        description=DESCRIPTION,
+        openapi_tags=TAGS,
+        generate_unique_id_function=operation_id,
+        lifespan=lifespan,
+    )
     app.state.settings = settings
     app.state.database = database
     app.state.events = EventBus()
     app.state.ids = Uuid7IdGenerator()
     brands.register_subscribers(app.state.events)
     ai_images.register_subscribers(app.state.events, app.state.ids)
+    # Every module with data of a creator has to be here, or some of it would stay (7.1).
+    for deletion in (ai_deletion, brands_deletion, files_deletion):
+        deletion.register_subscribers(app.state.events)
     app.state.clock = SystemClock()
     app.state.llm = llm
     app.state.images = images
@@ -129,7 +145,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def make(job: ImageJob) -> None:
         await make_image(open_context, images, app.state.storage, job)
 
-    app.state.worker = Worker(open_context, make)
+    async def remove_files() -> None:
+        await files_deletion.remove_pending_files(open_context, app.state.storage)
+
+    async def delete_inactive() -> None:
+        await partners_deletion.delete_inactive_creators(open_context)
+
+    app.state.worker = Worker(open_context, make, remove_files, delete_inactive)
     app.state.turns = TurnRunner(
         Agent(
             open_context=open_context,
@@ -141,7 +163,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     install_error_handlers(app)
     app.add_middleware(RequestLoggingMiddleware)
-    app.add_api_route("/health", health, tags=["health"])
+    app.add_api_route("/health", health, summary="Check that the service is on", tags=["Health"])
 
     # Modules add their requests to these two sections.
     studio, hq = studio_section(), hq_section()

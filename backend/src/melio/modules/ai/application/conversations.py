@@ -48,6 +48,7 @@ async def start_conversation(ctx: Context, creator_id: UUID) -> ConversationWith
         created_at=ctx.clock.now(),
     )
     await ConversationRepository(ctx.session).add(conversation)
+    await partners.record_creator_activity(ctx, creator_id)
     return ConversationWithBrand(conversation, brand)
 
 

@@ -5,6 +5,7 @@ Public functions for other modules are exported here, and so is the socket that
 """
 
 from melio.modules.files.api.schemas import FileOut
+from melio.modules.files.application.deletion import remove_unrecorded
 from melio.modules.files.application.generated import add_generated_image
 from melio.modules.files.application.reading import get_file, list_files, read_for_agent
 from melio.modules.files.application.uploads import (
@@ -39,5 +40,6 @@ __all__ = [
     "get_file",
     "list_files",
     "read_for_agent",
+    "remove_unrecorded",
     "store_upload",
 ]

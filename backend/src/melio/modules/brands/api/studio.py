@@ -16,7 +16,7 @@ from melio.modules.brands.application import view
 router = APIRouter(
     prefix="/brands",
     tags=["Studio: brands"],
-    responses={404: {"model": ErrorResponse, "description": "The brand does not exist"}},
+    responses={404: {"model": ErrorResponse, "description": "`brand_not_found`"}},
 )
 
 

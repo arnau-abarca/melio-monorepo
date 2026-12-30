@@ -14,12 +14,14 @@ router = APIRouter(prefix="/files", tags=["Studio: files"])
 
 @router.get(
     "/{file_id}",
-    summary="Download one of my files",
+    summary="Download one of my files or images",
     response_class=Response,
     responses=DOWNLOAD_RESPONSES,
 )
 async def download_file(
     request: Request, ctx: RequestContext, creator_id: CurrentCreatorId, file_id: UUID
 ) -> Response:
+    """What I attached, or an image that Melio made for me. It is always a download, with its
+    original name, and never opens as a page."""
     file = await reading.get_file(ctx, file_id, creator_id=creator_id)
     return await download_response(request, file)

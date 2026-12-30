@@ -1,7 +1,7 @@
 """The creator confirms the brand (task 6.1, FR-27 and FR-28)."""
 
 import asyncio
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from typing import Any
 
 import httpx
@@ -66,7 +66,7 @@ async def test_confirming_a_complete_brand(
     before = await get(client, ana, brand_id)
     assert (before["status"], before["missing"]["to_confirm"]) == ("draft", [])
 
-    later = datetime(2026, 12, 30, 9, 0, tzinfo=UTC)
+    later = app.state.clock.now() + timedelta(days=1)
     app.state.clock = FixedClock(later)
     response = await confirm(client, ana, brand_id)
     assert response.status_code == 200

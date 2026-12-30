@@ -132,6 +132,7 @@ The other modules in the architecture (`acquisition`, `matching`, `orders` and s
 | `GET /conversations` | List my conversations |
 | `GET /conversations/{id}` | Reopen a conversation |
 | `POST /conversations/{id}/messages` | Send a message and receive the reply as it is written |
+| `POST /conversations/{id}/retry` | Answer the last message again after a failure |
 | `POST /conversations/{id}/files` | Attach a file and confirm I have the rights to it |
 | `GET /files/{id}` | Download one of my files or images |
 | `GET /brands/{id}` | See my brand, its images and what is still missing |
@@ -152,6 +153,7 @@ The other modules in the architecture (`acquisition`, `matching`, `orders` and s
 | `GET /brands` | List and filter brands, including by equipment and average dish price |
 | `GET /brands/export` | Export the filtered list to CSV |
 | `GET /brands/{id}` | Open a brand with its conversation, files and versions |
+| `GET /files/{id}` | Download a creator's file or an image made for them |
 | `GET /concepts/summary` | Count concepts by cuisine and city, including unfinished ones |
 | `GET /metrics/brand-confirmation-rate` | See the success metric |
 

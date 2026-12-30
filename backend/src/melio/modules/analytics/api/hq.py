@@ -58,10 +58,13 @@ async def export_brands(
 @router.get(
     "/{brand_id}",
     summary="Open a brand with everything about it",
-    responses={404: {"model": ErrorResponse, "description": "The brand does not exist"}},
+    responses={404: {"model": ErrorResponse, "description": "`brand_not_found`"}},
 )
 async def open_brand(
     ctx: RequestContext, hq_user: CurrentHqUser, brand_id: UUID
 ) -> HqBrandDetailOut:
-    """Every time that somebody opens a brand is recorded with their name."""
+    """The brand and its creator, versions, conversation, files, images and history.
+
+    Every time that somebody opens a brand is recorded with their name.
+    """
     return HqBrandDetailOut.from_opened(await brands.open_brand(ctx, brand_id, hq_user=hq_user))

@@ -24,7 +24,7 @@ async def attach_file(
     checked = await asyncio.to_thread(
         files.check_upload, name, content, rights_confirmed=rights_confirmed
     )
-    stored = await files.store_upload(storage, checked)
+    stored = await files.store_upload(open_context, storage, checked)
     try:
         async with open_context() as ctx:
             file = await files.add_file(
@@ -32,6 +32,6 @@ async def attach_file(
             )
             await partners.record_creator_activity(ctx, creator_id)
     except BaseException:
-        await files.discard_upload(storage, stored)
+        await files.discard_upload(open_context, storage, stored)
         raise
     return file

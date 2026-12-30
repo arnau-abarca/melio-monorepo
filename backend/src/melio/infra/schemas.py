@@ -2,7 +2,7 @@
 
 from typing import Self
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from melio.kernel.cities import City, Market
 
@@ -14,9 +14,11 @@ class RequestModel(BaseModel):
 
 
 class CityOut(BaseModel):
-    as_written: str
-    standard: str
-    market: Market
+    as_written: str = Field(description="As the creator wrote it", examples=["bcn"])
+    standard: str = Field(
+        description="The same for every way of writing it", examples=["Barcelona"]
+    )
+    market: Market = Field(description="Only a label. Any city is accepted.")
 
     @classmethod
     def from_domain(cls, city: City) -> Self:

@@ -23,7 +23,7 @@ from melio.modules.ai.turns import TurnRunner
 router = APIRouter(
     prefix="/brands",
     tags=["Studio: brands"],
-    responses={404: {"model": ErrorResponse, "description": "The brand does not exist"}},
+    responses={404: {"model": ErrorResponse, "description": "`brand_not_found`"}},
 )
 
 
@@ -46,6 +46,10 @@ async def _with_images(ctx: Context, view: brands.BrandView) -> BrandWithImagesO
 async def open_brand(
     ctx: RequestContext, creator_id: CurrentCreatorId, brand_id: UUID
 ) -> BrandWithImagesOut:
+    """Everything in the brand as it is now. It is a draft until the creator confirms it.
+
+    `missing` says what it needs before accepting the concept and before confirming.
+    """
     return await _with_images(ctx, await brands.open_brand(ctx, brand_id, creator_id=creator_id))
 
 
@@ -78,7 +82,7 @@ async def accept_concept(
     status_code=202,
     summary="Retry a failed image",
     responses={
-        404: {"model": ErrorResponse, "description": "The brand or the image does not exist"},
+        404: {"model": ErrorResponse, "description": "`brand_not_found` or `image_not_found`"},
         409: {
             "model": ErrorResponse,
             "description": "`image_status_conflict` if it has not failed, `too_many_images` or "
@@ -105,7 +109,7 @@ class LogoIn(RequestModel):
     "/{brand_id}/logo",
     summary="Choose the logo of my brand",
     responses={
-        404: {"model": ErrorResponse, "description": "The brand or the file does not exist"},
+        404: {"model": ErrorResponse, "description": "`brand_not_found` or `file_not_found`"},
         409: {
             "model": ErrorResponse,
             "description": "`not_a_logo_of_this_brand`, `logo_not_an_image` or `brand_confirmed`",

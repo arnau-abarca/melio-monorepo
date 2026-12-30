@@ -19,6 +19,7 @@ async def accept_concept(ctx: Context, brand_id: UUID, *, creator_id: UUID) -> B
     """
     repository = BrandRepository(ctx.session)
     brand = await repository.get_to_change(brand_id, creator_id=creator_id)
+    await partners.record_creator_activity(ctx, creator_id)
     if brand.concept_accepted_at is not None:
         return await view_of(ctx, brand)
     check_complete(
@@ -29,7 +30,6 @@ async def accept_concept(ctx: Context, brand_id: UUID, *, creator_id: UUID) -> B
     now = ctx.clock.now()
     brand.accept_concept(now)
     await repository.save(brand)
-    await partners.record_creator_activity(ctx, creator_id)
     await ctx.publish(
         DomainEvent(
             type="ConceptAccepted",

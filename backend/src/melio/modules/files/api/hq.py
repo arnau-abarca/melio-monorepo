@@ -21,6 +21,6 @@ router = APIRouter(prefix="/files", tags=["HQ: files"])
 async def download_file(
     request: Request, ctx: RequestContext, hq_user: CurrentHqUser, file_id: UUID
 ) -> Response:
-    """Every download is recorded with your name."""
+    """Its ID comes from opening a brand. Every download is recorded with your name."""
     file = await hq.take_file(ctx, file_id, hq_user=hq_user)
     return await download_response(request, file)

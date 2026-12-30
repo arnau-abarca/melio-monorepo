@@ -118,7 +118,7 @@ HQ will use the same lists to classify restaurants, so creator concepts can be c
 - The privacy notice names the AI providers that process creator content and explains why.
 - The agent never promises a launch, a restaurant partner or income.
 - Desired earnings are the creator's expectation, before their own taxes. They are never presented as agreed or guaranteed.
-- The agent does not claim that a name is legally available, or that a dish is allergen-free, healthy or suitable for a diet or an allergy.
+- The agent does not claim that a name is legally available, or that a dish is allergen-free, healthy or suitable for an allergy. It may say that a dish is vegetarian, vegan or suitable for a diet (founder, 2026-12-30).
 - The agent never names businesses with a similar name, because it cannot check them. It only gives general advice. *(Added on 2026-12-26.)*
 - The agent points out ingredients that people would not expect in a dish, such as chicken stock in patatas bravas. *(Added on 2026-12-26.)*
 - The agent declines hateful or illegal concepts, and brands that impersonate others.
@@ -159,11 +159,11 @@ The first 20 invited creators provide the baseline, and the target is set from t
 - Landing page and waiting list, including its sign-up endpoint
 - Authentication and invitations
 - Restaurant records, restaurant matching, real cost calculation and marketplace publishing
-- Fine-tuning how the agent behaves, with Claude and Nano Banana together, including the choice of the Claude model. *(Moved to a separate spec on 2026-12-28.)* Three points of this spec move with it: presenting the logo and packaging ideas in the conversation (FR-16b), never naming businesses with a similar name, and pointing out unexpected ingredients (section 7).
+- Fine-tuning how the agent behaves, with Claude and Nano Banana together, including the choice of the Claude model. *(Moved to a separate spec, [spec 001.1](../001.1-agent-refinement-brand-builder/), on 2026-12-28.)* Three points of this spec move with it: presenting the logo and packaging ideas in the conversation (FR-16b), never naming businesses with a similar name, and pointing out unexpected ingredients (section 7).
 
 ### Required before inviting creators
 
 - Authentication, a frontend and hosting. Until then, the service is for internal testing only.
-- The spec on fine-tuning the agent, with the three points above.
+- [Spec 001.1](../001.1-agent-refinement-brand-builder/) on refining the agent, with the three points above.
 - A waiting list that collects email, social account, city and, optionally, name.
 - Legal review of brand ownership, Melio's permission to use the brand, logo and recipes, the 12-month retention period and the privacy notice.
