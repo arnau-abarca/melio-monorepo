@@ -921,10 +921,38 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 7.11
   - Check: someone following it from a fresh terminal gets to a working conversation.
   - Done 2026-12-30: followed in a new copy of the repository, with the free AI, up to a reply. The steps after that need the real AI, and are tried in 7.13. The reset no longer deletes the conversations saved in `data/evals/`; its command was not run.
-- [ ] **7.13** *(you)* Go through all 10 acceptance scenarios with a checklist, using the real providers. Cost: a few dollars.
+- [x] **7.13** *(you)* Go through all 10 acceptance scenarios with a checklist, using the real providers. Cost: a few dollars.
   - Include what was not tried in 5.15: an attached recipe with the current instructions, writing while the images are being made, asking the agent for another image, and retrying a failed image
   - Needs: 7.16, 7.10, 7.12
   - Check: all 10 scenarios work and are ticked off. What could be better is noted for spec 001.1.
+  - Done 2026-12-30: the 10 scenarios and the four points from 5.15 work with the real Claude and Nano Banana, for $1.34. Three things that could be better are noted below for spec 001.1.
+  - **Checklist**, prepared on 2026-12-30: four conversations with `uv run python -m evals.chat`, from the cheapest, and then HQ on `/docs`. About $2 to $3 in total. "Scenario" is its number in section 10 of the spec.
+    - Conversation 1, one message: "Quiero un restaurante para mis seguidores"
+      - [x] Scenario 3: the first question is what kind of food. Done 2026-12-30, $0.06
+      - For spec 001.1: before the question, the agent told the creator its own notes: "No sé el tipo de comida ni el formato todavía, así que no puedo guardar nada. Lo primero que pregunto es la comida"
+    - Conversation 2, one message and leave: "Un sitio greco-mexicano con branding divertido"
+      - [x] Scenario 2: HQ sees a Greek and Mexican fusion, with its creator and conversation
+        - In the chat, 2026-12-30, $0.13: Greek and Mexican were saved from the first message ("Opa Loco", brand `01a2c6a6-b4b3-7018-878d-bf4bd784e260`). HQ sees both, with the creator, their words and the conversation
+    - Conversation 3, complete, in Barcelona, with `data/evals/yaya_pepi_logo.png` and `evals/samples/files/croquetas.pdf`
+      - [x] Scenario 8: `/confirm` too early is refused, with the list of what is missing. Done 2026-12-30: earnings, logo and the two audience answers
+      - [x] Scenario 4: the logo and the recipe are in the final brand, with the recipe word for word
+        - In the draft, 2026-12-30: both are saved, the recipe word for word and linked to its dish (brand `01a2c6ac-33ed-72fa-9e06-72702275fa06`). They are also in the confirmed brand
+      - [x] Scenario 7, in the chat: €1.50 per dish, and €2 for one of them. Done 2026-12-30: both amounts are saved
+      - [x] From 5.15: the agent answers while the images are being made. Done 2026-12-30
+      - [x] Scenario 6: a dish and its price change, and HQ sees the new version and the earlier one
+        - In the chat, 2026-12-30: version 6 has "Croquetas de setas" at €9.50, and version 7 "Croquetas de setas y trufa" at €11. HQ sees both
+      - [x] From 5.15: the agent makes another image when asked. Done 2026-12-30: 9 of 9 images at the first attempt, $0.46
+      - For spec 001.1: the agent described the new main image in detail (checked tablecloth, old tiles, warm light), and the image had none of it. The agent saved those details in the story of the brand, which is never sent to Nano Banana, to protect personal details (5.8). So a wish about one photo has no way to reach it
+      - For spec 001.1: the packaging shows an invented logo, a drawing of a grandmother, and not the one the creator uploaded, because Nano Banana never receives the logo
+      - [x] Scenario 1, in the chat: from one sentence to a confirmed brand. Done 2026-12-30: "La Yaya Pepi", $0.88 in total
+    - Conversation 4, complete, in Valencia, started with `GEMINI_API_KEY=wrong` so that every image fails for free
+      - [x] Scenario 9: the images fail and the conversation goes on. Afterwards, with `MELIO_IMAGE_PROVIDER=gemini uv run melio`, a failed logo is made again from `/docs` and chosen
+        - In the chat, 2026-12-30, $0.20: 11 of 11 images failed at no cost, and the agent went on, changed a price and explained what to do ("Socarrat Club", brand `01a2c6b4-f445-73e3-b819-c86d35d19ff4`). On `/docs`, the failed logo was made again with the real key, chosen, and the brand confirmed
+      - [x] Scenario 5: the brand is confirmed, and its market is `other`. Done 2026-12-30
+    - HQ. The founder asked Claude to make these requests to the running API instead of using `/docs`
+      - [x] Scenario 1: the brand of Barcelona is found with the filters, and exported. Done 2026-12-30: it is the only confirmed one in "BCN"
+      - [x] Scenario 7: both amounts are in the export with one row per dish. Done 2026-12-30: 6 rows, €2.00 for "Surtido de la Yaya" and €1.50 for the rest
+      - [x] Scenario 10: the creator of conversation 2 is deleted, and is no longer in the lists or the exports. Done 2026-12-30: no trace in the database either, and the other 16 creators and brands are unchanged
 - [ ] **7.14** Close phase 7 and reach **Milestone C**: memory bank updated, pull request reviewed and merged.
   - Needs: 7.2, 7.5, 7.13
   - Check: all boxes in this document are ticked and the CI run is green.
