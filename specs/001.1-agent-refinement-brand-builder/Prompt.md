@@ -8,7 +8,7 @@ The objective is to clearly constrain the agent's expected behaviour so that sub
 - **Restaurant Concept** — Define the restaurant's name, target audience, value proposition, positioning, story and culinary direction.
 - **Menu & Pricing** — Define and refine the menu, indicative prices and creator earnings expectations. Obtain explicit approval of the written concept.
 - **Visual Identity & Brand Assets** — Define the creative direction, colours, typography and logo before generating the final brand assets.
-- **Restaurant Briefing (Skill)** — Present the complete restaurant proposal within the conversation using the latest agreed brand data, and guide the creator towards final confirmation.
+- **Restaurant Briefing** — Present the complete restaurant proposal within the conversation using the latest agreed brand data, and guide the creator towards final confirmation.
 
 For each stage, define:
 
