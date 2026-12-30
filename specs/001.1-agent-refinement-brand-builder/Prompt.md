@@ -25,9 +25,9 @@ The experience should balance meaningful co-creation with conversational efficie
 
 The agent must support progressive brand creation by maintaining and exposing a structured, persistent brand state that reflects newly generated, modified and approved brand components throughout the conversation.
 
-This state must enable future client applications, including the Brand Builder Workspace, to progressively display the restaurant's concept, menu, visual identity, brand assets and completion status without relying on the interpretation of conversational messages.
+This state must enable future client applications to progressively display the restaurant's concept, menu, visual identity, brand assets and completion status without relying on the interpretation of conversational messages.
 
-Review whether the existing implementation sufficiently supports incremental persistence, component-level statuses, revisions and state updates. Identify any gaps or necessary changes. The Brand Builder Workspace's frontend design and implementation remain out of scope.
+Review whether the existing implementation sufficiently supports incremental persistence, component-level statuses, revisions and state updates. Identify any gaps or necessary changes. The frontend design and implementation remain out of scope.
 
 Preserve the existing architecture and business rules unless a change is explicitly justified. Identify conflicting requirements from spec 001, outstanding product decisions, and any necessary changes to agent tools or image generation.
 
