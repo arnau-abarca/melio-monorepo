@@ -4,14 +4,26 @@ The API behind Melio Studio and Melio HQ. It is for **local testing only**: ther
 
 By default it runs with free test versions of the AI providers, so you need no API keys and nothing costs money.
 
+**The first time**, follow these in order: [Install](#install), [Start](#start), [Say who you are](#say-who-you-are) and [Try it on `/docs`](#try-it-on-docs). To talk to the real agent, see [Choose test or real AI](#choose-test-or-real-ai).
+
+**Every command here runs from the `backend` folder.** In a new terminal, go there first with `cd backend`.
+
 ## Install
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/), which also installs the right version of Python.
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), which also installs the right version of Python. On macOS, Linux or a GitHub Codespace:
 
-```bash
-cd backend
-uv sync
-```
+   ```bash
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
+
+   Then open a new terminal, and check that `uv --version` answers.
+
+2. From the main folder of the repository, install everything else:
+
+   ```bash
+   cd backend
+   uv sync
+   ```
 
 ## Start
 
@@ -19,9 +31,9 @@ uv sync
 uv run melio
 ```
 
-This creates or updates the local database and starts the API. Leave the terminal open, and press `Ctrl+C` to stop.
+This creates or updates the local database and starts the API. It is ready when it says `Uvicorn running on http://127.0.0.1:8000`. Leave the terminal open, and press `Ctrl+C` to stop.
 
-Then open the interactive page, where you can try every request:
+Then open the interactive page, which explains every request and lets you try it:
 
 - **On your own computer:** <http://127.0.0.1:8000/docs>
 - **In a GitHub Codespace:** open the **Ports** tab, find port `8000`, choose **Open in Browser**, and add `/docs` to the end of the address. Keep the port **Private**.
@@ -35,7 +47,7 @@ Until real login exists, two headers say who is acting. On `/docs`, choose **Aut
 | **DevHQ** | `X-Dev-HQ-User` | Any name, such as `marta` | `/v1/hq/...` requests |
 | **DevCreator** | `X-Dev-Creator-Id` | A creator's ID | `/v1/studio/...` requests |
 
-To get a creator's ID, create a creator with `POST /v1/hq/creators`, or open a second terminal and run:
+To get a creator's ID, create a creator with `POST /v1/hq/creators`, or open a second terminal and run this, which prints the ID of a new one:
 
 ```bash
 cd backend
@@ -44,15 +56,27 @@ uv run melio-sample-creator
 
 The boxes are emptied when you reload the page. A `401` error means the header is missing or is not a valid ID.
 
-## Try a conversation
+## Try it on `/docs`
 
-On `/docs`, as a creator (**DevCreator**):
+To use a request, open it, choose **Try it out**, fill it in and choose **Execute**. The answer appears below.
+
+As a creator (**DevCreator**):
 
 1. `POST /v1/studio/profile/privacy-acceptance` with `{"version": "v1"}`.
-2. `POST /v1/studio/conversations`, and copy the `id` at the top of the answer.
-3. `POST /v1/studio/conversations/{conversation_id}/messages` with that ID and your idea.
+2. `POST /v1/studio/conversations`. In the answer, copy the `id` at the top, which is the conversation, and the `id` inside `brand`.
+3. `POST /v1/studio/conversations/{conversation_id}/messages` with the ID of the conversation and your idea, such as `{"text": "Un restaurante griego-mexicano con humor"}`.
 
-`/docs` may show the reply only once it is complete. To watch it arrive, use a terminal:
+With the test AI, the reply is always the same and nothing is saved about your idea, so the free path ends here. With [the real one](#choose-test-or-real-ai), go on until the brand is confirmed:
+
+4. Keep sending messages until the agent has proposed the whole brand. To attach a file, use `POST /v1/studio/conversations/{conversation_id}/files` with `rights_confirmed` set to `true`: the agent sees it with your next message.
+5. `GET /v1/studio/brands/{brand_id}` shows everything that has been saved. `missing` says what it still needs.
+6. `POST /v1/studio/brands/{brand_id}/accept-concept` accepts the written concept. Its 8 to 13 images start.
+7. Repeat step 5 until no image is `pending`. To see one, use `GET /v1/studio/files/{file_id}` with its `file_id`. If one failed, use `POST /v1/studio/brands/{brand_id}/images/{image_id}/retry`.
+8. `POST /v1/studio/brands/{brand_id}/logo` with `{"file_id": "..."}` chooses the logo.
+9. `PATCH /v1/studio/profile` with `{"follower_range": "10k_to_50k", "main_audience": {"city": "Madrid"}}` answers the two audience questions.
+10. `POST /v1/studio/brands/{brand_id}/confirm` confirms the brand. It cannot be changed afterwards. `GET /v1/studio/brands/{brand_id}/versions` shows how it got there.
+
+`/docs` may show a reply only once it is complete. To watch it arrive, use a second terminal:
 
 ```bash
 curl -N http://127.0.0.1:8000/v1/studio/conversations/CONVERSATION_ID/messages \
@@ -60,7 +84,41 @@ curl -N http://127.0.0.1:8000/v1/studio/conversations/CONVERSATION_ID/messages \
   -d '{"text": "Un restaurante griego-mexicano con humor"}'
 ```
 
-### In the terminal
+## Choose test or real AI
+
+| | Test (default) | Real |
+|---|---|---|
+| **Conversation** | A fixed reply. Nothing is saved about the idea | Claude. Usually one or two cents per message |
+| **Images** | Simple test images | Nano Banana. About $0.05 per image, and 8 to 13 for each brand |
+| **Needs** | Nothing | An API key for each |
+
+You can use the real one for only one of them, such as the real Claude with test images.
+
+1. Get the keys. Both accounts need billing. Set a spending limit in each, or prepay a small amount:
+   - **Claude:** <https://platform.claude.com/settings/keys>
+   - **Nano Banana:** <https://aistudio.google.com/apikey>
+2. Create your settings file. This does not replace one that you already have:
+
+   ```bash
+   [ -f .env ] || cp .env.example .env
+   ```
+
+3. Open `.env` in the editor, and fill in these lines:
+
+   ```bash
+   MELIO_LLM_PROVIDER=anthropic
+   MELIO_IMAGE_PROVIDER=gemini
+   ANTHROPIC_API_KEY=your key
+   GEMINI_API_KEY=your key
+   ```
+
+4. Stop the API with `Ctrl+C` and start it again.
+
+To go back to the free version, change both providers to `fake` and start again. The keys can stay.
+
+**The keys are secret**, because whoever has them can spend your money. Keep them only in `.env`, which Git ignores: never in a chat, an email or a commit. If one gets out, delete it on the page where you created it.
+
+## Talk to the agent in the terminal
 
 The easiest way to try the agent. Each time you run it, it starts a new brand with a new test creator:
 
@@ -68,7 +126,7 @@ The easiest way to try the agent. Each time you run it, it starts a new brand wi
 uv run python -m evals.chat
 ```
 
-It always talks to the real Claude and makes real images, whatever `MELIO_LLM_PROVIDER` and `MELIO_IMAGE_PROVIDER` say, so it needs your `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` in `.env` and **costs money**: about $0.40 to $0.60 for the conversation of a complete brand, and about $0.05 for each image. It shows the cost after each reply. Stop `uv run melio` (or `uv run melio-worker`, if you use it on its own) first, because both would make the images.
+It always talks to the real Claude and makes real images, whatever `MELIO_LLM_PROVIDER` and `MELIO_IMAGE_PROVIDER` say, so it needs [both keys](#choose-test-or-real-ai) and **costs money**: about $0.40 to $0.60 for the conversation of a complete brand, and about $0.05 for each image. It shows the cost after each reply. Stop `uv run melio` (or `uv run melio-worker`, if you use it on its own) first, because both would make the images.
 
 | Write | To |
 |---|---|
@@ -84,15 +142,6 @@ It always talks to the real Claude and makes real images, whatever `MELIO_LLM_PR
 | `/exit` | Finish. It waits for the images that are being made |
 
 The brand stays in your local database, and the conversation and the images are saved in `data/evals/`. Add `--free-images` to use the real Claude with free test images, `--free` to try the command itself with fixed test replies and no cost, or `--instructions brand_builder_v1` to talk with an earlier version of the agent instructions.
-
-### In `/docs`
-
-By default the answer is a fixed test reply, which is free and saves no concept. To talk to Claude, put `MELIO_LLM_PROVIDER=anthropic` and your `ANTHROPIC_API_KEY` in `.env` and start again. **Every message then costs money**, usually one or two cents.
-
-To see the brand of a conversation, copy the `id` inside `brand` and use:
-
-- `GET /v1/studio/brands/{brand_id}`: the brand, its dishes and what is still missing.
-- `GET /v1/studio/brands/{brand_id}/versions`: every version, newest first.
 
 ## See it as HQ
 
@@ -113,6 +162,36 @@ Melio also deletes by itself the creators with no activity for 12 months. It loo
 
 Melio records who opens a brand, downloads a file, exports data or deletes a creator, and when.
 
+## Reset local data
+
+Stop the API first. **This removes every creator, brand and file that you created locally, and it cannot be undone:**
+
+```bash
+rm -rf data/melio.db* data/files
+```
+
+The next start creates an empty database. Your conversations from the terminal stay in `data/evals/`, with their images.
+
+## Other settings
+
+They go in `.env` too, and `.env.example` explains each one. The defaults work.
+
+The images are made by a worker that starts with the API. To run it on its own, set `MELIO_WORKER_IN_API=false` and start `uv run melio-worker` in a second terminal.
+
+## If something fails
+
+| What you see | What to do |
+|---|---|
+| `uv: command not found` | Open a new terminal. If it goes on, [install uv](#install) again |
+| `No module named 'evals'` or `Failed to spawn: melio` | You are not in the `backend` folder: `cd backend` |
+| `address already in use` | The API is already running in another terminal. Stop it there with `Ctrl+C` |
+| `MELIO_LLM_PROVIDER=anthropic needs ANTHROPIC_API_KEY`, or the same with Gemini | The key is missing in `.env`, or `.env` is not in the `backend` folder |
+| `401` | The creator's ID or the HQ name is missing: use **Authorize** again |
+| `403` with `privacy_notice_not_accepted` | Accept the privacy notice first: step 1 of [Try it on `/docs`](#try-it-on-docs) |
+| `404` with an ID that exists | It belongs to another creator. Check who you are in **Authorize** |
+| `409` with `concept_incomplete` or `brand_incomplete` | `details.missing` in the answer says what the brand still needs |
+| `ai_misconfigured` or `image_misconfigured` | The provider does not accept the key or the model. Check the key and the credit of your account |
+
 ## Check the quality of the agent
 
 `evals/samples/` has sample ideas, one per file, with what the agent should understand, save and never save. The files that some of them attach are in `evals/samples/files/`. To try the command for free, with prepared replies:
@@ -123,28 +202,14 @@ uv run python -m evals --dry-run
 
 Without `--dry-run` it asks the real Claude, using the `ANTHROPIC_API_KEY` in `.env`. **This costs money**, probably about $3.50 for all the samples. The three `long_` ones cost the most. `--instructions` works here too, to compare versions. To run only some, add their names: `uv run python -m evals vague_followers`. It prints each conversation, everything that was saved (also what creators are not told, such as the equipment), what failed and the cost. The checks on what the agent writes, such as promises, only look for certain words, so read the conversations too. It never touches your local data, and the real one never runs on GitHub.
 
-## Settings
-
-The defaults work without any settings. To change one, copy `.env.example` to `.env` and edit it. Never commit `.env`.
-
-## Reset local data
-
-Stop the API, then delete the local data folder. **This removes every creator and file you created locally.**
-
-```bash
-rm -r data
-```
-
-The next start creates an empty database.
-
 ## Check the code
 
 ```bash
-uv run ruff check
-uv run ruff format --check
-uv run mypy
-uv run lint-imports
-uv run pytest
+uv run ruff check           # common mistakes
+uv run ruff format --check  # the layout of the code
+uv run mypy                 # types
+uv run lint-imports         # that each module only uses what it may
+uv run pytest               # the tests: free, and apart from your local data
 ```
 
 | After changing | Run |
@@ -152,4 +217,4 @@ uv run pytest
 | A request or response | `uv run melio-openapi`, and commit `openapi.json` |
 | A database table | `uv run alembic revision --autogenerate -m "what changed"`, and review the new file |
 
-GitHub runs the same checks on every pull request.
+GitHub runs the same checks on every pull request, and also that the database tables match the code.

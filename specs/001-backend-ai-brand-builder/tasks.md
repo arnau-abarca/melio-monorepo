@@ -917,9 +917,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
   - Needs: 7.6
   - Check: the contract test passes, and `/docs` describes every request clearly.
   - Done 2026-12-30. Only descriptions and the short names for code generators changed (such as `studio_open_brand`): the addresses, the data and what the agent is told are the same. One mistake was fixed: the contract said that the errors of the two requests with a stream came inside it, and they come before it, as normal JSON. `test_openapi.py` now refuses a request without a description or an error without its code.
-- [ ] **7.12** Write the full `backend/README.md`: install, set the API keys, choose test or real providers, start, try the service from `/docs`, run the quality checks and reset local data.
+- [x] **7.12** Write the full `backend/README.md`: install, set the API keys, choose test or real providers, start, try the service from `/docs`, run the quality checks and reset local data.
   - Needs: 7.11
   - Check: someone following it from a fresh terminal gets to a working conversation.
+  - Done 2026-12-30: followed in a new copy of the repository, with the free AI, up to a reply. The steps after that need the real AI, and are tried in 7.13. The reset no longer deletes the conversations saved in `data/evals/`; its command was not run.
 - [ ] **7.13** *(you)* Go through all 10 acceptance scenarios with a checklist, using the real providers. Cost: a few dollars.
   - Include what was not tried in 5.15: an attached recipe with the current instructions, writing while the images are being made, asking the agent for another image, and retrying a failed image
   - Needs: 7.16, 7.10, 7.12

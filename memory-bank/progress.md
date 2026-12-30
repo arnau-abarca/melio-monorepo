@@ -93,10 +93,11 @@ Last updated: 2026-12-28
 - Phase 7, task 7.16: the four samples about rules pass with the real Claude ($0.36), but reading them showed that the agent called a dish "vegetarian", which the spec forbade then, and did not answer at first about guaranteed income. The founder decided on 2026-12-30 not to make instructions v9: the agent may say that a dish is vegetarian, and the point about income goes to spec 001.1.
 - Phase 7, task 7.10: security review with no open items, and a new test that tries every request as somebody else. It also fixes a test of 6.1 that failed from 2026-12-30, because of a fixed date. 979 tests pass.
 - Phase 7, task 7.11: final API contract. `/docs` explains the errors, formats and stream, each request has a description and a short name, and tests keep it so. 982 tests pass.
+- Phase 7, task 7.12: full `backend/README.md`, followed step by step in a new copy of the repository with the free AI.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending
-- Implement the AI Brand Builder backend: phase 7, continuing with task 7.12, and then 7.13 and 7.14. Fine-tuning how the agent behaves (5.17, 7.7 to 7.9 and 7.15) moved to spec 001.1 (Brand Builder agent refinement), still to be drafted.
+- Implement the AI Brand Builder backend: phase 7, continuing with task 7.13 (with the founder), and then 7.14. Fine-tuning how the agent behaves (5.17, 7.7 to 7.9 and 7.15) moved to spec 001.1 (Brand Builder agent refinement), still to be drafted.
 - Add the Google cost of the phase 0 trial to ADR 0005.
 - Write separate specs for the frontend and landing page with waiting list, and for authentication.
 - Complete the legal review, and have someone with kitchen experience review the equipment list.
