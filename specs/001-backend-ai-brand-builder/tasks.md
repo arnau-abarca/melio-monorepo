@@ -894,9 +894,25 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
 
 ### Readiness
 
-- [ ] **7.10** Security review: for each risk in section 10 of the design, point to the test or evidence that covers it. This includes listening only on `127.0.0.1`, refusal outside a local environment, ownership checks on every creator request, no contact details in AI requests, SVG cleaning, CSV safety, `.env` excluded and HQ access recorded. Also run a dependency vulnerability scan.
+- [x] **7.10** Security review: for each risk in section 10 of the design, point to the test or evidence that covers it. This includes listening only on `127.0.0.1`, refusal outside a local environment, ownership checks on every creator request, no contact details in AI requests, SVG cleaning, CSV safety, `.env` excluded and HQ access recorded. Also run a dependency vulnerability scan.
   - Needs: 7.6
   - Check: the checklist is in the pull request description, with no open items.
+  - Done 2026-12-30, with no open items. The table below goes in the pull request of the phase (7.14).
+
+    | Risk | Evidence |
+    |---|---|
+    | Strangers before login exists | Listens only on `127.0.0.1` and refuses to start in `production`: `test_app.py`, and tried on a running server |
+    | Seeing the data of another creator | New: `test_every_request.py` tries every request, also future ones, as somebody else and without saying who |
+    | Contact details reaching the AI | `test_agent_context.py`, `test_make_images.py` and `test_partners_public.py` |
+    | Hidden instructions in a file | `test_agent_files.py`, `test_agent_actions.py`, and with the real Claude in 7.16 |
+    | Harmful or mislabeled files | `test_file_contents.py`, `test_studio_files.py` and `test_local_storage.py`. A download is never opened as a web page |
+    | Harmful SVG logos | Logos are PNG (5.3). An attached SVG is only plain text: it cannot be the logo, and it is downloaded as text. New test in `test_every_request.py` |
+    | Formulas in CSV exports | `test_csv_files.py`. Known limit, accepted: only for Excel in Spanish or Catalan (6.5) |
+    | Leaked API keys | `.env` is excluded and was never in the Git history, and neither were the two real keys. They are hidden when printed: `test_settings.py` |
+    | Untracked access by HQ | `test_hq_access.py`, `test_hq_whole_brand.py` and `test_hq_delete_creator.py` |
+    | Vulnerable libraries | `uv audit` on 74 packages finds one, in Pillow 13.0.0 (CVE-2026-137940), with no fix yet. It does not affect Melio, which never uses that function (ImageMath) |
+
+  - Before inviting creators: repeat the scan and update Pillow, and limit how much each creator can spend, because conversations and messages have no limit.
 - [ ] **7.11** Final API contract: review the names, descriptions, error formats and the stream event format, then regenerate `backend/openapi.json`.
   - Needs: 7.6
   - Check: the contract test passes, and `/docs` describes every request clearly.
