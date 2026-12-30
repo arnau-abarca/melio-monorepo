@@ -21,10 +21,10 @@ _MEDIA_TYPES = {
 
 DOWNLOAD_RESPONSES: dict[int | str, dict[str, Any]] = {
     200: {
-        "description": "The original file",
+        "description": "The original file, with its own type, such as `image/png`",
         "content": {"application/octet-stream": {"schema": {"type": "string"}}},
     },
-    404: {"model": ErrorResponse, "description": "The file does not exist"},
+    404: {"model": ErrorResponse, "description": "`file_not_found`"},
 }
 
 

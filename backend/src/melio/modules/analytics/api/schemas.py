@@ -25,13 +25,16 @@ Cents = Annotated[int, Field(ge=0, le=brands.MAX_AMOUNT.amount_minor, examples=[
 
 _FILES_URL = "/v1/hq/files"
 
+PAGE_SIZE = "How many to show on each page"
+PREVIOUS_PAGE = "`next_before` of the previous page. Leave it out for the first one."
+
 
 class BrandFiltersIn(RequestModel):
     city: str | None = Field(
         None, max_length=100, description="However it is written: BCN is Barcelona"
     )
     cuisine: brands.Cuisine | None = Field(None, description="Main or secondary")
-    food_format: brands.FoodFormat | None = None
+    food_format: brands.FoodFormat | None = Field(None, description="Such as burgers or bowls")
     equipment: list[brands.Equipment] = Field([], description="Brands that need any of these")
     average_price_from: Cents | None = Field(
         None, description="Average dish price in cents: 1250 is €12.50"
@@ -46,8 +49,12 @@ class BrandFiltersIn(RequestModel):
     desired_earnings_answer: brands.EarningsAnswer | None = Field(
         None, description="`not_asked` if there is no answer yet, for the menu or for any dish"
     )
-    complexity: brands.ComplexityLevel | None = None
-    status: brands.BrandStatus | None = None
+    complexity: brands.ComplexityLevel | None = Field(
+        None, description="How hard it is for a kitchen, estimated by the assistant"
+    )
+    status: brands.BrandStatus | None = Field(
+        None, description="`draft` until the creator confirms it"
+    )
     created_from: date | None = Field(
         None, description="The day the conversation was opened, in UTC like all dates here"
     )
@@ -78,8 +85,8 @@ class BrandFiltersIn(RequestModel):
 
 
 class BrandListIn(BrandFiltersIn):
-    limit: int = Field(50, ge=1, le=100)
-    before: UUID | None = Field(None, description="`next_before` of the previous page")
+    limit: int = Field(50, ge=1, le=100, description=PAGE_SIZE)
+    before: UUID | None = Field(None, description=PREVIOUS_PAGE)
 
 
 class BrandExportIn(BrandFiltersIn):
@@ -119,7 +126,7 @@ class HqBrandPageOut(BaseModel):
 
 class HqCreatorWithBrandsOut(partners.HqCreatorOut):
     brands: int = Field(description="Including unfinished ones")
-    confirmed_brands: int
+    confirmed_brands: int = Field(description="Of those, how many are confirmed")
 
     @classmethod
     def from_hq(cls, found: HqCreator) -> Self:
@@ -163,7 +170,7 @@ class HqFileOut(files.FileOut):
 
 
 class HqImageOut(ai.ImageOut):
-    attempts: int
+    attempts: int = Field(description="How many times it was tried")
     cost_micro_usd: int = Field(description="Of all its attempts, in millionths of a dollar")
     created_at: datetime = Field(description="When it was asked for")
 
@@ -183,8 +190,8 @@ class HqEventOut(BaseModel):
     actor: ActorType = Field(description="Who did it")
     hq_user: str | None = Field(description="Only if it was HQ: who")
     record_type: str = Field(description="What it happened to", examples=["brand"])
-    record_id: UUID
-    details: dict[str, Any]
+    record_id: UUID = Field(description="The ID of that brand, conversation, file or image")
+    details: dict[str, Any] = Field(description="Depends on the type. It can be empty.")
 
     @classmethod
     def from_record(cls, event: EventRecord) -> Self:
@@ -256,7 +263,7 @@ class FoodFormatCountOut(BaseModel):
 class ConceptSummaryOut(BaseModel):
     """Each concept is counted once in each list."""
 
-    total: int
+    total: int = Field(description="Concepts with a known cuisine or food format")
     by_cuisine_and_city: list[CuisineAndCityOut] = Field(description="Most frequent first")
     by_food_format: list[FoodFormatCountOut] = Field(description="Most frequent first")
 
@@ -320,7 +327,7 @@ class CompletedConversationsOut(ConversationGroupOut):
 
 
 class ConfirmationMetricsOut(BaseModel):
-    days_to_confirm: int
+    days_to_confirm: int = Field(description="How long a creator has to count as in time")
     confirmation_percentage: float | None = Field(
         description="The success metric: of the conversations whose 14 days are over, how many "
         "were confirmed in time. Empty if there are none yet.",

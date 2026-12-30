@@ -82,7 +82,7 @@ def _estimates(*records: Any) -> list[str]:
 
 
 class ColorOut(BaseModel):
-    hex: str
+    hex: str = Field(examples=["#E4572E"])
     name: str | None
 
 
@@ -110,7 +110,7 @@ class EquipmentOut(BaseModel):
 
 
 class ComplexityOut(BaseModel):
-    level: ComplexityLevel
+    level: ComplexityLevel = Field(description="How hard the menu is for a kitchen")
     reason: str
 
 
@@ -314,8 +314,8 @@ class BrandDetailOut(BrandContentOut):
 
 
 class BrandVersionOut(BaseModel):
-    number: int
-    changed_by: ActorType
+    number: int = Field(description="The first one is 1")
+    changed_by: ActorType = Field(description="`agent` is the assistant")
     created_at: datetime
     brand: BrandContentOut = Field(description="The whole brand, as it was in this version")
 
@@ -330,4 +330,4 @@ class BrandVersionOut(BaseModel):
 
 
 class BrandVersionListOut(BaseModel):
-    items: list[BrandVersionOut]
+    items: list[BrandVersionOut] = Field(description="Newest first")

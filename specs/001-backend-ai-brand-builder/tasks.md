@@ -913,9 +913,10 @@ Phase 0 can run alongside phase 1. Phases 2 to 7 each start once the previous ph
     | Vulnerable libraries | `uv audit` on 74 packages finds one, in Pillow 13.0.0 (CVE-2026-137940), with no fix yet. It does not affect Melio, which never uses that function (ImageMath) |
 
   - Before inviting creators: repeat the scan and update Pillow, and limit how much each creator can spend, because conversations and messages have no limit.
-- [ ] **7.11** Final API contract: review the names, descriptions, error formats and the stream event format, then regenerate `backend/openapi.json`.
+- [x] **7.11** Final API contract: review the names, descriptions, error formats and the stream event format, then regenerate `backend/openapi.json`.
   - Needs: 7.6
   - Check: the contract test passes, and `/docs` describes every request clearly.
+  - Done 2026-12-30. Only descriptions and the short names for code generators changed (such as `studio_open_brand`): the addresses, the data and what the agent is told are the same. One mistake was fixed: the contract said that the errors of the two requests with a stream came inside it, and they come before it, as normal JSON. `test_openapi.py` now refuses a request without a description or an error without its code.
 - [ ] **7.12** Write the full `backend/README.md`: install, set the API keys, choose test or real providers, start, try the service from `/docs`, run the quality checks and reset local data.
   - Needs: 7.11
   - Check: someone following it from a fresh terminal gets to a working conversation.

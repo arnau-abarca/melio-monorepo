@@ -12,6 +12,7 @@ from alembic import command
 from alembic.config import Config
 from fastapi import APIRouter, Depends, FastAPI
 
+from melio.api_docs import DESCRIPTION, TAGS, operation_id
 from melio.infra.context import context_opener
 from melio.infra.database import Database
 from melio.infra.dev_login import current_creator_id, current_hq_user, refuse_outside_local
@@ -54,8 +55,8 @@ HOST = "127.0.0.1"  # this computer only, until real login exists
 PORT = 8000
 
 _ERRORS: dict[int | str, dict[str, Any]] = {
-    401: {"model": ErrorResponse, "description": "Not authenticated"},
-    422: {"model": ErrorResponse, "description": "Not valid"},
+    401: {"model": ErrorResponse, "description": "`not_authenticated`"},
+    422: {"model": ErrorResponse, "description": "`invalid_request`, or the code of one rule"},
 }
 
 
@@ -98,6 +99,7 @@ def create_image_generator(settings: Settings) -> GeminiImageGenerator | FakeIma
 
 
 async def health() -> dict[str, str]:
+    """Says that the service is on. It is the only request that anybody can make."""
     return {"status": "ok"}
 
 
@@ -116,7 +118,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         yield
         await close_app(app)
 
-    app = FastAPI(title="Melio API", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(
+        title="Melio API",
+        version="0.1.0",
+        description=DESCRIPTION,
+        openapi_tags=TAGS,
+        generate_unique_id_function=operation_id,
+        lifespan=lifespan,
+    )
     app.state.settings = settings
     app.state.database = database
     app.state.events = EventBus()
@@ -154,7 +163,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     install_error_handlers(app)
     app.add_middleware(RequestLoggingMiddleware)
-    app.add_api_route("/health", health, tags=["health"])
+    app.add_api_route("/health", health, summary="Check that the service is on", tags=["Health"])
 
     # Modules add their requests to these two sections.
     studio, hq = studio_section(), hq_section()

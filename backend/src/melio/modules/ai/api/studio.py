@@ -26,8 +26,24 @@ from melio.modules.ai.turns import TurnRunner
 router = APIRouter(prefix="/conversations", tags=["Studio: conversations"])
 
 _NOT_FOUND: dict[int | str, dict[str, Any]] = {
-    404: {"model": ErrorResponse, "description": "The conversation does not exist"}
+    404: {"model": ErrorResponse, "description": "`conversation_not_found`"}
 }
+
+
+def _stream_errors(conflict: str) -> dict[int | str, dict[str, Any]]:
+    """For the requests that answer with a stream. Their errors come before it, as normal JSON,
+    and FastAPI would describe them as part of the stream."""
+    schema = {"$ref": f"#/components/schemas/{ErrorResponse.__name__}"}
+    errors = {
+        401: "`not_authenticated`",
+        404: "`conversation_not_found`",
+        409: conflict,
+        422: "`invalid_request`, or `message_empty` when sending a message",
+    }
+    return {
+        status: {"description": text, "content": {"application/json": {"schema": schema}}}
+        for status, text in errors.items()
+    }
 
 
 @router.post(
@@ -35,11 +51,17 @@ _NOT_FOUND: dict[int | str, dict[str, Any]] = {
     status_code=201,
     summary="Start a conversation",
     responses={
-        403: {"model": ErrorResponse, "description": "The privacy notice is not accepted"},
-        404: {"model": ErrorResponse, "description": "The creator does not exist"},
+        403: {
+            "model": ErrorResponse,
+            "description": "`privacy_notice_not_accepted`: the creator has to accept it first",
+        },
+        404: {"model": ErrorResponse, "description": "`creator_not_found`"},
     },
 )
 async def start_conversation(ctx: RequestContext, creator_id: CurrentCreatorId) -> ConversationOut:
+    """It has no body. The conversation is empty, with a new brand that is also empty: send the
+    first message next. The brand is in `brand.id`.
+    """
     return ConversationOut.from_domain(await conversations.start_conversation(ctx, creator_id))
 
 
@@ -47,6 +69,7 @@ async def start_conversation(ctx: RequestContext, creator_id: CurrentCreatorId) 
 async def list_conversations(
     ctx: RequestContext, creator_id: CurrentCreatorId
 ) -> ConversationListOut:
+    """All of them, each with its brand in short, and without the messages."""
     found = await conversations.list_conversations(ctx, creator_id)
     return ConversationListOut(items=[ConversationOut.from_domain(c) for c in found])
 
@@ -55,6 +78,11 @@ async def list_conversations(
 async def open_conversation(
     request: Request, ctx: RequestContext, creator_id: CurrentCreatorId, conversation_id: UUID
 ) -> ConversationDetailOut:
+    """With all its messages, to go on where it was left.
+
+    If the connection was lost during a reply, `is_replying` says whether it is still being
+    written. If the reply failed, `can_retry` says so.
+    """
     # Asked first: if a reply ends meanwhile, the answer is "still replying" with the reply
     # already there, and never "finished" with the reply missing.
     turns: TurnRunner = request.app.state.turns
@@ -74,7 +102,15 @@ async def open_conversation(
     summary="Attach a file and confirm that I have the rights to it",
     responses={
         **_NOT_FOUND,
-        409: {"model": ErrorResponse, "description": "The conversation already has 10 files"},
+        409: {
+            "model": ErrorResponse,
+            "description": "`too_many_files`: the conversation already has 10",
+        },
+        422: {
+            "model": ErrorResponse,
+            "description": "`rights_not_confirmed`, `file_empty`, `file_too_large`, "
+            "`file_type_not_accepted` or `invalid_request`",
+        },
     },
 )
 async def attach_file(
@@ -117,28 +153,38 @@ async def _send_message(
 @router.post(
     "/{conversation_id}/messages",
     summary="Send a message and receive the reply as it is written",
+    response_description="The stream of events described above",
     response_class=EventSourceResponse,
-    responses={
-        **_NOT_FOUND,
-        409: {"model": ErrorResponse, "description": "The previous reply has not finished"},
-    },
+    responses=_stream_errors("`reply_in_progress`: the last one has not finished"),
 )
 async def send_message(
     events: Annotated[AsyncIterator[TurnEvent], Depends(_send_message)],
 ) -> AsyncIterator[ServerSentEvent]:
-    """The answer is a stream of Server-Sent Events:
+    """The answer is a stream of Server-Sent Events. Each one has a name in `event` and JSON in
+    `data`:
+
+    ```
+    event: text
+    data: {"text": "¡Hola! "}
+
+    event: done
+    data: {}
+    ```
 
     | Event | Data | Meaning |
     |---|---|---|
     | `text` | `{"text": "..."}` | The next piece of the reply. Join them as they come. |
-    | `concept_saved` | The brand | The restaurant concept was saved or updated. |
+    | `concept_saved` | The brand, as `BrandOut` | The restaurant concept was saved or updated. |
     | `done` | `{}` | The reply is complete. |
-    | `error` | `code`, `message` and `details` | The reply failed. The message is kept. |
+    | `error` | As any other error, `ErrorResponse` | The reply failed. The message is kept. |
 
-    In an `error`, `details.can_retry` says whether asking again can help.
+    The last event is always `done` or `error`. In an `error`, `details.can_retry` says whether
+    asking again can help. A mistake in the request itself, such as an empty message, gets a
+    normal error and no stream.
 
-    The last event is always `done` or `error`. If the connection is lost, the reply is still
-    finished and saved: reopen the conversation to read it.
+    If the connection is lost, the reply is still finished and saved: reopen the conversation to
+    read it. Lines that begin with `:` only keep the connection open. In a browser, read the
+    stream with `fetch`, because `EventSource` cannot send a message.
     """
     async for event in events:
         yield _to_sse(event)
@@ -154,13 +200,11 @@ async def _retry(
 @router.post(
     "/{conversation_id}/retry",
     summary="Answer the last message again after a failure",
+    response_description="The same stream of events as when sending a message",
     response_class=EventSourceResponse,
-    responses={
-        **_NOT_FOUND,
-        409: {"model": ErrorResponse, "description": "Nothing to retry, or still replying"},
-    },
+    responses=_stream_errors("`nothing_to_retry` or `reply_in_progress`"),
 )
-async def retry(
+async def retry_reply(
     events: Annotated[AsyncIterator[TurnEvent], Depends(_retry)],
 ) -> AsyncIterator[ServerSentEvent]:
     """Has no body, and does not repeat the creator's message. The answer is the same stream

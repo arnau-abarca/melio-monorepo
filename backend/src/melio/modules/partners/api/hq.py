@@ -20,11 +20,16 @@ router = APIRouter(prefix="/creators", tags=["HQ: creators"])
     "",
     status_code=201,
     summary="Create a creator",
-    responses={409: {"model": ErrorResponse, "description": "The email is already used"}},
+    responses={409: {"model": ErrorResponse, "description": "`email_taken`"}},
 )
 async def create_creator(
     ctx: RequestContext, hq_user: CurrentHqUser, body: CreateCreatorIn
 ) -> HqCreatorOut:
+    """A creator can only use the Studio once HQ has created them here. The `id` of the answer is
+    what they send to say who they are, until there is a real login.
+
+    Their audience and the privacy notice are left for them to answer.
+    """
     new = creators.NewCreator(
         email=body.email,
         social_account=body.social_account.to_domain(),
@@ -38,7 +43,7 @@ async def create_creator(
 @router.delete(
     "/{creator_id}",
     summary="Delete everything about a creator",
-    responses={404: {"model": ErrorResponse, "description": "The creator does not exist"}},
+    responses={404: {"model": ErrorResponse, "description": "`creator_not_found`"}},
 )
 async def delete_creator(
     ctx: RequestContext, hq_user: CurrentHqUser, creator_id: UUID

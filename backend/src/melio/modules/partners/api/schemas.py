@@ -43,7 +43,7 @@ class AudienceIn(RequestModel):
     """Where most of the audience is: either a city, or `not_sure: true`."""
 
     city: CityText | None = None
-    not_sure: bool = False
+    not_sure: bool = Field(default=False, description="Only without a city")
 
     @model_validator(mode="after")
     def _one_answer(self) -> Self:
@@ -102,8 +102,8 @@ class SocialAccountOut(BaseModel):
 
 
 class AudienceOut(BaseModel):
-    not_sure: bool
-    city: CityOut | None
+    not_sure: bool = Field(description="The creator answered that they do not know")
+    city: CityOut | None = Field(description="Where most of the audience is")
 
     @classmethod
     def from_domain(cls, answer: AudienceAnswer) -> Self:
@@ -140,11 +140,15 @@ class HqCreatorOut(BaseModel):
     city: CityOut | None
     follower_range: FollowerRange | None
     main_audience: AudienceOut | None = Field(description="Empty until the creator is asked")
-    privacy_notice_version: str | None
+    privacy_notice_version: str | None = Field(
+        description="The last version they accepted. Empty if none yet."
+    )
     privacy_accepted_at: datetime | None
-    is_internal_tester: bool
+    is_internal_tester: bool = Field(description="Left out of the success metric")
     created_at: datetime
-    last_activity_at: datetime
+    last_activity_at: datetime = Field(
+        description="After 12 months without activity, everything about them is deleted"
+    )
 
     @classmethod
     def from_domain(cls, creator: Creator) -> Self:
@@ -172,10 +176,12 @@ class DeletionOut(BaseModel):
 
 
 class PrivacyNoticeOut(BaseModel):
-    current_version: str
+    current_version: str = Field(description="The one to show and accept")
     accepted: bool = Field(description="Whether the creator accepted the current version")
-    accepted_version: str | None
-    accepted_at: datetime | None
+    accepted_version: str | None = Field(
+        description="The last one they accepted, which can be an older one"
+    )
+    accepted_at: datetime | None = Field(description="When they accepted that one")
 
 
 class ProfileOut(BaseModel):

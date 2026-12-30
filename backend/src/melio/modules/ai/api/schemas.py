@@ -40,11 +40,11 @@ class ConversationOut(BaseModel):
 
 
 class ConversationListOut(BaseModel):
-    items: list[ConversationOut]
+    items: list[ConversationOut] = Field(description="Newest first")
 
 
 class MessageOut(BaseModel):
-    author: Literal["creator", "agent"]
+    author: Literal["creator", "agent"] = Field(description="`agent` is the assistant")
     text: str
     created_at: datetime
 
@@ -62,15 +62,18 @@ class ConversationDetailOut(ConversationOut):
 
 class ImageOut(BaseModel):
     id: UUID
-    kind: ImageKind
+    kind: ImageKind = Field(description="`main` is the main image of the brand")
     logo_number: int | None = Field(
         description="Only for a logo made by Melio: how to refer to it in the conversation"
     )
     dish_id: UUID | None = Field(description="Only for the image of a dish")
-    status: ImageProgress
+    status: ImageProgress = Field(description="`pending` until it is ready or has failed")
     file_id: UUID | None = Field(description="Once it is ready")
     download_link: str | None = Field(description="Once it is ready")
-    error: str | None = Field(description="Only if it failed: the code of the reason")
+    error: str | None = Field(
+        description="Only if it failed: the code of the reason, such as `image_refused` or "
+        "`image_unavailable`"
+    )
 
     @classmethod
     def from_domain(cls, image: BrandImage, *, files_url: str = "/v1/studio/files") -> Self:

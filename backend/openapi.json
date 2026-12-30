@@ -2,16 +2,18 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Melio API",
+    "description": "What the Melio website and the Melio team can ask for.\n\n- **Studio** (`/v1/studio`): what creators do. A creator only reaches what is theirs. Anything\n  that belongs to somebody else is answered as if it did not exist.\n- **HQ** (`/v1/hq`): what the Melio team does.\n\n### Who is asking\n\nFor now this only works on a developer's computer, with a stand-in for the login: Studio requests\nsend the header `X-Dev-Creator-Id`, and HQ requests send `X-Dev-HQ-User`. On this page, fill them\nin with the **Authorize** button. The real login will replace both.\n\n### Errors\n\nEvery error has the same format:\n\n```json\n{\"code\": \"email_taken\", \"message\": \"...\", \"details\": {}}\n```\n\n`code` never changes, so use it to decide what to do. `message` is in English and for developers.\n`details` depends on the code, and can be empty.\n\n| Status | Meaning |\n|---|---|\n| 401 | `not_authenticated`: the header that says who is asking is missing or not valid. |\n| 403 | It is not allowed yet. |\n| 404 | It does not exist, or it belongs to somebody else. |\n| 409 | It is valid, but not possible as things are now. Each request says when. |\n| 422 | Something sent is not valid. With `invalid_request`, `details.errors` has the `field` and the `problem` of each mistake. Other codes, such as `invalid_city`, are about one rule. |\n| 500 | `internal_error`: something went wrong on our side. |\n\n### Formats\n\n- **Money** is in cents, never with decimals: `{\"amount_minor\": 1250, \"currency\": \"EUR\"}` is\n  €12.50. What the AI costs is apart, in millionths of a dollar.\n- **Dates** are in UTC, such as `2026-12-30T09:00:00Z`.\n- **Empty** values are sent as `null`. They are never left out.\n- **Long lists** come in pages of up to `limit`. To get the next page, send the `next_before` of\n  the last one as `before`. It is `null` on the last page.\n- **Texts** written by creators or the assistant can contain anything: show them as plain text.\n",
     "version": "0.1.0"
   },
   "paths": {
     "/health": {
       "get": {
         "tags": [
-          "health"
+          "Health"
         ],
-        "summary": "Health",
-        "operationId": "health_health_get",
+        "summary": "Check that the service is on",
+        "description": "Says that the service is on. It is the only request that anybody can make.",
+        "operationId": "health",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -22,7 +24,7 @@
                     "type": "string"
                   },
                   "type": "object",
-                  "title": "Response Health Health Get"
+                  "title": "Response Health"
                 }
               }
             }
@@ -36,7 +38,8 @@
           "Studio: profile"
         ],
         "summary": "Show my profile",
-        "operationId": "get_profile_v1_studio_profile_get",
+        "description": "Also says whether the creator still has to accept the privacy notice, in\n`privacy_notice.accepted`.",
+        "operationId": "studio_get_profile",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -49,7 +52,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -59,7 +62,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -69,7 +72,7 @@
             }
           },
           "404": {
-            "description": "The creator does not exist",
+            "description": "`creator_not_found`",
             "content": {
               "application/json": {
                 "schema": {
@@ -90,7 +93,8 @@
           "Studio: profile"
         ],
         "summary": "Correct my details or answer the audience questions",
-        "operationId": "correct_profile_v1_studio_profile_patch",
+        "description": "Send only what changes: the rest stays as it is.\n\nThe audience questions are `follower_range` and `main_audience`. Both are needed before\nconfirming a brand.",
+        "operationId": "studio_correct_profile",
         "requestBody": {
           "content": {
             "application/json": {
@@ -113,7 +117,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -123,7 +127,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -133,7 +137,7 @@
             }
           },
           "404": {
-            "description": "The creator does not exist",
+            "description": "`creator_not_found`",
             "content": {
               "application/json": {
                 "schema": {
@@ -143,7 +147,7 @@
             }
           },
           "409": {
-            "description": "The email is already used",
+            "description": "`email_taken`",
             "content": {
               "application/json": {
                 "schema": {
@@ -166,7 +170,8 @@
           "Studio: profile"
         ],
         "summary": "Accept the current privacy notice",
-        "operationId": "accept_privacy_notice_v1_studio_profile_privacy_acceptance_post",
+        "description": "It is needed before starting a conversation. Send the version that the creator has just\nread. Accepting it again changes nothing.",
+        "operationId": "studio_accept_privacy_notice",
         "requestBody": {
           "content": {
             "application/json": {
@@ -189,7 +194,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -199,7 +204,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -209,7 +214,7 @@
             }
           },
           "404": {
-            "description": "The creator does not exist",
+            "description": "`creator_not_found`",
             "content": {
               "application/json": {
                 "schema": {
@@ -219,7 +224,7 @@
             }
           },
           "409": {
-            "description": "The version sent is not the current one",
+            "description": "`privacy_notice_outdated`: the version sent is not the current one, which is in `details.current_version`",
             "content": {
               "application/json": {
                 "schema": {
@@ -242,7 +247,8 @@
           "Studio: conversations"
         ],
         "summary": "List my conversations",
-        "operationId": "list_conversations_v1_studio_conversations_get",
+        "description": "All of them, each with its brand in short, and without the messages.",
+        "operationId": "studio_list_conversations",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -255,7 +261,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -265,7 +271,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -286,7 +292,8 @@
           "Studio: conversations"
         ],
         "summary": "Start a conversation",
-        "operationId": "start_conversation_v1_studio_conversations_post",
+        "description": "It has no body. The conversation is empty, with a new brand that is also empty: send the\nfirst message next. The brand is in `brand.id`.",
+        "operationId": "studio_start_conversation",
         "responses": {
           "201": {
             "description": "Successful Response",
@@ -299,7 +306,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -309,7 +316,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -319,7 +326,7 @@
             }
           },
           "403": {
-            "description": "The privacy notice is not accepted",
+            "description": "`privacy_notice_not_accepted`: the creator has to accept it first",
             "content": {
               "application/json": {
                 "schema": {
@@ -329,7 +336,7 @@
             }
           },
           "404": {
-            "description": "The creator does not exist",
+            "description": "`creator_not_found`",
             "content": {
               "application/json": {
                 "schema": {
@@ -352,7 +359,8 @@
           "Studio: conversations"
         ],
         "summary": "Reopen a conversation",
-        "operationId": "open_conversation_v1_studio_conversations__conversation_id__get",
+        "description": "With all its messages, to go on where it was left.\n\nIf the connection was lost during a reply, `is_replying` says whether it is still being\nwritten. If the reply failed, `can_retry` says so.",
+        "operationId": "studio_open_conversation",
         "security": [
           {
             "DevCreator": []
@@ -382,7 +390,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -392,7 +400,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -402,7 +410,7 @@
             }
           },
           "404": {
-            "description": "The conversation does not exist",
+            "description": "`conversation_not_found`",
             "content": {
               "application/json": {
                 "schema": {
@@ -421,7 +429,7 @@
         ],
         "summary": "Attach a file and confirm that I have the rights to it",
         "description": "The assistant sees the file with the creator's next message.\n\nA file that cannot be read, such as a damaged one, is kept too: `problem` says why.",
-        "operationId": "attach_file_v1_studio_conversations__conversation_id__files_post",
+        "operationId": "studio_attach_file",
         "security": [
           {
             "DevCreator": []
@@ -444,7 +452,7 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/Body_attach_file_v1_studio_conversations__conversation_id__files_post"
+                "$ref": "#/components/schemas/Body_studio_attach_file"
               }
             }
           }
@@ -461,7 +469,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -471,7 +479,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`rights_not_confirmed`, `file_empty`, `file_too_large`, `file_type_not_accepted` or `invalid_request`",
             "content": {
               "application/json": {
                 "schema": {
@@ -481,7 +489,7 @@
             }
           },
           "404": {
-            "description": "The conversation does not exist",
+            "description": "`conversation_not_found`",
             "content": {
               "application/json": {
                 "schema": {
@@ -491,7 +499,7 @@
             }
           },
           "409": {
-            "description": "The conversation already has 10 files",
+            "description": "`too_many_files`: the conversation already has 10",
             "content": {
               "application/json": {
                 "schema": {
@@ -509,8 +517,8 @@
           "Studio: conversations"
         ],
         "summary": "Send a message and receive the reply as it is written",
-        "description": "The answer is a stream of Server-Sent Events:\n\n| Event | Data | Meaning |\n|---|---|---|\n| `text` | `{\"text\": \"...\"}` | The next piece of the reply. Join them as they come. |\n| `concept_saved` | The brand | The restaurant concept was saved or updated. |\n| `done` | `{}` | The reply is complete. |\n| `error` | `code`, `message` and `details` | The reply failed. The message is kept. |\n\nIn an `error`, `details.can_retry` says whether asking again can help.\n\nThe last event is always `done` or `error`. If the connection is lost, the reply is still\nfinished and saved: reopen the conversation to read it.",
-        "operationId": "send_message_v1_studio_conversations__conversation_id__messages_post",
+        "description": "The answer is a stream of Server-Sent Events. Each one has a name in `event` and JSON in\n`data`:\n\n```\nevent: text\ndata: {\"text\": \"¡Hola! \"}\n\nevent: done\ndata: {}\n```\n\n| Event | Data | Meaning |\n|---|---|---|\n| `text` | `{\"text\": \"...\"}` | The next piece of the reply. Join them as they come. |\n| `concept_saved` | The brand, as `BrandOut` | The restaurant concept was saved or updated. |\n| `done` | `{}` | The reply is complete. |\n| `error` | As any other error, `ErrorResponse` | The reply failed. The message is kept. |\n\nThe last event is always `done` or `error`. In an `error`, `details.can_retry` says whether\nasking again can help. A mistake in the request itself, such as an empty message, gets a\nnormal error and no stream.\n\nIf the connection is lost, the reply is still finished and saved: reopen the conversation to\nread it. Lines that begin with `:` only keep the connection open. In a browser, read the\nstream with `fetch`, because `EventSource` cannot send a message.",
+        "operationId": "studio_send_message",
         "security": [
           {
             "DevCreator": []
@@ -540,7 +548,7 @@
         },
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "The stream of events described above",
             "content": {
               "text/event-stream": {
                 "itemSchema": {
@@ -565,9 +573,9 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
-              "text/event-stream": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -575,9 +583,9 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or `message_empty` when sending a message",
             "content": {
-              "text/event-stream": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -585,9 +593,9 @@
             }
           },
           "404": {
-            "description": "The conversation does not exist",
+            "description": "`conversation_not_found`",
             "content": {
-              "text/event-stream": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -595,9 +603,9 @@
             }
           },
           "409": {
-            "description": "The previous reply has not finished",
+            "description": "`reply_in_progress`: the last one has not finished",
             "content": {
-              "text/event-stream": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -614,7 +622,7 @@
         ],
         "summary": "Answer the last message again after a failure",
         "description": "Has no body, and does not repeat the creator's message. The answer is the same stream\nof events as when sending a message.",
-        "operationId": "retry_v1_studio_conversations__conversation_id__retry_post",
+        "operationId": "studio_retry_reply",
         "security": [
           {
             "DevCreator": []
@@ -634,7 +642,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "The same stream of events as when sending a message",
             "content": {
               "text/event-stream": {
                 "itemSchema": {
@@ -659,9 +667,9 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
-              "text/event-stream": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -669,9 +677,9 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or `message_empty` when sending a message",
             "content": {
-              "text/event-stream": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -679,9 +687,9 @@
             }
           },
           "404": {
-            "description": "The conversation does not exist",
+            "description": "`conversation_not_found`",
             "content": {
-              "text/event-stream": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -689,9 +697,9 @@
             }
           },
           "409": {
-            "description": "Nothing to retry, or still replying",
+            "description": "`nothing_to_retry` or `reply_in_progress`",
             "content": {
-              "text/event-stream": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -706,8 +714,9 @@
         "tags": [
           "Studio: files"
         ],
-        "summary": "Download one of my files",
-        "operationId": "download_file_v1_studio_files__file_id__get",
+        "summary": "Download one of my files or images",
+        "description": "What I attached, or an image that Melio made for me. It is always a download, with its\noriginal name, and never opens as a page.",
+        "operationId": "studio_download_file",
         "security": [
           {
             "DevCreator": []
@@ -727,7 +736,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The original file",
+            "description": "The original file, with its own type, such as `image/png`",
             "content": {
               "application/octet-stream": {
                 "schema": {
@@ -737,7 +746,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -747,7 +756,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -757,7 +766,7 @@
             }
           },
           "404": {
-            "description": "The file does not exist",
+            "description": "`file_not_found`",
             "content": {
               "application/json": {
                 "schema": {
@@ -776,7 +785,7 @@
         ],
         "summary": "See the versions of my brand",
         "description": "Newest first: the first one is how the brand is now, and the rest are earlier ones.\nA brand that has not changed since it was created has none.",
-        "operationId": "list_versions_v1_studio_brands__brand_id__versions_get",
+        "operationId": "studio_list_versions",
         "security": [
           {
             "DevCreator": []
@@ -806,7 +815,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -816,7 +825,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -826,7 +835,7 @@
             }
           },
           "404": {
-            "description": "The brand does not exist",
+            "description": "`brand_not_found`",
             "content": {
               "application/json": {
                 "schema": {
@@ -844,7 +853,8 @@
           "Studio: brands"
         ],
         "summary": "See my brand, its images and what is still missing",
-        "operationId": "open_brand_v1_studio_brands__brand_id__get",
+        "description": "Everything in the brand as it is now. It is a draft until the creator confirms it.\n\n`missing` says what it needs before accepting the concept and before confirming.",
+        "operationId": "studio_open_brand",
         "security": [
           {
             "DevCreator": []
@@ -874,7 +884,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -884,7 +894,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -894,7 +904,7 @@
             }
           },
           "404": {
-            "description": "The brand does not exist",
+            "description": "`brand_not_found`",
             "content": {
               "application/json": {
                 "schema": {
@@ -913,7 +923,7 @@
         ],
         "summary": "Accept the written concept",
         "description": "Only the creator can do it, never the assistant. The logos and images are made next, in\nthe background.\n\nWhat it needs is in `missing.to_accept` of the brand. Accepting again changes nothing,\nand it is refused once the brand is confirmed.",
-        "operationId": "accept_concept_v1_studio_brands__brand_id__accept_concept_post",
+        "operationId": "studio_accept_concept",
         "security": [
           {
             "DevCreator": []
@@ -943,7 +953,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -953,7 +963,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -963,7 +973,7 @@
             }
           },
           "404": {
-            "description": "The brand does not exist",
+            "description": "`brand_not_found`",
             "content": {
               "application/json": {
                 "schema": {
@@ -992,7 +1002,7 @@
         ],
         "summary": "Retry a failed image",
         "description": "It is made again in the background, usually in less than a minute, so the answer is\n`pending`.",
-        "operationId": "retry_image_v1_studio_brands__brand_id__images__image_id__retry_post",
+        "operationId": "studio_retry_image",
         "security": [
           {
             "DevCreator": []
@@ -1032,7 +1042,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1042,7 +1052,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -1052,7 +1062,7 @@
             }
           },
           "404": {
-            "description": "The brand or the image does not exist",
+            "description": "`brand_not_found` or `image_not_found`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1081,7 +1091,7 @@
         ],
         "summary": "Choose the logo of my brand",
         "description": "It can be changed for another one later. Each change is a new version of the brand.\n\nIf it is chosen before accepting the concept, no logos are made.",
-        "operationId": "choose_logo_v1_studio_brands__brand_id__logo_post",
+        "operationId": "studio_choose_logo",
         "security": [
           {
             "DevCreator": []
@@ -1121,7 +1131,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1131,7 +1141,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -1141,7 +1151,7 @@
             }
           },
           "404": {
-            "description": "The brand or the file does not exist",
+            "description": "`brand_not_found` or `file_not_found`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1170,7 +1180,7 @@
         ],
         "summary": "Confirm my brand",
         "description": "Only the creator can do it, never the assistant. A confirmed brand cannot be changed.\n\nWhat it needs is in `missing.to_confirm` of the brand. The audience answers are in my\nprofile. Confirming again changes nothing.\n\nIt is refused while the assistant is replying, because the reply may still change the brand.",
-        "operationId": "confirm_brand_v1_studio_brands__brand_id__confirm_post",
+        "operationId": "studio_confirm_brand",
         "security": [
           {
             "DevCreator": []
@@ -1200,7 +1210,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1210,7 +1220,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -1220,7 +1230,7 @@
             }
           },
           "404": {
-            "description": "The brand does not exist",
+            "description": "`brand_not_found`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1248,7 +1258,8 @@
           "HQ: creators"
         ],
         "summary": "Create a creator",
-        "operationId": "create_creator_v1_hq_creators_post",
+        "description": "A creator can only use the Studio once HQ has created them here. The `id` of the answer is\nwhat they send to say who they are, until there is a real login.\n\nTheir audience and the privacy notice are left for them to answer.",
+        "operationId": "hq_create_creator",
         "security": [
           {
             "DevHQ": []
@@ -1276,7 +1287,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1286,7 +1297,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -1296,7 +1307,7 @@
             }
           },
           "409": {
-            "description": "The email is already used",
+            "description": "`email_taken`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1313,7 +1324,7 @@
         ],
         "summary": "List creators, newest first",
         "description": "All of them, including those who never started a brand.",
-        "operationId": "list_creators_v1_hq_creators_get",
+        "operationId": "hq_list_creators",
         "security": [
           {
             "DevHQ": []
@@ -1328,9 +1339,11 @@
               "type": "integer",
               "maximum": 100,
               "minimum": 1,
+              "description": "How many to show on each page",
               "default": 50,
               "title": "Limit"
-            }
+            },
+            "description": "How many to show on each page"
           },
           {
             "name": "before",
@@ -1346,8 +1359,10 @@
                   "type": "null"
                 }
               ],
+              "description": "`next_before` of the previous page. Leave it out for the first one.",
               "title": "Before"
-            }
+            },
+            "description": "`next_before` of the previous page. Leave it out for the first one."
           }
         ],
         "responses": {
@@ -1362,7 +1377,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1372,7 +1387,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -1391,7 +1406,7 @@
         ],
         "summary": "Delete everything about a creator",
         "description": "**It cannot be undone.** Their profile, brands, conversations, files and history are deleted,\nalso what HQ did with them. The files leave the storage a moment later.\n\nOnly the answer is kept, with who asked for it, as proof that it was done.",
-        "operationId": "delete_creator_v1_hq_creators__creator_id__delete",
+        "operationId": "hq_delete_creator",
         "security": [
           {
             "DevHQ": []
@@ -1421,7 +1436,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1431,7 +1446,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -1441,7 +1456,7 @@
             }
           },
           "404": {
-            "description": "The creator does not exist",
+            "description": "`creator_not_found`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1460,7 +1475,7 @@
         ],
         "summary": "Export all creators to a spreadsheet",
         "description": "One row per creator, with their contact details: be careful who you share it with.\n\nEvery export is recorded with your name.",
-        "operationId": "export_creators_v1_hq_creators_export_get",
+        "operationId": "hq_export_creators",
         "responses": {
           "200": {
             "description": "A CSV file for a spreadsheet",
@@ -1473,7 +1488,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1483,7 +1498,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -1507,7 +1522,7 @@
         ],
         "summary": "List brands, newest first, including unfinished ones",
         "description": "A brand must meet all the filters that are sent.",
-        "operationId": "list_brands_v1_hq_brands_get",
+        "operationId": "hq_list_brands",
         "security": [
           {
             "DevHQ": []
@@ -1564,8 +1579,10 @@
                   "type": "null"
                 }
               ],
+              "description": "Such as burgers or bowls",
               "title": "Food Format"
-            }
+            },
+            "description": "Such as burgers or bowls"
           },
           {
             "name": "equipment",
@@ -1705,8 +1722,10 @@
                   "type": "null"
                 }
               ],
+              "description": "How hard it is for a kitchen, estimated by the assistant",
               "title": "Complexity"
-            }
+            },
+            "description": "How hard it is for a kitchen, estimated by the assistant"
           },
           {
             "name": "status",
@@ -1721,8 +1740,10 @@
                   "type": "null"
                 }
               ],
+              "description": "`draft` until the creator confirms it",
               "title": "Status"
-            }
+            },
+            "description": "`draft` until the creator confirms it"
           },
           {
             "name": "created_from",
@@ -1770,9 +1791,11 @@
               "type": "integer",
               "maximum": 100,
               "minimum": 1,
+              "description": "How many to show on each page",
               "default": 50,
               "title": "Limit"
-            }
+            },
+            "description": "How many to show on each page"
           },
           {
             "name": "before",
@@ -1788,10 +1811,10 @@
                   "type": "null"
                 }
               ],
-              "description": "`next_before` of the previous page",
+              "description": "`next_before` of the previous page. Leave it out for the first one.",
               "title": "Before"
             },
-            "description": "`next_before` of the previous page"
+            "description": "`next_before` of the previous page. Leave it out for the first one."
           }
         ],
         "responses": {
@@ -1806,7 +1829,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1816,7 +1839,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -1835,7 +1858,7 @@
         ],
         "summary": "Export brands to a spreadsheet",
         "description": "The same filters as the list, and without pages: every brand that meets them.\n\nWith `level=dish` there is one row for each dish of those brands, with the desired earnings\nthat apply to it. A brand without dishes has no rows there.\n\nEvery export is recorded with your name and the filters.",
-        "operationId": "export_brands_v1_hq_brands_export_get",
+        "operationId": "hq_export_brands",
         "security": [
           {
             "DevHQ": []
@@ -1892,8 +1915,10 @@
                   "type": "null"
                 }
               ],
+              "description": "Such as burgers or bowls",
               "title": "Food Format"
-            }
+            },
+            "description": "Such as burgers or bowls"
           },
           {
             "name": "equipment",
@@ -2033,8 +2058,10 @@
                   "type": "null"
                 }
               ],
+              "description": "How hard it is for a kitchen, estimated by the assistant",
               "title": "Complexity"
-            }
+            },
+            "description": "How hard it is for a kitchen, estimated by the assistant"
           },
           {
             "name": "status",
@@ -2049,8 +2076,10 @@
                   "type": "null"
                 }
               ],
+              "description": "`draft` until the creator confirms it",
               "title": "Status"
-            }
+            },
+            "description": "`draft` until the creator confirms it"
           },
           {
             "name": "created_from",
@@ -2114,7 +2143,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2124,7 +2153,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -2142,8 +2171,8 @@
           "HQ: brands"
         ],
         "summary": "Open a brand with everything about it",
-        "description": "Every time that somebody opens a brand is recorded with their name.",
-        "operationId": "open_brand_v1_hq_brands__brand_id__get",
+        "description": "The brand and its creator, versions, conversation, files, images and history.\n\nEvery time that somebody opens a brand is recorded with their name.",
+        "operationId": "hq_open_brand",
         "security": [
           {
             "DevHQ": []
@@ -2173,7 +2202,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2183,7 +2212,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -2193,7 +2222,7 @@
             }
           },
           "404": {
-            "description": "The brand does not exist",
+            "description": "`brand_not_found`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2211,8 +2240,8 @@
           "HQ: files"
         ],
         "summary": "Download a creator's file or an image made for them",
-        "description": "Every download is recorded with your name.",
-        "operationId": "download_file_v1_hq_files__file_id__get",
+        "description": "Its ID comes from opening a brand. Every download is recorded with your name.",
+        "operationId": "hq_download_file",
         "security": [
           {
             "DevHQ": []
@@ -2232,7 +2261,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The original file",
+            "description": "The original file, with its own type, such as `image/png`",
             "content": {
               "application/octet-stream": {
                 "schema": {
@@ -2242,7 +2271,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2252,7 +2281,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -2262,7 +2291,7 @@
             }
           },
           "404": {
-            "description": "The file does not exist",
+            "description": "`file_not_found`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2281,7 +2310,7 @@
         ],
         "summary": "Count the concepts by cuisine and city, and by format",
         "description": "Every brand with a known cuisine or food format counts, including unfinished ones and\nthose of internal testers.",
-        "operationId": "concepts_summary_v1_hq_concepts_summary_get",
+        "operationId": "hq_concepts_summary",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2294,7 +2323,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2304,7 +2333,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -2328,7 +2357,7 @@
         ],
         "summary": "See how many conversations end in a confirmed brand",
         "description": "A conversation starts with the creator's first message. Those of internal testers are\nleft out. Those of the last 14 days are shown apart, because they still have time.",
-        "operationId": "brand_confirmation_rate_v1_hq_metrics_brand_confirmation_rate_get",
+        "operationId": "hq_brand_confirmation_rate",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2341,7 +2370,7 @@
             }
           },
           "401": {
-            "description": "Not authenticated",
+            "description": "`not_authenticated`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2351,7 +2380,7 @@
             }
           },
           "422": {
-            "description": "Not valid",
+            "description": "`invalid_request`, or the code of one rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -2401,6 +2430,7 @@
           "not_sure": {
             "type": "boolean",
             "title": "Not Sure",
+            "description": "Only without a city",
             "default": false
           }
         },
@@ -2413,7 +2443,8 @@
         "properties": {
           "not_sure": {
             "type": "boolean",
-            "title": "Not Sure"
+            "title": "Not Sure",
+            "description": "The creator answered that they do not know"
           },
           "city": {
             "anyOf": [
@@ -2423,7 +2454,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "Where most of the audience is"
           }
         },
         "type": "object",
@@ -2433,7 +2465,7 @@
         ],
         "title": "AudienceOut"
       },
-      "Body_attach_file_v1_studio_conversations__conversation_id__files_post": {
+      "Body_studio_attach_file": {
         "properties": {
           "file": {
             "type": "string",
@@ -2453,7 +2485,7 @@
           "file",
           "rights_confirmed"
         ],
-        "title": "Body_attach_file_v1_studio_conversations__conversation_id__files_post"
+        "title": "Body_studio_attach_file"
       },
       "BrandContentOut": {
         "properties": {
@@ -2700,7 +2732,8 @@
               "$ref": "#/components/schemas/BrandVersionOut"
             },
             "type": "array",
-            "title": "Items"
+            "title": "Items",
+            "description": "Newest first"
           }
         },
         "type": "object",
@@ -2713,10 +2746,12 @@
         "properties": {
           "number": {
             "type": "integer",
-            "title": "Number"
+            "title": "Number",
+            "description": "The first one is 1"
           },
           "changed_by": {
-            "$ref": "#/components/schemas/ActorType"
+            "$ref": "#/components/schemas/ActorType",
+            "description": "`agent` is the assistant"
           },
           "created_at": {
             "type": "string",
@@ -2925,14 +2960,23 @@
         "properties": {
           "as_written": {
             "type": "string",
-            "title": "As Written"
+            "title": "As Written",
+            "description": "As the creator wrote it",
+            "examples": [
+              "bcn"
+            ]
           },
           "standard": {
             "type": "string",
-            "title": "Standard"
+            "title": "Standard",
+            "description": "The same for every way of writing it",
+            "examples": [
+              "Barcelona"
+            ]
           },
           "market": {
-            "$ref": "#/components/schemas/Market"
+            "$ref": "#/components/schemas/Market",
+            "description": "Only a label. Any city is accepted."
           }
         },
         "type": "object",
@@ -2947,7 +2991,10 @@
         "properties": {
           "hex": {
             "type": "string",
-            "title": "Hex"
+            "title": "Hex",
+            "examples": [
+              "#E4572E"
+            ]
           },
           "name": {
             "anyOf": [
@@ -3050,7 +3097,8 @@
       "ComplexityOut": {
         "properties": {
           "level": {
-            "$ref": "#/components/schemas/ComplexityLevel"
+            "$ref": "#/components/schemas/ComplexityLevel",
+            "description": "How hard the menu is for a kitchen"
           },
           "reason": {
             "type": "string",
@@ -3068,7 +3116,8 @@
         "properties": {
           "total": {
             "type": "integer",
-            "title": "Total"
+            "title": "Total",
+            "description": "Concepts with a known cuisine or food format"
           },
           "by_cuisine_and_city": {
             "items": {
@@ -3100,7 +3149,8 @@
         "properties": {
           "days_to_confirm": {
             "type": "integer",
-            "title": "Days To Confirm"
+            "title": "Days To Confirm",
+            "description": "How long a creator has to count as in time"
           },
           "confirmation_percentage": {
             "anyOf": [
@@ -3277,7 +3327,8 @@
               "$ref": "#/components/schemas/ConversationOut"
             },
             "type": "array",
-            "title": "Items"
+            "title": "Items",
+            "description": "Newest first"
           }
         },
         "type": "object",
@@ -3729,16 +3780,22 @@
         "properties": {
           "code": {
             "type": "string",
-            "title": "Code"
+            "title": "Code",
+            "description": "Never changes, so use it to decide what to do",
+            "examples": [
+              "email_taken"
+            ]
           },
           "message": {
             "type": "string",
-            "title": "Message"
+            "title": "Message",
+            "description": "In English, for developers"
           },
           "details": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Details"
+            "title": "Details",
+            "description": "Depends on the code. It can be empty."
           }
         },
         "type": "object",
@@ -4405,7 +4462,8 @@
                 "type": "null"
               }
             ],
-            "title": "Privacy Notice Version"
+            "title": "Privacy Notice Version",
+            "description": "The last version they accepted. Empty if none yet."
           },
           "privacy_accepted_at": {
             "anyOf": [
@@ -4421,7 +4479,8 @@
           },
           "is_internal_tester": {
             "type": "boolean",
-            "title": "Is Internal Tester"
+            "title": "Is Internal Tester",
+            "description": "Left out of the success metric"
           },
           "created_at": {
             "type": "string",
@@ -4431,7 +4490,8 @@
           "last_activity_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Last Activity At"
+            "title": "Last Activity At",
+            "description": "After 12 months without activity, everything about them is deleted"
           }
         },
         "type": "object",
@@ -4546,7 +4606,8 @@
                 "type": "null"
               }
             ],
-            "title": "Privacy Notice Version"
+            "title": "Privacy Notice Version",
+            "description": "The last version they accepted. Empty if none yet."
           },
           "privacy_accepted_at": {
             "anyOf": [
@@ -4562,7 +4623,8 @@
           },
           "is_internal_tester": {
             "type": "boolean",
-            "title": "Is Internal Tester"
+            "title": "Is Internal Tester",
+            "description": "Left out of the success metric"
           },
           "created_at": {
             "type": "string",
@@ -4572,7 +4634,8 @@
           "last_activity_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Last Activity At"
+            "title": "Last Activity At",
+            "description": "After 12 months without activity, everything about them is deleted"
           },
           "brands": {
             "type": "integer",
@@ -4581,7 +4644,8 @@
           },
           "confirmed_brands": {
             "type": "integer",
-            "title": "Confirmed Brands"
+            "title": "Confirmed Brands",
+            "description": "Of those, how many are confirmed"
           }
         },
         "type": "object",
@@ -4644,12 +4708,14 @@
           "record_id": {
             "type": "string",
             "format": "uuid",
-            "title": "Record Id"
+            "title": "Record Id",
+            "description": "The ID of that brand, conversation, file or image"
           },
           "details": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Details"
+            "title": "Details",
+            "description": "Depends on the type. It can be empty."
           }
         },
         "type": "object",
@@ -4731,7 +4797,8 @@
             "title": "Id"
           },
           "kind": {
-            "$ref": "#/components/schemas/ImageKind"
+            "$ref": "#/components/schemas/ImageKind",
+            "description": "`main` is the main image of the brand"
           },
           "logo_number": {
             "anyOf": [
@@ -4759,7 +4826,8 @@
             "description": "Only for the image of a dish"
           },
           "status": {
-            "$ref": "#/components/schemas/ImageProgress"
+            "$ref": "#/components/schemas/ImageProgress",
+            "description": "`pending` until it is ready or has failed"
           },
           "file_id": {
             "anyOf": [
@@ -4796,11 +4864,12 @@
               }
             ],
             "title": "Error",
-            "description": "Only if it failed: the code of the reason"
+            "description": "Only if it failed: the code of the reason, such as `image_refused` or `image_unavailable`"
           },
           "attempts": {
             "type": "integer",
-            "title": "Attempts"
+            "title": "Attempts",
+            "description": "How many times it was tried"
           },
           "cost_micro_usd": {
             "type": "integer",
@@ -4945,7 +5014,8 @@
             "title": "Id"
           },
           "kind": {
-            "$ref": "#/components/schemas/ImageKind"
+            "$ref": "#/components/schemas/ImageKind",
+            "description": "`main` is the main image of the brand"
           },
           "logo_number": {
             "anyOf": [
@@ -4973,7 +5043,8 @@
             "description": "Only for the image of a dish"
           },
           "status": {
-            "$ref": "#/components/schemas/ImageProgress"
+            "$ref": "#/components/schemas/ImageProgress",
+            "description": "`pending` until it is ready or has failed"
           },
           "file_id": {
             "anyOf": [
@@ -5010,7 +5081,7 @@
               }
             ],
             "title": "Error",
-            "description": "Only if it failed: the code of the reason"
+            "description": "Only if it failed: the code of the reason, such as `image_refused` or `image_unavailable`"
           }
         },
         "type": "object",
@@ -5114,7 +5185,8 @@
               "creator",
               "agent"
             ],
-            "title": "Author"
+            "title": "Author",
+            "description": "`agent` is the assistant"
           },
           "text": {
             "type": "string",
@@ -5183,12 +5255,19 @@
         "properties": {
           "amount_minor": {
             "type": "integer",
-            "title": "Amount Minor"
+            "title": "Amount Minor",
+            "description": "In cents: 1250 is €12.50",
+            "examples": [
+              1250
+            ]
           },
           "currency": {
             "type": "string",
             "pattern": "^[A-Z]{3}$",
-            "title": "Currency"
+            "title": "Currency",
+            "examples": [
+              "EUR"
+            ]
           }
         },
         "additionalProperties": false,
@@ -5223,7 +5302,8 @@
         "properties": {
           "current_version": {
             "type": "string",
-            "title": "Current Version"
+            "title": "Current Version",
+            "description": "The one to show and accept"
           },
           "accepted": {
             "type": "boolean",
@@ -5239,7 +5319,8 @@
                 "type": "null"
               }
             ],
-            "title": "Accepted Version"
+            "title": "Accepted Version",
+            "description": "The last one they accepted, which can be an older one"
           },
           "accepted_at": {
             "anyOf": [
@@ -5251,7 +5332,8 @@
                 "type": "null"
               }
             ],
-            "title": "Accepted At"
+            "title": "Accepted At",
+            "description": "When they accepted that one"
           }
         },
         "type": "object",
@@ -5636,5 +5718,43 @@
         "name": "X-Dev-HQ-User"
       }
     }
-  }
+  },
+  "tags": [
+    {
+      "name": "Studio: profile",
+      "description": "The creator's own details and privacy notice."
+    },
+    {
+      "name": "Studio: conversations",
+      "description": "Talking with the assistant that builds the brand. Each conversation makes one brand."
+    },
+    {
+      "name": "Studio: files",
+      "description": "What the creator attached, and their images."
+    },
+    {
+      "name": "Studio: brands",
+      "description": "The brand that comes out of a conversation, and the decisions that only the creator can take: accepting the concept, choosing the logo and confirming."
+    },
+    {
+      "name": "HQ: creators",
+      "description": "The people who make brands with Melio."
+    },
+    {
+      "name": "HQ: brands",
+      "description": "The brands of all creators."
+    },
+    {
+      "name": "HQ: files",
+      "description": "The files and images of all creators."
+    },
+    {
+      "name": "HQ: metrics",
+      "description": "Counts of concepts and conversations."
+    },
+    {
+      "name": "Health",
+      "description": "For whoever keeps the service running."
+    }
+  ]
 }

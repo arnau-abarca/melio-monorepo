@@ -6,7 +6,7 @@ allowed here; a rule such as "a price is above zero" belongs to the module that 
 
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, StrictInt, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, StringConstraints
 
 from melio.kernel.errors import ValidationFailedError
 
@@ -19,8 +19,8 @@ class Money(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    amount_minor: StrictInt
-    currency: CurrencyCode
+    amount_minor: StrictInt = Field(description="In cents: 1250 is €12.50", examples=[1250])
+    currency: CurrencyCode = Field(examples=["EUR"])
 
     def __add__(self, other: object) -> Money:
         if not isinstance(other, Money):

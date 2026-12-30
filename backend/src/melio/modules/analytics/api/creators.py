@@ -12,7 +12,7 @@ from melio.infra.context import RequestContext
 from melio.infra.csv_files import CSV_RESPONSE, csv_response
 from melio.infra.dev_login import CurrentHqUser
 from melio.modules.analytics.api.exports import creators_to_csv
-from melio.modules.analytics.api.schemas import HqCreatorPageOut
+from melio.modules.analytics.api.schemas import PAGE_SIZE, PREVIOUS_PAGE, HqCreatorPageOut
 from melio.modules.analytics.application import access, creators
 
 router = APIRouter(prefix="/creators", tags=["HQ: creators"])
@@ -21,8 +21,8 @@ router = APIRouter(prefix="/creators", tags=["HQ: creators"])
 @router.get("", summary="List creators, newest first")
 async def list_creators(
     ctx: RequestContext,
-    limit: Annotated[int, Query(ge=1, le=100)] = 50,
-    before: UUID | None = None,
+    limit: Annotated[int, Query(ge=1, le=100, description=PAGE_SIZE)] = 50,
+    before: Annotated[UUID | None, Query(description=PREVIOUS_PAGE)] = None,
 ) -> HqCreatorPageOut:
     """All of them, including those who never started a brand."""
     return HqCreatorPageOut.from_domain(
