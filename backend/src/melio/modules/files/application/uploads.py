@@ -6,7 +6,8 @@ In three steps, so that no transaction is open while a file is read or stored.
 from dataclasses import dataclass
 from uuid import UUID
 
-from melio.infra.context import Context
+from melio.infra.context import Context, OpenContext
+from melio.modules.files.application.deletion import remove_unrecorded
 from melio.modules.files.domain.file import (
     CreatorFile,
     FileType,
@@ -47,23 +48,26 @@ def check_upload(name: str, content: bytes, *, rights_confirmed: bool) -> Checke
     )
 
 
-async def store_upload(storage: FileStorage, upload: CheckedUpload) -> StoredUpload:
+async def store_upload(
+    open_context: OpenContext, storage: FileStorage, upload: CheckedUpload
+) -> StoredUpload:
     """The original is always kept, also when it cannot be read."""
     copy = upload.prepared.smaller_copy
     location = await storage.save(upload.content)
     try:
         copy_location = await storage.save(copy) if copy is not None else None
     except BaseException:
-        await storage.delete(location)  # otherwise nobody would ever find it
+        await remove_unrecorded(open_context, storage, location)
         raise
     return StoredUpload(upload=upload, location=location, copy_location=copy_location)
 
 
-async def discard_upload(storage: FileStorage, stored: StoredUpload) -> None:
+async def discard_upload(
+    open_context: OpenContext, storage: FileStorage, stored: StoredUpload
+) -> None:
     """If it could not be recorded, nobody would ever find it."""
-    await storage.delete(stored.location)
-    if stored.copy_location is not None:
-        await storage.delete(stored.copy_location)
+    locations = filter(None, (stored.location, stored.copy_location))
+    await remove_unrecorded(open_context, storage, *locations)
 
 
 async def add_file(

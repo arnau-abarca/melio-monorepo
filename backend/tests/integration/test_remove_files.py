@@ -13,13 +13,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from melio.infra.context import context_opener
 from melio.infra.database import Database
 from melio.infra.settings import Settings
+from melio.integrations.images.fake import FakeImageGenerator
 from melio.integrations.storage.local import LocalFileStorage
 from melio.kernel.clock import FixedClock
 from melio.kernel.events import DomainEvent
+from melio.modules.ai import take_pending_images
+from melio.modules.ai.application.images import make_image
 from melio.modules.files.application import deletion
 from tests.files import image
+from tests.integration.test_accept_concept import accept, complete_brand
 from tests.integration.test_delete_creator import delete, everything, with_data_everywhere
-from tests.integration.test_studio_conversations import CONVERSATIONS
+from tests.integration.test_studio_conversations import CONVERSATIONS, new_creator
 from tests.integration.test_studio_files import attach
 from tests.integration.test_worker import running
 
@@ -162,3 +166,73 @@ async def test_a_busy_database_does_not_stop_the_worker(
     monkeypatch.setattr("melio.worker.PAUSE", 0.01)
     async with running(settings):
         await until(lambda: in_storage(settings) == set())
+
+
+async def test_a_file_stored_during_the_deletion_is_tried_again_too(
+    app: FastAPI,
+    client: httpx.AsyncClient,
+    database: Database,
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An attached photo, with its smaller copy. It has no record, so only the list knows it."""
+    ana = await new_creator(client)
+    conversation = (await client.post(CONVERSATIONS, headers=ana)).json()
+    delete_after_saving(app, ana, monkeypatch, files=2)
+    with monkeypatch.context() as broken:
+        broken.setattr(LocalFileStorage, "delete", in_use)
+        url = f"{CONVERSATIONS}/{conversation['id']}"
+        photo = await attach(client, ana, url, image(), "photo.png")
+    assert photo.status_code == 404
+    await the_list_has_them(app, database, settings, count=2)
+
+
+async def test_an_image_stored_during_the_deletion_is_tried_again_too(
+    app: FastAPI,
+    client: httpx.AsyncClient,
+    database: Database,
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ana = await new_creator(client)
+    brand_id = (await complete_brand(app, client, ana))["brand"]["id"]
+    assert (await accept(client, ana, brand_id)).status_code == 200
+    open_context = context_opener(app.state)
+    async with open_context() as ctx:
+        [job] = await take_pending_images(ctx, limit=1)
+    delete_after_saving(app, ana, monkeypatch, files=1)
+    with monkeypatch.context() as broken:
+        broken.setattr(LocalFileStorage, "delete", in_use)
+        await make_image(open_context, FakeImageGenerator(), app.state.storage, job)
+    await the_list_has_them(app, database, settings, count=1)
+
+
+async def in_use(_: LocalFileStorage, __: str) -> None:
+    raise PermissionError("In use")
+
+
+def delete_after_saving(
+    app: FastAPI, creator: dict[str, str], monkeypatch: pytest.MonkeyPatch, *, files: int
+) -> None:
+    """HQ deletes the creator just after the last file is stored, and before it is recorded."""
+    save, saved = LocalFileStorage.save, 0
+
+    async def save_and_delete(self: LocalFileStorage, content: bytes) -> str:
+        nonlocal saved
+        location = await save(self, content)
+        saved += 1
+        if saved == files:
+            await delete(app, creator)
+        return location
+
+    monkeypatch.setattr(LocalFileStorage, "save", save_and_delete)
+
+
+async def the_list_has_them(
+    app: FastAPI, database: Database, settings: Settings, *, count: int
+) -> None:
+    left = in_storage(settings)
+    assert len(left) == count
+    assert {row["location"] for row in await pending(database)} == left
+    await deletion.remove_pending_files(context_opener(app.state), app.state.storage)
+    assert (in_storage(settings), await pending(database)) == (set(), [])

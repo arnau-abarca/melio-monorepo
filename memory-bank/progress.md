@@ -95,6 +95,7 @@ Last updated: 2026-12-28
 - Phase 7, task 7.11: final API contract. `/docs` explains the errors, formats and stream, each request has a description and a short name, and tests keep it so. 982 tests pass.
 - Phase 7, task 7.12: full `backend/README.md`, followed step by step in a new copy of the repository with the free AI.
 - Phase 7, task 7.13: the 10 acceptance scenarios work with the real Claude and Nano Banana ($1.34), including deleting a test creator.
+- Phase 7, task 7.14: pull request #10 opened and reviewed. Fixed: a file stored just while its creator is deleted is now tried again if it cannot be removed. 984 tests pass. Waiting for the founder to merge it.
 - Phase 0 (AI provider trial) completed: Claude Opus 5.5 handled all three languages and called the concept action correctly ($0.05). Nano Banana 3 is available from Spain and makes good transparent PNG logos and dish photos. Native SVG is not available through the Gemini API. Recorded in ADR 0005.
 
 ## Pending

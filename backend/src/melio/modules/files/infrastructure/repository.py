@@ -69,11 +69,14 @@ class FileRepository:
         query = select(FileRecord.location, FileRecord.copy_location).where(
             FileRecord.creator_id == creator_id
         )
-        for locations in (await self._session.execute(query)).all():
-            for location in filter(None, locations):
-                self._session.add(PendingRemovalRecord(location=location, next_try_at=now))
-        await self._session.flush()
+        found = (await self._session.execute(query)).all()
+        await self.add_removals([location for both in found for location in both if location], now)
         await self._session.execute(delete(FileRecord).where(FileRecord.creator_id == creator_id))
+
+    async def add_removals(self, locations: list[str], now: datetime) -> None:
+        for location in locations:
+            self._session.add(PendingRemovalRecord(location=location, next_try_at=now))
+        await self._session.flush()
 
     async def removals_due(self, now: datetime) -> list[str]:
         """The locations of the contents to remove now."""

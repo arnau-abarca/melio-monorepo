@@ -1,4 +1,5 @@
-"""Removes the files of a creator who is deleted (tasks 7.1 and 7.2).
+"""Removes the files of a creator who is deleted (tasks 7.1 and 7.2), and those that could not be
+recorded.
 
 The records go in the transaction that deletes the creator. The contents are not in the
 database, so they go right afterwards: if that transaction is undone, no file is missing.
@@ -27,6 +28,31 @@ async def _delete(session: AsyncSession, event: DomainEvent) -> None:
 
 def register_subscribers(events: EventBus) -> None:
     events.subscribe("CreatorDeletionRequested", _delete)
+
+
+async def remove_unrecorded(
+    open_context: OpenContext, storage: FileStorage, *locations: str
+) -> None:
+    """Contents that were stored but have no record, such as when their creator was deleted
+    meanwhile. What cannot be removed now is left as pending, or nobody would ever find it.
+
+    It is called while handling another error, so it never raises its own.
+    """
+    failed = list[str]()
+    for location in locations:
+        try:
+            await storage.delete(location)
+        except Exception as error:
+            logger.error("file_not_removed", error=type(error).__name__)
+            failed.append(location)
+    if not failed:
+        return
+    try:
+        async with open_context() as ctx:
+            await FileRepository(ctx.session).add_removals(failed, ctx.clock.now())
+    except Exception as error:
+        # The name in the storage says nothing about whose it is, and it is the only way to find it.
+        logger.error("file_left_behind", error=type(error).__name__, locations=failed)
 
 
 async def remove_pending_files(open_context: OpenContext, storage: FileStorage) -> None:

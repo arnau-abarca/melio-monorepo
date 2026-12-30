@@ -1,5 +1,6 @@
 """The record of a file, and the limits of a conversation (tasks 4.2 and 4.3)."""
 
+from contextlib import AbstractAsyncContextManager
 from uuid import UUID, uuid7
 
 import pytest
@@ -16,6 +17,10 @@ from tests.files import image, pdf
 CREATOR, CONVERSATION = uuid7(), uuid7()
 
 
+def unused() -> AbstractAsyncContextManager[Context]:
+    raise AssertionError("Only for a file that cannot be stored")
+
+
 async def attach(
     ctx: Context,
     storage: LocalFileStorage,
@@ -24,7 +29,7 @@ async def attach(
     conversation_id: UUID = CONVERSATION,
 ) -> CreatorFile:
     checked = uploads.check_upload(name, content, rights_confirmed=True)
-    stored = await uploads.store_upload(storage, checked)
+    stored = await uploads.store_upload(unused, storage, checked)
     return await uploads.add_file(ctx, stored, conversation_id=conversation_id, creator_id=CREATOR)
 
 

@@ -327,7 +327,7 @@ async def _keep(
             await repository.save(saved)
             await _publish(ctx, "ImageGenerated", saved, wanted.creator_id, file_id=str(file.id))
     except BaseException:
-        await storage.delete(location)  # otherwise nobody would ever find it
+        await files.remove_unrecorded(open_context, storage, location)
         raise
 
 
